@@ -1,8 +1,8 @@
 # 程序设计与软件设计｜03-MVC、MVP、MVVM 与单向数据流
 
-一个用户卡片页面只有三样东西：一句加载提示、一块用户信息、一个重试按钮。可它背后要处理"还没开始时显示什么"、"请求进行中按钮能不能点"、"失败时错误文案放哪儿"、"用户连点两次重试会怎样"。把这些逻辑全写在按钮的点击回调里，页面就同时承担了界面绘制、状态保存、网络调用和业务判断。难改的地方在于：同一段代码同时知道两件事——业务事实是什么，以及这个屏幕此刻该画什么。
+一个用户卡片页面只有三样东西：一句加载提示、一块用户信息、一个重试按钮。可它背后要处理还没开始时显示什么、请求进行中按钮能不能点、失败时错误文案放哪儿、用户连点两次重试会怎样。把这些逻辑全写在按钮的点击回调里，页面就同时承担了界面绘制、状态保存、网络调用和业务判断。难改的地方在于同一段代码同时知道了两件事：业务事实是什么，以及这个屏幕此刻该画什么。
 
-如果你刚接触这些词，先看前面的 Flutter 用户页示例：同一个"加载用户资料"功能分别怎么用 MVC、MVP、MVVM 组织，以及 MVVM 为什么更适合把 Flutter 界面逻辑从 Widget 中拆出来。后半部分再深入 MVC 的不同变体、Presentation Model、状态建模、单向数据流与测试。文中的 Flutter 示例只用 Flutter SDK 自带能力，不依赖第三方状态管理包；纯 Dart 示例则进一步说明这些边界并不依赖某个 UI 框架。
+如果你刚接触这些词，可以先看前面的 Flutter 用户页示例：同一个加载用户资料功能分别怎么用 MVC、MVP、MVVM 组织，以及 MVVM 为什么更适合把 Flutter 界面逻辑从 Widget 中拆出来。后半部分再深入 MVC 的不同变体、Presentation Model、状态建模、单向数据流与测试。文中的 Flutter 示例只用 Flutter SDK 自带能力，不依赖第三方状态管理包；纯 Dart 示例则进一步说明这些边界并不依赖某个 UI 框架。
 
 <!-- GFM-TOC -->
 * [一个简单页面为什么会失控](#一个简单页面为什么会失控)
@@ -48,11 +48,11 @@
 - **依赖方向反了**：业务判断为了更新界面而依赖具体控件，于是它无法复用，也无法在无界面环境里运行。
 - **更新入口太多**：任何方法都能直接改状态，出问题时没人能回答"最后一次是谁改的"。
 
-架构模式要解决的重点在于把"业务事实"和"这个屏幕此刻该画什么"分开放，并规定谁可以改后者，而不是纠结"界面怎么画"。
+架构模式要解决的重点在于把业务事实和这个屏幕此刻该画什么分开放，并规定谁可以改后者，倒不用过分纠结界面怎么画。
 
 ## 先用 Flutter 用户页认识 MVC、MVP 与 MVVM
 
-先不用背缩写。我们做一个很小的 Flutter 页面：打开后加载用户资料；加载中显示转圈；成功后显示姓名；失败后显示错误和重试按钮。
+这里暂时不背缩写。我们做一个很小的 Flutter 页面：打开后加载用户资料，加载中显示转圈，成功后显示姓名，失败后显示错误和重试按钮。
 
 ### 先认识四个词：数据、界面、状态、用户意图
 
@@ -101,7 +101,7 @@ class DemoProfileRepository implements ProfileRepository {
 }
 ```
 
-`Profile` 是业务数据；`ProfileRepository` 是"能拿到用户资料"的约定；`DemoProfileRepository` 是一个演示实现。真实项目可以把最后一个换成请求服务器或读取本地数据库的实现，而页面不必知道数据来自哪里。
+`Profile` 是业务数据，`ProfileRepository` 是能拿到用户资料的约定，`DemoProfileRepository` 是一个演示实现。真实项目可以把最后一个换成请求服务器或读取本地数据库的实现，而页面不必知道数据来自哪里。
 
 ### MVC：控制器协调 Model 和 View
 
@@ -115,7 +115,7 @@ flowchart LR
   Controller -->|更新界面| View
 ```
 
-在一个简单 Flutter MVC 写法里，`State` 既画界面，也保留这页的加载状态；Controller 负责协调动作和数据：
+在一个简单 Flutter MVC 写法里，`State` 负责画界面，同时也保留这页的加载状态；Controller 负责协调动作和数据：
 
 ```dart
 class ProfileController {
@@ -335,27 +335,27 @@ void main() {
 | Flutter 如何刷新 | 常由 `State.setState` 更新 | View 接口方法内部常调用 `setState` | `ChangeNotifier` 通知，Builder 重建 |
 | 逻辑单测是否需要 Widget | 取决于 Controller 与 View 的耦合 | 通常准备 fake View | 通常只注入 fake Repository |
 
-**记忆窍门：** MVC 看 Controller 如何协调；MVP 看 Presenter 怎样"命令 View"；MVVM 看 View 怎样"观察 ViewModel 的状态"。团队可以采用不同变体，判断时看真实依赖和更新路径，不要只看文件名。
+**记忆窍门：** MVC 看 Controller 如何协调，MVP 看 Presenter 怎样命令 View，MVVM 看 View 怎样观察 ViewModel 的状态。团队可以采用不同变体，判断时看真实依赖和更新路径，不要只看文件名。
 
 ### 为什么 Flutter 项目会需要 MVVM
 
-MVVM 不是为了多造几个类。它适合解决一类实际问题：**页面要处理的展示状态和交互流程变多了，Widget 开始既画 UI、又请求数据、又维护业务规则。**
+MVVM 不是为了多造几个类。它适合解决一类实际问题：页面要处理的展示状态和交互流程变多了，Widget 开始包办画 UI、请求数据和维护业务规则。
 
 还是用户资料页。如果都堆在 `_ProfilePageState`，这个类可能需要理解：网络接口、请求何时开始、失败如何重试、旧请求是否过期、成功数据怎么显示、按钮什么时候禁用。界面改版时，你可能只想换卡片样式，却被迫接触请求流程；测试错误分支时，又要启动 Widget 和整套界面环境。
 
 MVVM 把这件事分为两份清晰的问题：
 
-- View 只回答：**当前状态应该画成什么 Widget？用户点了按钮时调用哪个方法？**
-- ViewModel 只回答：**现在是什么 UI State？收到重试意图后怎么调用 Repository、如何处理结果？**
-- Repository / Model 只回答：**资料从哪里来，业务数据如何读取和更新？**
+- View 只回答：当前状态应该画成什么 Widget？用户点了按钮时调用哪个方法？
+- ViewModel 只回答：现在是什么 UI State？收到重试意图后怎么调用 Repository、如何处理结果？
+- Repository / Model 只回答：资料从哪里来，业务数据如何读取和更新？
 
 这样做的原因和收益：
 
 1. **减少职责打架。** Widget 经常重建，适合描述界面；异步请求、校验和状态转换放在有明确职责的类里，页面更容易读。
 2. **让状态有唯一归属。** 加载、成功、失败由 ViewModel 持有，不用在 View、弹窗和按钮回调里各存一份，减少互相不同步。
-3. **让逻辑可以脱离界面测试。** 给 ViewModel 注入假 Repository，直接断言"加载后从 loading 变成 loaded"，不用模拟点击真实屏幕。
+3. **让逻辑可以脱离界面测试。** 给 ViewModel 注入假 Repository，直接断言加载后从 loading 变成 loaded，不用模拟点击真实屏幕。
 4. **更容易替换数据来源。** Repository 的接口不变，真实网络、缓存或测试假数据可以互换，ViewModel 和 Widget 不必跟着改。
-5. **让单向路径更容易追踪。** 用户操作进入 ViewModel；状态从 ViewModel 向下给 View；出问题时能沿这条路径找是谁发起、谁改状态、谁负责绘制。
+5. **让单向路径更容易追踪。** 用户操作进入 ViewModel，状态再从 ViewModel 向下给 View。出问题时能沿这条路径找是谁发起、谁改状态、谁负责绘制。
 
 Flutter 官方架构指南也把清楚分离 UI 层和数据层、使用 View 与 ViewModel、避免把逻辑塞进 Widget 列为推荐实践；官方同时强调这些是适合大多数应用的建议，应按项目复杂度调整。`ChangeNotifier` 是 Flutter SDK 中的一种通知手段，不等于 MVVM 本身，也不是唯一状态管理方案。[Flutter 架构建议](https://docs.flutter.dev/app-architecture/recommendations) · [Flutter 架构概念](https://docs.flutter.dev/app-architecture/concepts) · [UI 层案例](https://docs.flutter.dev/app-architecture/case-study/ui-layer)
 
@@ -392,7 +392,7 @@ MVC 是职责划分，不是固定拓扑。"项目是不是真正的 MVC"不能�
 
 ### Massive View Controller 不是 MVC 的必然结果
 
-MVC 没有回答一个问题：**"这一页现在是不是加载中"这类只跟界面有关的状态，该放在哪儿？** 它既是业务事实，又不该由 View 自己保存（View 可能被重建）。于是它被塞进 Controller，Controller 同时承担输入分发、展示状态、业务编排和导航，成了几千行的巨型类。这是**边界缺失**，不是 MVC 要求的结果。
+MVC 没有回答一个问题：这一页现在是不是加载中这类只跟界面有关的状态，该放在哪儿？它不算纯粹的业务事实，又不该由 View 自己保存（View 可能被重建）。于是它被塞进 Controller，Controller 同时承担输入分发、展示状态、业务编排和导航，成了几千行的巨型类。这是边界缺失，不是 MVC 要求的结果。
 
 > **面试高频：** MVC 和 MVVM 的本质差异是类名还是依赖方向？
 > **答题脉络：** 两者都要分层 → 中间角色的更新方式不同（Controller 直接调控件 API，ViewModel 只改自己的状态）→ 依赖方向不同（ViewModel 不引用 View）→ 同一份代码换个类名什么都不会变。
@@ -414,7 +414,7 @@ MVP（Model-View-Presenter）家族的共性是中间层持有 View 引用。以
 
 1. **它是 MVC 的一个变体**，针对"View 由设计师负责"的平台定制：设计师用 XAML、HTML 这类声明式语言和所见即所得工具做界面，开发者用代码写业务和数据。
 2. **它隐含一个前提**：原文写道，Model/View/ViewModel "还依赖一样东西：一种通用的数据绑定机制"。
-3. **ViewModel 意为 "Model of a View"**：它既是 View 的抽象，又是 Model 面向绑定的一次特化——包含把 Model 类型转换成可绑定类型的数据转换器、View 可调用的 Commands（实现上就是一个[命令模式](./04-设计模式/15-命令.md)），以及"下拉框选中了哪一项"这类视图状态。
+3. **ViewModel 意为 "Model of a View"**：它一方面抽象了 View，另一方面把 Model 特化成可绑定的形式，包含把 Model 类型转换成可绑定类型的数据转换器、View 可调用的 Commands（实现上就是一个[命令模式](./04-设计模式/15-命令.md)），以及下拉框选中了哪一项这类视图状态。
 
 Fowler 后来在 Presentation Model 原文里加注：这个模式如今更常被称为 MVVM，其中 "ViewModel" 指的就是 presentation model 这个元素。所以可以粗略记成：Presentation Model（Fowler，2004）加上平台级通用数据绑定（WPF/XAML），就是 MVVM（Gossman，2005）。
 
@@ -456,9 +456,9 @@ flowchart LR
 
 > View 持有并订阅 ViewModel，ViewModel 不持有 View。这条依赖方向是硬边界，不是风格偏好。
 
-原因主要是生命周期。Android 的 ViewModel 要在屏幕旋转等配置变更中比 Activity 活得更久；SwiftUI 的 View 是值类型，系统随时可以丢弃重建；Flutter 的 Widget 树每次重建都会生成新对象。一旦反向持有：轻则内存泄漏（旧界面无法回收），重则向早已销毁的界面推送更新。
+原因主要是生命周期。Android 的 ViewModel 要在屏幕旋转等配置变更中比 Activity 活得更久，SwiftUI 的 View 是值类型、系统随时可以丢弃重建，Flutter 的 Widget 树每次重建都会生成新对象。一旦反向持有，轻则内存泄漏（旧界面无法回收），重则向早已销毁的界面推送更新。
 
-两个官方来源把这条边界写成了硬性要求。.NET MAUI 文档用一句对称的话概括——"模型不知道 ViewModel，ViewModel 不知道 View"（[Data binding and MVVM](https://learn.microsoft.com/en-us/dotnet/maui/xaml/fundamentals/mvvm)，[核查日期：2026-09]）；Android 文档则直接禁止持有生命周期相关类型——"ViewModel 通常不应引用 view、`Lifecycle` 或任何可能持有 activity context 的类"（[Recommendations for Android architecture](https://developer.android.com/topic/architecture/views/recommendations-views)，[核查日期：2026-09]）。
+两个官方来源把这条边界写成了硬性要求。.NET MAUI 文档用一句对称的话概括：模型不知道 ViewModel，ViewModel 不知道 View（[Data binding and MVVM](https://learn.microsoft.com/en-us/dotnet/maui/xaml/fundamentals/mvvm)，[核查日期：2026-09]）；Android 文档则直接禁止持有生命周期相关类型，要求 ViewModel 通常不应引用 view、`Lifecycle` 或任何可能持有 activity context 的类（[Recommendations for Android architecture](https://developer.android.com/topic/architecture/views/recommendations-views)，[核查日期：2026-09]）。
 
 > **面试高频：** ViewModel 为什么不应持有 View？
 > **答题脉络：** 生命周期长度差（ViewModel 比 View 活得久）→ 反向引用导致的两类故障（泄漏、向已销毁界面推送）→ 可测试性（没有 View 也能实例化）→ 依赖方向才是判断 MVVM 的核心，不是类名。
@@ -474,7 +474,7 @@ flowchart LR
 
 ## 绑定只负责同步，不负责业务
 
-数据绑定让状态变化反映到界面、让界面事件写回状态，底层机制是变更通知（属性变更事件、可观察对象或流），实现上通常就是一个观察者（参见[观察者模式](./04-设计模式/20-观察者.md)）——注意它与 MVC/MVVM 不在同一层级，后者是架构模式，前者是对象协作模式，层级关系见[设计模式](./04-设计模式/README.md)。绑定方向在多数框架里要显式配置：以 .NET MAUI 为例，`OneWay` 是显示型控件的默认值，可编辑控件常用 `TwoWay`，此外还有 `OneWayToSource` 和 `OneTime`。遇到"改了 ViewModel 界面没刷新"，第一件要查的事就是绑定方向与变更通知是否生效。
+数据绑定让状态变化反映到界面、让界面事件写回状态，底层机制是变更通知（属性变更事件、可观察对象或流），实现上通常就是一个观察者（参见[观察者模式](./04-设计模式/20-观察者.md)）。它与 MVC/MVVM 不在同一层级：后者是架构模式，前者是对象协作模式，层级关系见[设计模式](./04-设计模式/README.md)。绑定方向在多数框架里要显式配置：以 .NET MAUI 为例，`OneWay` 是显示型控件的默认值，可编辑控件常用 `TwoWay`，此外还有 `OneWayToSource` 和 `OneTime`。遇到改了 ViewModel 界面没刷新，第一件要查的事就是绑定方向与变更通知是否生效。
 
 > 绑定是同步机制，不是架构。绑定的存在只说明"值能到地方"，不说明"业务逻辑在哪一层"。
 
@@ -538,17 +538,17 @@ search calls after submit: 1
 leaky binding calls: 3
 ```
 
-正确接法下三次输入产生零次请求，用户按下提交才产生一次；反例里逐字输入直接变成逐字查询。这就是"UDF 反对绑定藏业务"的具体含义：**业务动作应当由显式入口进入状态持有者**，而不是由控件值变化隐式触发。
+正确接法下三次输入产生零次请求，用户按下提交才产生一次；反例里逐字输入直接变成逐字查询。这就是 UDF 反对绑定藏业务的具体含义：业务动作应当由显式入口进入状态持有者，别让控件值变化在背后偷偷触发。
 
 ## MVVM 与单向数据流不是同义词
 
-双向绑定能减少样板代码，代价是"谁改了状态"变得模糊。应用变大后，很多团队会在 MVVM 骨架上再加一条纪律：单向数据流（Unidirectional Data Flow，UDF）。它的形状很简单——**状态向下流（数据层 → UI、父组件 → 子组件），事件向上流（UI → 状态的拥有者）**。
+双向绑定能减少样板代码，代价是谁改了状态变得模糊。应用变大后，很多团队会在 MVVM 骨架上再加一条纪律，就是单向数据流（Unidirectional Data Flow，UDF）。它的形状很简单：状态向下流（数据层 → UI、父组件 → 子组件），事件向上流（UI → 状态的拥有者）。
 
 Android 官方架构指南的定义是：状态只朝一个方向流动（通常从数据层流向 UI、从父组件流向子组件），修改状态的事件朝相反方向流动（从 UI 流回状态的拥有者）。状态的拥有者叫单一数据源（Single Source of Truth，SSOT）：某份数据只有一个所有者，只有它能改，对外只暴露不可变类型（[Guide to app architecture](https://developer.android.com/topic/architecture)，[核查日期：2026-09]）。
 
-SwiftUI 的官方说法是"single source of truth"（唯一数据源）。WWDC19 的 [Data Flow Through SwiftUI](https://developer.apple.com/videos/play/wwdc2019/226/) 反复强调：每份被读取的数据都应该有唯一的数据源，重复的数据源会逼你手工保持同步、从而产生不一致 bug；界面更新靠的是某个状态变化让 view 的 `body` 重新求值，并不通过修改视图树完成。
+SwiftUI 的官方说法是 single source of truth（唯一数据源）。WWDC19 的 [Data Flow Through SwiftUI](https://developer.apple.com/videos/play/wwdc2019/226/) 反复强调：每份被读取的数据都应该有唯一的数据源，重复的数据源会逼你手工保持同步，很容易引入不一致 bug；界面更新靠的是某个状态变化让 view 的 `body` 重新求值，并不通过修改视图树完成。
 
-传统 MVVM 本身不规定数据流方向。Gossman 2005 年那篇文章里，View 既被单向绑定到 Model，也被双向绑定到可编辑控件——那同样是标准 MVVM。UDF 是叠加在 MVVM 之上的一条额外纪律：View 不直接写状态，只上报事件；所有状态修改集中在状态持有者内部。
+传统 MVVM 本身不规定数据流方向。Gossman 2005 年那篇文章里，View 一边单向绑定到 Model，一边双向绑定到可编辑控件，那同样是标准 MVVM。UDF 是叠加在 MVVM 之上的一条额外纪律：View 不直接写状态，只上报事件；所有状态修改集中在状态持有者内部。
 
 | 对比点 | MVVM（双向绑定形态） | MVVM + UDF |
 |---|---|---|
@@ -567,7 +567,7 @@ SwiftUI 的官方说法是"single source of truth"（唯一数据源）。WWDC19
 
 ### 三个布尔值的组合爆炸
 
-页面状态常被写成 `isLoading`、`hasError`、`hasData` 三个独立布尔值。三个布尔值一共 2³ = 8 种组合，其中 4 种要求页面同时处于两种互相排斥的处境——例如"正在加载"和"有错误"同时为真。
+页面状态常被写成 `isLoading`、`hasError`、`hasData` 三个独立布尔值。三个布尔值一共 2³ = 8 种组合，其中 4 种要求页面同时处于两种互相排斥的处境，比如正在加载和有错误同时为真。
 
 ```dart
 // 对照实验：三个布尔值能表达的组合数是同一页面合法状态数的两倍。
@@ -600,7 +600,7 @@ List<LegacyFlags> allFlagCombinations() => <LegacyFlags>[
 
 <!-- verify: .work/verify/B18/lib/boolean_soup_vs_sealed.dart（代码块为第 3–28 行） -->
 
-运行结果是 `flag combinations: 8`、`contradictory: 4`、`sealed states: 4`。问题不在于要不要写防御性判断，而在于**这些矛盾状态本来就不该能被构造出来**。
+运行结果是 `flag combinations: 8`、`contradictory: 4`、`sealed states: 4`。问题出在状态建模本身：这些矛盾状态根本不该能被构造出来，光靠防御性判断治标不治本。
 
 ### sealed 家族让非法状态无法构造
 
@@ -646,13 +646,13 @@ String renderUserCard(UserUiState state) => switch (state) {
 
 <!-- verify: .work/verify/B18/lib/ui_state.dart（代码块为第 3–37 行） -->
 
-`dart run lib/ui_state.dart` 依次打印 `准备就绪，等待加载`、`正在加载……`、`林一（编辑）`、`出错了：网络不可用`——同一份渲染逻辑覆盖全部状态，没有一个"不可能出现"的分支需要兜底。
+`dart run lib/ui_state.dart` 依次打印 `准备就绪，等待加载`、`正在加载……`、`林一（编辑）`、`出错了：网络不可用`。同一份渲染逻辑覆盖全部状态，没有哪个不可能出现的分支还需要额外分支去接住。
 
-sealed 家族的价值在于让不可能的状态无法被构造出来，并让编译器在你新增一个成员时**列出所有需要修改的地方**——把"记得改全"从人的注意力转移到类型检查上，而不只是"少写 if"。
+sealed 家族的价值在于让不可能的状态无法被构造出来，并让编译器在你新增一个成员时列出所有需要修改的地方：把记得改全从人的注意力转移到类型检查上，意义远不止少写 if。
 
-状态多了，它自然成了一张状态转移图，这正是[状态模式](./04-设计模式/21-状态.md)处理的问题；区别在于页面级状态持有者关心的是"当前快照 + 意图"，不必为每个状态写一个类。
+状态多了，它自然成了一张状态转移图，这正是[状态模式](./04-设计模式/21-状态.md)处理的问题；区别在于页面级状态持有者关心的是当前快照和意图，不必为每个状态写一个类。
 
-拆分依据是"状态边界"而不是"界面区域"。两个区域若有共享状态（例如顶部筛选器决定下方列表内容），就该由同一个状态持有者管理；彼此完全无关的两块，各配一个小的状态持有者。
+拆分依据是状态边界，跟界面区域划分关系不大。两个区域若有共享状态（例如顶部筛选器决定下方列表内容），就该由同一个状态持有者管理；彼此完全无关的两块，各配一个小的状态持有者。
 
 > **面试高频：** 为什么 sealed 状态优于多个布尔值？什么时候该拆多个状态持有者？
 > **答题脉络：** 先算组合数，说明"非法状态可构造"是 bug 来源 → sealed + 穷尽匹配把检查交给编译器 → 拆分依据是状态边界不是界面区域 → 一个状态持有者要能被一句话说清它在管什么。
@@ -691,7 +691,7 @@ abstract interface class UserRepository {
 
 <!-- verify: .work/verify/B18/lib/user_repository.dart（代码块为第 3–24 行） -->
 
-`abstract interface class` 是 Dart 的纯接口：外部库可以 `implements` 但不能 `extends`。它让 ViewModel 依赖"能取到用户"这个约定，而不是某个网络客户端。同文件里还有三个假实现：固定成功的 `FakeUserRepository`、固定失败的 `FailingUserRepository`，以及由测试控制完成时机的 `ControllableUserRepository`。
+`abstract interface class` 是 Dart 的纯接口：外部库可以 `implements` 但不能 `extends`。它让 ViewModel 只依赖能取到用户这个约定，跟具体用哪个网络客户端解耦。同文件里还有三个假实现：固定成功的 `FakeUserRepository`、固定失败的 `FailingUserRepository`，以及由测试控制完成时机的 `ControllableUserRepository`。
 
 ### ViewModel：状态的唯一出口
 
@@ -760,13 +760,13 @@ class UserViewModel {
 四点设计决定值得单独说明：
 
 1. **构造函数注入**：`UserViewModel(this.repository)` 只要求一个接口，测试可以换成任意假实现。
-2. **请求编号**：用户连点两次重试时两个请求并发在途，先发的若后返回，编号不匹配，结果被直接丢弃——避免"新数据被旧数据覆盖"。
-3. **单一出口**：所有状态变化都经过 `_emit`，先更新快照再推送。想追踪"谁改了状态"，只需看这一个方法。
+2. **请求编号**：用户连点两次重试时两个请求并发在途，先发的若后返回，编号不匹配，结果被直接丢弃，避免新数据被旧数据覆盖。
+3. **单一出口**：所有状态变化都经过 `_emit`，先更新快照再推送。想追踪谁改了状态，只需看这一个方法。
 4. **先失效再关闭**：`dispose` 先把 `_disposed` 置真并递增编号让在途请求失效，再 `close()`。广播流一旦关闭就不能再 `add`，否则抛异常。
 
-> 状态持有者必须能回答两个问题：**"这是第几次请求"** 和 **"我还活着吗"**。少了这两条信息，异步结果回来时就无法判断该不该更新界面——这就是"页面销毁后仍在更新状态"的根因。
+> 状态持有者必须能回答两个问题：这是第几次请求，我还活着吗。少了这两条信息，异步结果回来时就无法判断该不该更新界面，页面销毁后仍在更新状态的 bug 往往就出在这里。
 
-这里用广播流而不是手写监听列表，是因为 Dart 已经为广播流规定了冲突场景的语义：事件触发时在场的监听者才会收到该事件，派发过程中新增的监听者不会收到本次事件，取消订阅后立即停止接收（[Stream class](https://api.dart.dev/dart-async/Stream-class.html)、[StreamController.broadcast](https://api.dart.dev/dart-async/StreamController/StreamController.broadcast.html)，[核查日期：2026-09]）。手写监听列表要自己处理这些边界，等价于重复实现观察者。
+这里直接用广播流，不自己手写监听列表，是因为 Dart 已经为广播流规定了冲突场景的语义：事件触发时在场的监听者才会收到该事件，派发过程中新增的监听者不会收到本次事件，取消订阅后立即停止接收（[Stream class](https://api.dart.dev/dart-async/Stream-class.html)、[StreamController.broadcast](https://api.dart.dev/dart-async/StreamController/StreamController.broadcast.html)，[核查日期：2026-09]）。手写监听列表要自己处理这些边界，等价于重复实现观察者。
 
 ### View：状态向下，意图向上
 
@@ -818,7 +818,7 @@ class UserCardView {
 
 <!-- verify: .work/verify/B18/lib/user_view.dart（代码块为第 3–45 行） -->
 
-> 广播流不回放历史事件。`UserCardView` 构造时先 `listen` 再主动渲染一次 `viewModel.current`，才拿到"进入页面时该显示什么"。这也是为什么状态持有者要同时暴露 **当前快照** 和 **变化流**——只有流会丢掉初始状态，只有快照则看不到后续变化。
+> 广播流不回放历史事件。`UserCardView` 构造时先 `listen` 再主动渲染一次 `viewModel.current`，才拿到进入页面时该显示什么。这也是为什么状态持有者要同时暴露当前快照和变化流：只有流会丢掉初始状态，只有快照则看不到后续变化。
 
 ```text
 $ dart run lib/user_view.dart
@@ -828,7 +828,7 @@ after load: [林一（编辑）, 刷新]
 
 ## 为什么它更容易测试
 
-界面代码难测的原因很具体：要么用自动化工具模拟鼠标键盘（慢、脆、界面一改断言就挂），要么在事件回调里塞断言（与实现强耦合）。Fowler 把绕开界面、直接测展示逻辑的做法叫 subcutaneous test（皮下测试）——针打在"皮肤"（界面）之下。
+界面代码难测的原因很具体：要么用自动化工具模拟鼠标键盘（慢、脆、界面一改断言就挂），要么在事件回调里塞断言（与实现强耦合）。Fowler 把绕开界面、直接测展示逻辑的做法叫 subcutaneous test（皮下测试），意为针打在皮肤（界面）之下。
 
 可测试性来自前面反复出现的三个设计决定：**状态持有者不持有 View**（不需要启动界面就能实例化）、**状态是公开可观察的普通数据**（断言直接比较数据，不用读控件）、**Model 由构造函数注入**（网络与数据库可换成假实现）。
 
@@ -859,7 +859,7 @@ after load: [林一（编辑）, 刷新]
 
 > 可测试性是前面几个设计决定的副产品，并不靠"多写测试"换来：没有 UI 依赖、状态可观察、依赖可替换。
 
-边界也要写清楚：**绑定声明本身测不到**。XAML 里绑定路径写没写对、SwiftUI 里 `body` 到底读了哪个属性，都只能靠界面层测试或运行观察。Gossman 在 2006 年的 [Advantages and disadvantages of M-V-VM](https://web.archive.org/web/20110816014850/http:/blogs.msdn.com/b/johngossman/archive/2006/03/04/543695.aspx) 里把这条列为缺点：数据绑定是声明式的，比能直接打断点的命令式代码更难调试。所以设计目标在于**让 View 薄到不值得测**，把值得测的逻辑压进 ViewModel 与 Model，而不是追求"测得更多"。
+边界也要写清楚：绑定声明本身测不到。XAML 里绑定路径写没写对、SwiftUI 里 `body` 到底读了哪个属性，都只能靠界面层测试或运行观察。Gossman 在 2006 年的 [Advantages and disadvantages of M-V-VM](https://web.archive.org/web/20110816014850/http:/blogs.msdn.com/b/johngossman/archive/2006/03/04/543695.aspx) 里把这条列为缺点：数据绑定是声明式的，比能直接打断点的命令式代码更难调试。所以设计目标放在让 View 薄到不值得测，把值得测的逻辑压进 ViewModel 与 Model，没必要执着于测得更多。
 
 > **面试高频：** MVVM 的可测试性从哪里来？
 > **答题脉络：** UI 测试为何慢而脆 → 三个设计决定（不持有 View、状态是普通数据、依赖注入）→ 用状态序列断言举例 → 主动指出绑定声明测不到，说明设计目标是缩小需要测的范围。
@@ -875,9 +875,9 @@ after load: [林一（编辑）, 刷新]
 | 测试重点 | Controller 的流程协调 | Presenter 的流程与 View 调用 | 可脱离 View 测试状态流转 |
 | 适合场景 | 页面简单、流程短，或已有 MVC 约定 | 需要明确的被动 View 契约，且显式控制界面命令有价值 | 状态多、异步多、展示逻辑需要复用 |
 
-值得引入 ViewModel 的信号：页面有加载、空数据、错误、刷新、分页等多个状态；同一份状态要被多个 View 或多个平台展示；希望把异步流程与界面生命周期分开测试。不值得的信号同样明确：只有静态文本和一个按钮的页面，把每个字段包一层转发只会让代码更长——Gossman 2006 年就写了这条：对简单界面来说 M-V-VM 属于 overkill。
+值得引入 ViewModel 的信号：页面有加载、空数据、错误、刷新、分页等多个状态，同一份状态要被多个 View 或多个平台展示，或者希望把异步流程与界面生命周期分开测试。不值得的信号同样明确：只有静态文本和一个按钮的页面，把每个字段包一层转发只会让代码更长。Gossman 2006 年就写了这条：对简单界面来说 M-V-VM 属于 overkill。
 
-> 先画出"用户意图 → 状态变化 → 界面结果"这条线，再决定要不要引入 ViewModel。是为了让这条线变清楚，还是只是为了对齐名词——只有前者值得多写一个类。
+> 先画出用户意图 → 状态变化 → 界面结果这条线，再决定要不要引入 ViewModel。是为了让这条线变清楚，还是只是为了对齐名词？只有前者值得多写一个类。
 
 ## 跨平台实现只看边界，不背注解
 
@@ -888,23 +888,23 @@ after load: [林一（编辑）, 刷新]
 | SwiftUI | struct（值类型）View | `@Observable` 类型（早期为 `ObservableObject` + `@Published`） | 方法调用或 `@Binding` 写回 | View 可被系统随时重建，状态必须外置 |
 | Flutter | 不可变 Widget 树 | `ChangeNotifier` + `notifyListeners()`（Provider），或 Riverpod | 调用模型方法 | 声明式 UI，没有命令式控件更新 API |
 
-> **时效信息（核查日期：2026-09）：** SwiftUI 自 iOS 17 / iPadOS 17 / macOS 14 / tvOS 17 / watchOS 10 起支持 Observation（`@Observable` 宏），它把 `ObservableObject` + `@Published` 换成直接观察属性；旧协议仍可继续使用，两者也能混用，但视图更新触发条件不同——`Observable` 只在 `body` 真正读到的属性变化时更新。来源：Apple [Migrating from the Observable Object protocol to the Observable macro](https://developer.apple.com/documentation/swiftui/migrating-from-the-observable-object-protocol-to-the-observable-macro)。
+> **时效信息（核查日期：2026-09）：** SwiftUI 自 iOS 17 / iPadOS 17 / macOS 14 / tvOS 17 / watchOS 10 起支持 Observation（`@Observable` 宏），它把 `ObservableObject` + `@Published` 换成直接观察属性；旧协议仍可继续使用，两者也能混用，但视图更新触发条件不同：`Observable` 只在 `body` 真正读到的属性变化时更新。来源：Apple [Migrating from the Observable Object protocol to the Observable macro](https://developer.apple.com/documentation/swiftui/migrating-from-the-observable-object-protocol-to-the-observable-macro)。
 
-> **时效信息（核查日期：2026-09）：** Android 官方文档把状态持有者的实现写成两种——`ViewModel` 或**普通类**——`ViewModel` 只是更常用的那一种，因为它的生命周期支持跨 `Activity` 重建保留状态；官方同时要求不要向下传递 ViewModel 实例，只传子组件需要的状态值和事件回调。来源：[State holders and UI state](https://developer.android.com/topic/architecture/ui-layer/stateholders)、[ViewModel overview](https://developer.android.com/topic/libraries/architecture/viewmodel)。
+> **时效信息（核查日期：2026-09）：** Android 官方文档把状态持有者的实现写成两种：`ViewModel` 或普通类。`ViewModel` 只是更常用的那一种，因为它的生命周期支持跨 `Activity` 重建保留状态；官方同时要求不要向下传递 ViewModel 实例，只传子组件需要的状态值和事件回调。来源：[State holders and UI state](https://developer.android.com/topic/architecture/ui-layer/stateholders)、[ViewModel overview](https://developer.android.com/topic/libraries/architecture/viewmodel)。
 
 > **时效信息（核查日期：2026-09）：** Flutter 官方在 "Simple app state management" 里把 `ChangeNotifier` 定位为最基础的封装方式（与 Provider 搭配），并说明它不依赖 Flutter 更高层的类、可以直接做单元测试；官方没有把任何一种方案称作 MVVM 的标准组件。来源：[Flutter: Simple app state management](https://docs.flutter.dev/data-and-backend/state-mgmt/simple)。
 
-> 各平台的 "ViewModel" 只是同名：.NET 的依赖绑定引擎与命令、Android 的带生命周期状态持有者、SwiftUI 的观察宏、Flutter 的变更通知器，语义并不等同。跨平台真正一致的是那条边界——**View 持有或订阅状态对象，状态对象不引用具体控件**。
+> 各平台的 ViewModel 只是同名：.NET 的依赖绑定引擎与命令、Android 的带生命周期状态持有者、SwiftUI 的观察宏、Flutter 的变更通知器，语义并不等同。跨平台真正一致的是那条边界：View 持有或订阅状态对象，状态对象不引用具体控件。
 
 ## 常见误区：六种失败形态
 
-**误区一：把 ViewModel 做成另一个 Model。** Model 描述业务事实，ViewModel 描述当前界面状态，两者的字段与生命周期都可能不同。为了"纯 MVVM"复制一套几乎相同的字段，只会得到两份需要手工同步的数据源。
+**误区一：把 ViewModel 做成另一个 Model。** Model 描述业务事实，ViewModel 描述当前界面状态，两者的字段与生命周期都可能不同。为了纯 MVVM 复制一套几乎相同的字段，只会得到两份需要手工同步的数据源。
 
 **误区二：用了数据绑定就认为实现了 MVVM。** 绑定只是传值方式。业务逻辑仍散落在 View 回调里，换一个绑定库不会改善任何职责边界。
 
-**误区三：认为 View 不能有任何逻辑。** View 可以拥有布局计算、动画和纯展示格式化；需要避免的是让 View 决定业务流程和数据来源。判断标准是"这段代码能不能脱离业务数据独立解释"。
+**误区三：认为 View 不能有任何逻辑。** View 可以拥有布局计算、动画和纯展示格式化，但别让它决定业务流程和数据来源。判断标准是这段代码能不能脱离业务数据独立解释。
 
-**误区四：认为 ViewModel 必须完全不依赖框架。** 无框架依赖更容易测试，但可以按成本取舍。真正要守住的只有两条：不直接操作具体控件、状态变化可追踪；需要平台能力时，依赖抽象接口而不是具体类型。
+**误区四：认为 ViewModel 必须完全不依赖框架。** 无框架依赖更容易测试，但可以按成本取舍。真正要守住的只有两条：不直接操作具体控件、状态变化可追踪；需要平台能力时，依赖抽象接口，绕开具体类型。
 
 **误区五：ViewModel 变成新的"上帝类"。** 把 HTTP、数据库、导航、埋点、格式化全塞进一个 ViewModel，只是把 Controller 的问题原样搬了个家，警惕信号是构造函数要注入七八个依赖（依赖数量的判断参见[代码可读性与风格](../07-工程工具与代码质量/04-代码可读性与风格.md)）。拆分依据是状态边界，不是界面区域。
 
@@ -933,4 +933,4 @@ after load: [林一（编辑）, 刷新]
 
 ## 小结
 
-> MVVM 用 ViewModel 把"界面此刻该显示什么"和"用户意图如何处理"集中成一个可测试的状态持有者，而真正决定它成败的是那条单向依赖边界——View 订阅状态，状态不持有 View，并且只留一个出口能改状态，与绑定、注解或类名无关。
+> MVVM 用 ViewModel 把界面此刻该显示什么和用户意图如何处理集中成一个可测试的状态持有者，决定它成败的还是那条单向依赖边界：View 订阅状态，状态不持有 View，并且只留一个出口能改状态，与绑定、注解或类名无关。
