@@ -1,18 +1,18 @@
 # 34 RenderFlex：flex 分配与 overflow 判定
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `packages/flutter/lib/src/rendering/flex.dart`（1505 行）、`rendering/debug_overflow_indicator.dart`（342 行）
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `packages/flutter/lib/src/rendering/flex.dart`（1505 行）、`rendering/debug_overflow_indicator.dart`（342 行）
 
 ## 一、问题
 
-`Row` / `Column` 是写得最多的 Widget，`RenderFlex` 也是 `rendering` 里被读得最多的 RenderObject。但有两个问题很少有人能答准：
+`Row` / `Column` 是写得最多的 Widget，`RenderFlex` 也是 `rendering` 里被读得最多的 RenderObject。但有两个问题很少有人能答准。
 
-1. **`Flexible` 用不完自己那份空间时，剩下的空间会给后面的 `Expanded` 吗？**
-2. **"RenderFlex overflowed by XX pixels" 里的 XX 是怎么算出来的？为什么有时改了布局错误却不打印了？**
+1. `Flexible` 用不完自己那份空间时，剩下的空间会给后面的 `Expanded` 吗？
+2. "RenderFlex overflowed by XX pixels" 里的 XX 是怎么算出来的？为什么有时改了布局错误却不打印了？
 
-错误直觉：
+下面几种说法容易误导。
 
-- 第一个问题的答案是**不会**。`_computeSizes` 里 `spacePerFlex` 只算一次（`flex.dart:1259`），之后每个 flex 孩子的份额都是 `spacePerFlex * flex`（`flex.dart:1267`），**不随前面孩子实际用掉多少而重算**。`Flexible` 省下的空间变成 `mainAxisFreeSpace`，交给 `mainAxisAlignment` 去分配，而不是给后面的 `Expanded`。
-- 第二个问题的答案是**溢出量不在 `performLayout` 里报，而在 `paint` 里报**（`debug_overflow_indicator.dart:285` → `_reportOverflow`）。而且 `_overflowReportNeeded` 一旦被消费就置 false，**直到热重载（`reassemble`）才会重置**（`debug_overflow_indicator.dart:338`）。所以同一个 RenderFlex 的溢出错误**一辈子只打印一次**。
+- 第一个问题的答案是**不会**。`_computeSizes` 里 `spacePerFlex` 只算一次（`flex.dart:1259`），之后每个 flex 孩子的份额都是 `spacePerFlex * flex`（`flex.dart:1267`），**不随前面孩子实际用掉多少而重算**。`Flexible` 省下的空间计入 `mainAxisFreeSpace`，随后由 `mainAxisAlignment` 分配。后面的 `Expanded` 拿到的配额不变。
+- 溢出量在 `performLayout` 里算出，到 `paint` 时才报告（`debug_overflow_indicator.dart:285` → `_reportOverflow`）。而且 `_overflowReportNeeded` 一旦被消费就置 false，**直到热重载（`reassemble`）才会重置**（`debug_overflow_indicator.dart:338`）。所以同一个 RenderFlex 的溢出错误**一辈子只打印一次**。
 
 `RenderFlex` 的 `performLayout` 只算出尺寸和位置，**一行错误信息都不打印**。溢出量的计算只是 `_overflow = math.max(0.0, -sizes.mainAxisFreeSpace)`（`flex.dart:1337`）这一句，真正测量并报告发生在 `paint` 阶段。
 
@@ -50,7 +50,7 @@ class FlexFreeSpaceLab extends StatelessWidget {
 }
 ```
 
-这个布局的运行结果：
+这个布局的运行结果如下。
 
 ```text
 两个孩子宽度  = [20.0, 150.0]
@@ -58,7 +58,7 @@ class FlexFreeSpaceLab extends StatelessWidget {
 Row 自己的尺寸 = Size(300.0, 50.0)
 ```
 
-**如果剩余空间会重新分配，第二个孩子应该拿到 280 宽。实际是 150。** 溢出实验只需要一个 `Row` 加两个固定宽孩子：`SizedBox(width: 150, height: 50, child: Row(children: [SizedBox(width: 100, height: 10), SizedBox(width: 100, height: 10)]))`，控制台输出 `A RenderFlex overflowed by 50 pixels on the right.`
+**如果剩余空间会重新分配，第二个孩子应该拿到 280 宽。实际是 150。** 溢出实验只需要一个 `Row` 加两个固定宽孩子。`SizedBox(width: 150, height: 50, child: Row(children: [SizedBox(width: 100, height: 10), SizedBox(width: 100, height: 10)]))`，控制台输出 `A RenderFlex overflowed by 50 pixels on the right.`
 
 ## 三、入口锚点
 
@@ -79,7 +79,7 @@ Row 自己的尺寸 = Size(300.0, 50.0)
 
 ### 4.1 两趟分配：`_computeSizes` 的结构
 
-`_computeSizes`（`flex.dart:1205`）被三处调用：`performLayout`、`computeDryLayout`、`computeDryBaseline`。所以它是"纯计算"，不产生副作用。它的骨架是两趟遍历加一步收敛：
+`_computeSizes`（`flex.dart:1205`）被三处调用`performLayout`、`computeDryLayout`、`computeDryBaseline`。所以它是"纯计算"，不产生副作用。它的骨架是两趟遍历加一步收敛。
 
 ```dart
 // rendering/flex.dart:1212-1229（节选）
@@ -92,11 +92,11 @@ RenderBox? firstFlexChild;
 var accumulatedSize = _AxisSize._(Size(spacing * (childCount - 1), 0.0));   // ← 先记上所有间距
 ```
 
-**第一趟**（`flex.dart:1230-1250`）按 child list 顺序遍历：`canFlex && _getFlex(child) > 0` 时只累加 `totalFlex`（**不布局**）并记下 `firstFlexChild`；否则用 `nonFlexChildConstraints` 布局它并把尺寸累加进 `accumulatedSize`。
+**第一趟**（`flex.dart:1230-1250`）按 child list 顺序遍历。`canFlex && _getFlex(child) > 0` 时只累加 `totalFlex`（**不布局**）并记下 `firstFlexChild`；否则用 `nonFlexChildConstraints` 布局它并把尺寸累加进 `accumulatedSize`。
 
-`accumulatedSize` 的初值是 `spacing * (childCount - 1)`——**`spacing` 从一开始就被算进"已占用空间"**，这解释了 `flex.dart:682-690` 文档里说的"spacing 非零时布局尺寸会大于孩子尺寸之和"。
+`accumulatedSize` 的初值是 `spacing * (childCount - 1)`。**`spacing` 从一开始就被算进"已占用空间"**，这解释了 `flex.dart:682-690` 文档里说的"spacing 非零时布局尺寸会大于孩子尺寸之和"。
 
-**第二趟**（`flex.dart:1257-1286`）：
+第二趟（`flex.dart:1257-1286`）
 
 ```dart
 // rendering/flex.dart:1257-1277（节选）
@@ -117,9 +117,9 @@ for (var child = firstFlexChild; child != null && totalFlex > 0; child = childAf
 }
 ```
 
-第 3 步 `totalFlex -= flex` **看起来像"重新计算 `spacePerFlex`"**，但它后面并没有再除一次——第 4 步用的是**第二趟开始前算好的 `spacePerFlex`**。所以这个自减只服务于循环条件 `totalFlex > 0`，**不产生任何重新分配**。
+第 3 步 `totalFlex -= flex` **看起来像"重新计算 `spacePerFlex`"**，但它后面并没有再除一次。第 4 步用的是**第二趟开始前算好的 `spacePerFlex`**。所以这个自减只服务于循环条件 `totalFlex > 0`，**不产生任何重新分配**。
 
-这条细节决定了两个高频现象的答案：
+这条细节决定了两个高频现象的答案。
 
 | 现象 | 原因 |
 |---|---|
@@ -128,7 +128,7 @@ for (var child = firstFlexChild; child != null && totalFlex > 0; child = childAf
 
 ### 4.2 `fit` 的差异只在"min 是否为 0"
 
-`Flexible` 和 `Expanded` 的区别只有一行——`FlexFit.loose` vs `FlexFit.tight`。这个差异体现在 `_constraintsForFlexChild` 里：
+`Flexible` 和 `Expanded` 的区别只有一行。`FlexFit.loose` vs `FlexFit.tight`。这个差异体现在 `_constraintsForFlexChild` 里。
 
 ```dart
 // rendering/flex.dart:901-933（节选）
@@ -151,22 +151,22 @@ BoxConstraints _constraintsForFlexChild(RenderBox child, BoxConstraints constrai
 }
 ```
 
-同一个 300 宽的 `Row` 里 `[Flexible(child: SizedBox(width: 20)), Expanded(child: SizedBox(width: 20))]`：
+同一个 300 宽的 `Row` 里 `[Flexible(child: SizedBox(width: 20)), Expanded(child: SizedBox(width: 20))]`。
 
 ```text
 孩子宽度 = [20.0, 150.0]
 ```
 
-第一项：`Flexible` 是 loose，min = 0，所以 `SizedBox` 的 20 生效（份额 150 没用满）。
-第二项：`Expanded` 是 tight，min = max = 150，`SizedBox(width: 20)` 被强制拉到 150。
+第一项，`Flexible` 是 loose，min = 0，所以 `SizedBox` 的 20 生效（份额 150 没用满）。
+第二项，`Expanded` 是 tight，min = max = 150，`SizedBox(width: 20)` 被强制拉到 150。
 
 `Expanded` 里的 `SizedBox(width: 20)` 是**完全失效的**，因为 tight 约束下 `enforce` 会把 20 夹成 150（这正是 33 篇实验 6 的机制）。想让 `Expanded` 里的孩子在某个范围内自由选尺寸，要改用 `Flexible`。
 
-**另一个必须知道的点**：`_constraintsForFlexChild` 同时保留了 `maxWidth: maxChildExtent`，但 **`crossAxisAlignment` 只控制交叉轴是否 tight，不控制主轴**。主轴方向永远由 `minChildExtent` 决定松紧。
+另一个必须知道的点，`_constraintsForFlexChild` 同时保留了 `maxWidth: maxChildExtent`，但 **`crossAxisAlignment` 只控制交叉轴是否 tight，不控制主轴**。主轴方向永远由 `minChildExtent` 决定松紧。
 
 ### 4.3 非 flex 孩子的约束：只约束交叉轴
 
-`_constraintsForNonFlexChild`（`flex.dart:881-899`）的结构很简单：
+`_constraintsForNonFlexChild`（`flex.dart:881-899`）的结构很简单。
 
 ```dart
 // rendering/flex.dart:881-899（节选）
@@ -181,19 +181,19 @@ BoxConstraints _constraintsForNonFlexChild(BoxConstraints constraints) {
 }
 ```
 
-**主轴方向完全没有约束**（min = 0，max = ∞）。所以 `Row` 的普通孩子"想要多宽就多宽"，`Row` 事后按实际宽度累加。这就是"`Row` 里的 `Text` 不会被自动换行"的原因——它拿到的主轴约束是无限的，于是按一整行排版。
+**主轴方向完全没有约束**（min = 0，max = ∞）。所以 `Row` 的普通孩子"想要多宽就多宽"，`Row` 事后按实际宽度累加。这就是"`Row` 里的 `Text` 不会被自动换行"的原因。它拿到的主轴约束是无限的，于是按一整行排版。
 
 `CrossAxisAlignment.stretch` 时交叉轴变成 `tightFor`，孩子被强制撑满交叉轴。
 
 ### 4.4 主轴无限：`canFlex` 的防御
 
-`canFlex = maxMainSize.isFinite`（`flex.dart:1213-1214`）。主轴无界时（例如把 `Row` 放进横向 `ListView`），第一趟里 `flex > 0` 的孩子因为 `canFlex` 为 false 而走 `else` 分支、用 `nonFlexChildConstraints` 布局——**`Expanded` 的 `flex` 被完全忽略，退化成普通孩子**。`flex.dart:1253-1255` 有一条 assert 钉住这件事（`firstFlexChild == null || canFlex`），保证 `firstFlexChild` 非空时主轴必定有限，所以 `spacePerFlex` 永远不会是 NaN。
+`canFlex = maxMainSize.isFinite`（`flex.dart:1213-1214`）。主轴无界时（例如把 `Row` 放进横向 `ListView`），第一趟里 `flex > 0` 的孩子因为 `canFlex` 为 false 而走 `else` 分支、用 `nonFlexChildConstraints` 布局。**`Expanded` 的 `flex` 被完全忽略，退化成普通孩子**。`flex.dart:1253-1255` 有一条 assert 钉住这件事（`firstFlexChild == null || canFlex`），保证 `firstFlexChild` 非空时主轴必定有限，所以 `spacePerFlex` 永远不会是 NaN。
 
 把 `Expanded` 放进主轴无界的容器里不会崩，但 `Expanded` 不生效。这就是"`Expanded` 在 `ListView` 里被忽略"的源码依据。
 
 ### 4.5 尺寸收敛：`MainAxisSize` 与 `applyConstraints`
 
-第二趟结束后：
+第二趟结束后。
 
 ```dart
 // rendering/flex.dart:1298-1312（节选）
@@ -215,11 +215,11 @@ return _LayoutSizes(
 );
 ```
 
-三个细节：
+下面三个细节会影响实际行为。
 
-1. **`MainAxisSize.max` 在主轴有限时才撑满**。主轴无限时退回 `accumulatedSize`。所以一个横向无界的 `Row(mainAxisSize: max)` 不会变成无限宽。
+1. `MainAxisSize.max` 在主轴有限时才撑满。主轴无限时退回 `accumulatedSize`。所以一个横向无界的 `Row(mainAxisSize: max)` 不会变成无限宽。
 2. **`applyConstraints` 是最后一道关**（`flex.dart:40-46`），把 `_AxisSize` 过一遍 `constraints.constrain`。所以 `Column(mainAxisSize: min)` 在父给的 tight 高度下仍会被拉到父的高度。
-3. **`mainAxisFreeSpace` 可以是负数**。它的定义是 `final - accumulated`，负数表示溢出。`flex.dart:91-93` 的注释写得很明确："A negative value indicates the RenderFlex overflows along the main axis."
+3. `mainAxisFreeSpace` 可以是负数。它的定义是 `final - accumulated`，负数表示溢出。`flex.dart:91-93` 的注释写得很明确。"A negative value indicates the RenderFlex overflows along the main axis."
 
 ### 4.6 摆放：`_distributeSpace`、`spacing` 与溢出时的对齐抹平
 
@@ -233,7 +233,7 @@ final (double leadingSpace, double betweenSpace) = mainAxisAlignment._distribute
 );
 ```
 
-`_distributeSpace`（`flex.dart:228`）返回一对值：**起始留白** + **孩子之间的间隔**。核心公式：
+`_distributeSpace`（`flex.dart:228`）返回一对值。**起始留白** + **孩子之间的间隔**。核心公式。
 
 | `mainAxisAlignment` | `leadingSpace` | `betweenSpace` |
 |---|---|---|
@@ -244,13 +244,13 @@ final (double leadingSpace, double betweenSpace) = mainAxisAlignment._distribute
 | `spaceAround`（≥1 个孩子） | `freeSpace / itemCount / 2` | `freeSpace / itemCount + spacing` |
 | `spaceEvenly` | `freeSpace / (itemCount + 1)` | `freeSpace / (itemCount + 1) + spacing` |
 
-`[20, 150]` 那两个孩子在 `spaceBetween` 下的偏移是 `[0.0, 150.0]`——`betweenSpace = 130 / 1 + 0 = 130`，第二个孩子在 `20 + 130 = 150`，公式对得上。`spaceBetween` / `spaceAround` 还有**退化保护**（`flex.dart:244` / `250`）：孩子少于 2 个（或 0 个）时委托给 `start`，避免除零。
+`[20, 150]` 那两个孩子在 `spaceBetween` 下的偏移是 `[0.0, 150.0]`。`betweenSpace = 130 / 1 + 0 = 130`，第二个孩子在 `20 + 130 = 150`，公式对得上。`spaceBetween` / `spaceAround` 还有**退化保护**（`flex.dart:244` / `250`）。孩子少于 2 个（或 0 个）时委托给 `start`，避免除零。
 
-`remainingSpace` 用 `math.max(0.0, ...)`，`_overflow` 用 `math.max(0.0, -...)`，同一个数的两种取法，**保证溢出时 `remainingSpace` 为 0**——溢出时不做任何对齐。所以 `Row` 溢出时永远从 `start` 开始排、末尾那个孩子被截，`center` / `end` 全部失效。
+`remainingSpace` 用 `math.max(0.0, ...)`，`_overflow` 用 `math.max(0.0, -...)`，同一个数的两种取法，**保证溢出时 `remainingSpace` 为 0**。溢出时不做任何对齐。所以 `Row` 溢出时永远从 `start` 开始排、末尾那个孩子被截，`center` / `end` 全部失效。
 
 ### 4.7 溢出判定与报告：分离在两个阶段，并且只报一次
 
-`performLayout` 只算出 `_overflow`；判定与报告都在 `paint`：
+`performLayout` 只算出 `_overflow`；判定与报告都在 `paint`。
 
 ```dart
 // rendering/flex.dart:1400-1418（节选）
@@ -270,14 +270,14 @@ void paint(PaintingContext context, Offset offset) {
 }
 ```
 
-判定带 epsilon（`flex.dart:623-626`），`precisionErrorTolerance` 是 `1e-10`（`foundation/constants.dart:71`）：
+判定带 epsilon（`flex.dart:623-626`），`precisionErrorTolerance` 是 `1e-10`（`foundation/constants.dart:71`）。
 
 ```dart
 double _overflow = 0;
 bool get _hasOverflow => _overflow > precisionErrorTolerance;
 ```
 
-报告通过一个**假的 childRect** 传给 `paintOverflowIndicator`：
+报告通过一个**假的 childRect** 传给 `paintOverflowIndicator`。
 
 ```dart
 // rendering/flex.dart:1445-1456（节选）
@@ -289,13 +289,13 @@ paintOverflowIndicator(context, offset, Offset.zero & size, overflowChildRect,
     overflowHints: debugOverflowHints);
 ```
 
-注意注释原话——"This child rect is never used for drawing, just for determining the overflow location and amount"。`debug_overflow_indicator.dart:292` 用 `RelativeRect.fromRect(containerRect, childRect)` 算出四条边的溢出量，**所以 `RenderFlex` 自己不知道"哪条边溢出"，只知道多了多少像素**，方向由这个假矩形和 `_direction` 共同决定。
+注意注释原话，"This child rect is never used for drawing, just for determining the overflow location and amount"。`debug_overflow_indicator.dart:292` 用 `RelativeRect.fromRect(containerRect, childRect)` 算出四条边的溢出量，**所以 `RenderFlex` 自己不知道"哪条边溢出"，只知道多了多少像素**，方向由这个假矩形和 `_direction` 共同决定。
 
-报告侧有一道去重（`debug_overflow_indicator.dart:327-328`）：`if (_overflowReportNeeded) { _overflowReportNeeded = false; _reportOverflow(...); }`，而 `_overflowReportNeeded` 只在 `reassemble()`（热重载）里被重置为 true（`debug_overflow_indicator.dart:335-339`）。
+报告侧有一道去重（`debug_overflow_indicator.dart:327-328`）。`if (_overflowReportNeeded) { _overflowReportNeeded = false; _reportOverflow(...); }`，而 `_overflowReportNeeded` 只在 `reassemble()`（热重载）里被重置为 true（`debug_overflow_indicator.dart:335-339`）。
 
-同一棵树下连续三帧把溢出量从 0.5 加到 2.0，`FlutterError.onError` **只被触发一次**；热重载后才能再报。这条机制解释了"改了代码让溢出变严重，控制台却不再打印"——不是没溢出，是报告已被消费。
+同一棵树下连续三帧把溢出量从 0.5 加到 2.0，`FlutterError.onError` **只被触发一次**；热重载后才能再报。这条机制解释了"改了代码让溢出变严重，控制台却不再打印"。不是没溢出，是报告已被消费。
 
-整段报告代码还包在 `assert(() { ... }())` 里（`flex.dart:1420-1457`），所以 **release 构建里没有黄黑条纹也没有报告**。但 `_overflow` / `_hasOverflow` 仍会计算，`pushClipRect`（`flex.dart:1411`）仍会执行——而 `clipBehavior` 默认是 `Clip.none`，`pushClipRect` 遇到它直接画完返回 null（`object.dart:579-582`），所以默认情况下溢出内容是**画出去但不裁剪**的。要裁掉得显式设 `clipBehavior`。
+整段报告代码还包在 `assert(() { ... }())` 里（`flex.dart:1420-1457`），所以 **release 构建里没有黄黑条纹也没有报告**。但 `_overflow` / `_hasOverflow` 仍会计算，`pushClipRect`（`flex.dart:1411`）仍会执行，而 `clipBehavior` 默认是 `Clip.none`，`pushClipRect` 遇到它直接画完返回 null（`object.dart:579-582`），所以默认情况下溢出内容是**画出去但不裁剪**的。要裁掉得显式设 `clipBehavior`。
 
 ## 五、核心对象：三组对比
 
@@ -342,9 +342,9 @@ SizedBox(
 
 用 `tester.renderObject<RenderFlex>(find.byType(Row))` 读出孩子尺寸与偏移。
 
-**预测**：`Flexible` 只用了 20，省下 130，`Expanded` 应该拿到 150 + 130 = 280；第二个 `SizedBox(width: 20)` 应该也保持 20。
+预计 `Flexible` 只用了 20，省下 130，`Expanded` 应该拿到 150 + 130 = 280；第二个 `SizedBox(width: 20)` 应该也保持 20。
 
-**实际**：
+运行后的输出如下。
 
 ```text
 widths=[20.0, 150.0]
@@ -352,11 +352,11 @@ offsets=[0.0, 150.0]
 row size=Size(300.0, 50.0)
 ```
 
-**说明**：三个结论一次拿到。
+三个结论一次拿到。
 
 1. `Expanded` 拿到的是 **150**（= `spacePerFlex(150) * flex(1)`），不是 280。省下的 130 全部落到 `betweenSpace`（`spaceBetween` 把它塞到两个孩子之间，所以第二个孩子偏移 150）。**"`Flexible` 让出的空间会被后面的 `Expanded` 吃掉"是错的。**
-2. `Expanded` 里的 `SizedBox(width: 20)` **被强制拉到 150**——tight 约束下 `min = max`，`SizedBox` 的 20 被 `enforce` 夹掉（机制在 33 篇）。
-3. `Flexible` 里的 `SizedBox` 保持 20——loose 约束下 `min = 0`，`SizedBox` 的 tight 20 生效。
+2. `Expanded` 里的 `SizedBox(width: 20)` **被强制拉到 150**。tight 约束下 `min = max`，`SizedBox` 的 20 被 `enforce` 夹掉（机制在 33 篇）。
+3. `Flexible` 里的 `SizedBox` 保持 20。loose 约束下 `min = 0`，`SizedBox` 的 tight 20 生效。
 
 ### 实验 2：溢出量怎么算出来的
 
@@ -367,16 +367,16 @@ SizedBox(width: 150, height: 50, child: Row(children: <Widget>[
 ]))
 ```
 
-**预测**：控制台输出 `overflowed by 50 pixels`。
+预计控制台输出 `overflowed by 50 pixels`。
 
-**实际**：
+运行后的输出如下。
 
 ```text
 row size=Size(150.0, 50.0)
 ERROR: A RenderFlex overflowed by 50 pixels on the right.
 ```
 
-**说明**：`_overflow = max(0, -mainAxisFreeSpace) = max(0, -(150 - 200)) = 50`。`Row` 的**自身尺寸仍然是 150（不溢出增长）**——`applyConstraints` 把 `idealMainSize` 夹回了约束。溢出只体现在 `_overflow` 这个字段和报告文本里，不影响 `size`。同一段代码竖过来变成 `Column` 时，输出是 `overflowed by 30 pixels on the bottom.`，单位与方向随 `_direction` 变。
+`_overflow = max(0, -mainAxisFreeSpace) = max(0, -(150 - 200)) = 50`。`Row` 的**自身尺寸仍然是 150（不溢出增长）**。`applyConstraints` 把 `idealMainSize` 夹回了约束。溢出只体现在 `_overflow` 这个字段和报告文本里，不影响 `size`。同一段代码竖过来变成 `Column` 时，输出是 `overflowed by 30 pixels on the bottom.`，单位与方向随 `_direction` 变。
 
 ### 实验 3：epsilon 与"只报一次"
 
@@ -390,9 +390,9 @@ SizedBox(width: 100, height: 20, child: Row(children: <Widget>[
 
 再用同一棵树下连续 pump 三帧，把溢出量从 0.5 加到 2.0，统计 `FlutterError.onError` 的触发次数。
 
-**预测**：三个溢出量应该各报一次，共 3 次。
+预计三个溢出量应该各报一次，共 3 次。
 
-**实际**：
+运行后的输出如下。
 
 ```text
 over=1e-11         -> overflow errors=0        // 被 epsilon 吃掉
@@ -400,7 +400,7 @@ over=0.5           -> overflow errors=1
 frames: after1=1 after2=1 after3=1             // 同一棵树三帧只报 1 次
 ```
 
-**说明**：两个结论。第一，`_hasOverflow` 用 `_overflow > precisionErrorTolerance`（`flex.dart:626`），所以 1e-11 级别的主轴超额**不算溢出**，不会有黄黑条纹也不报错。第二，`_overflowReportNeeded`（`debug_overflow_indicator.dart:127`）在首次报告后置 false，之后即使溢出加剧也不再打印，**只有 `reassemble()`（热重载）会重置**（`debug_overflow_indicator.dart:338`）。
+两个结论。第一，`_hasOverflow` 用 `_overflow > precisionErrorTolerance`（`flex.dart:626`），所以 1e-11 级别的主轴超额**不算溢出**，不会有黄黑条纹也不报错。第二，`_overflowReportNeeded`（`debug_overflow_indicator.dart:127`）在首次报告后置 false，之后即使溢出加剧也不再打印，**只有 `reassemble()`（热重载）会重置**（`debug_overflow_indicator.dart:338`）。
 
 ### 实验 4：溢出时的对齐被抹平
 
@@ -414,9 +414,9 @@ SizedBox(width: 150, height: 50, child: Row(
 ))
 ```
 
-**预测**：`center` 应该让内容向中间溢出（两边各露一部分）。
+预计 `center` 应该让内容向中间溢出（两边各露一部分）。
 
-**实际**：`mainAxisFreeSpace` 是 `150 - 200 = -50`，`remainingSpace = math.max(0.0, -50) = 0`（`flex.dart:1339`），所以 `_distributeSpace` 收到 0，`leadingSpace = 0`（源码依据：`flex.dart:1336-1347`）。运行结果印证：
+实际运行时，`mainAxisFreeSpace` 是 `150 - 200 = -50`，`remainingSpace = math.max(0.0, -50) = 0`（`flex.dart:1339`），所以 `_distributeSpace` 收到 0，`leadingSpace = 0`（源码依据，`flex.dart:1336-1347`）。运行结果印证。
 
 ```text
 row size=Size(150.0, 50.0)
@@ -424,15 +424,15 @@ offsets=[0.0, 100.0]              // 第一个孩子在 0（若 center 生效，
 ERROR: A RenderFlex overflowed by 50 pixels on the right.
 ```
 
-**说明**：这是"溢出时只能往右下溢出"的源码依据与实测依据。`Row` 溢出时永远是末尾那个孩子被截，不会两边对称溢出。
+这是"溢出时只能往右下溢出"的源码依据与实测依据。`Row` 溢出时永远是末尾那个孩子被截，不会两边对称溢出。
 
 ## 七、结论
 
-1. `_computeSizes` 是两趟遍历：第一趟布局非 flex 孩子并累加 `totalFlex`（`accumulatedSize` 初值已含 `spacing * (childCount - 1)`），第二趟按 `spacePerFlex * flex` 给每个 flex 孩子分配份额。**`spacePerFlex` 在第二趟开始前算定，之后不重算**（`flex.dart:1259` / `1267`），所以 `Flexible` 没用的份额会变成 `mainAxisFreeSpace` 交给 `mainAxisAlignment`，**不会补给后面的 `Expanded`**。
-2. `Expanded` 与 `Flexible` 的差异只在 `_constraintsForFlexChild` 里的 `minChildExtent`（`flex.dart:908-911`）：tight 时 `min = max`，loose 时 `min = 0`。`Expanded` 里的 `SizedBox` / `ConstrainedBox` 会被 `enforce` 完全夹掉，所以"想给 `Expanded` 里的孩子设尺寸"必须改用 `Flexible`。
-3. 溢出量是 `_overflow = math.max(0.0, -sizes.mainAxisFreeSpace)`（`flex.dart:1337`）一行算出来的，判定用 `_overflow > 1e-10`（`flex.dart:626`），**报告发生在 `paint` 而不是 `performLayout`**，并且整个报告代码包在 `assert` 里。`_overflowReportNeeded` 让同一个 `RenderFlex` 的溢出错误**一辈子只打印一次**，直到热重载（`debug_overflow_indicator.dart:127` / `338`）。
+1. `_computeSizes` 是两趟遍历，第一趟布局非 flex 孩子并累加 `totalFlex`（`accumulatedSize` 初值已含 `spacing * (childCount - 1)`），第二趟按 `spacePerFlex * flex` 给每个 flex 孩子分配份额。**`spacePerFlex` 在第二趟开始前算定，之后不重算**（`flex.dart:1259` / `1267`），所以 `Flexible` 没用的份额会变成 `mainAxisFreeSpace` 交给 `mainAxisAlignment`，**不会补给后面的 `Expanded`**。
+2. `Expanded` 与 `Flexible` 的差异只在 `_constraintsForFlexChild` 里的 `minChildExtent`（`flex.dart:908-911`）。tight 时 `min = max`，loose 时 `min = 0`。`Expanded` 里的 `SizedBox` / `ConstrainedBox` 会被 `enforce` 完全夹掉，所以"想给 `Expanded` 里的孩子设尺寸"必须改用 `Flexible`。
+3. 溢出量是 `_overflow = math.max(0.0, -sizes.mainAxisFreeSpace)`（`flex.dart:1337`）一行算出来的，判定用 `_overflow > 1e-10`（`flex.dart:626`），报告代码在 `paint` 的 `assert` 里，`performLayout` 只负责计算数值。`_overflowReportNeeded` 让同一个 `RenderFlex` 的溢出错误**一辈子只打印一次**，直到热重载（`debug_overflow_indicator.dart:127` / `338`）。
 
-**flex 的份额是"先算好再发"的，溢出是"先算好再画"的——两件事都不在布局阶段完成。**
+flex 的份额是"先算好再发"的，溢出是"先算好再画"的。两件事都不在布局阶段完成。
 
 ## 八、边界声明
 

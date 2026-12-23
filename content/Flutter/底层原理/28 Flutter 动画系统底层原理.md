@@ -4,7 +4,7 @@
 
 ### 核心组件
 
-Flutter 动画系统由四个核心角色协同工作：
+Flutter 动画系统由四个核心角色协同工作。
 
 | 组件 | 职责 | 类比 |
 |------|------|------|
@@ -13,16 +13,16 @@ Flutter 动画系统由四个核心角色协同工作：
 | `Tween` | 将归一化值映射到目标类型和范围 | 齿轮比 |
 | `Animation` | 对外暴露当前值，供 UI 订阅 | 仪表盘 |
 
-用一个现实世界的类比来理解：
+用一个现实世界的类比来理解。
 
-- **AnimationController（发动机）**：产生动力，驱动时间从 0 流向 1（或反向）
-- **Curve（变速器）**：改变时间的流速——起步慢、中间快、结尾弹一下，都是它的事
-- **Tween（齿轮比）**：把 0~1 的范围映射到你需要的值域——比如把 0~1 映射成 `Color(0xFF000000)` 到 `Color(0xFFFFFFFF)`
-- **Animation（仪表盘）**：最终输出一个值，UI 每帧过来看一眼，根据值渲染画面
+- AnimationController（发动机）（产生动力，驱动时间从 0 流向 1（或反向））
+- Curve（变速器）（改变时间的流速。起步慢、中间快、结尾弹一下，都是它的事）
+- Tween（齿轮比）（把 0~1 的范围映射到你需要的值域，比如把 0~1 映射成 `Color(0xFF000000)` 到 `Color(0xFFFFFFFF)`）
+- Animation（仪表盘）（最终输出一个值，UI 每帧过来看一眼，根据值渲染画面）
 
 ### 四者协作关系
 
-完整的数值流动链路：
+完整的数值流动链路。
 
 ```text
 Ticker（VSync 信号）
@@ -44,11 +44,11 @@ AnimatedBuilder / AnimatedWidget
 RenderObject 更新 → 画面变化
 ```
 
-关键点：**不是所有动画都需要四个角色全部登场**。
+**不是所有动画都需要四个角色全部登场**。
 
-- 最简形式：`AnimationController` 本身就是 `Animation<double>`，可以直接驱动需要 0.0~1.0 值的场景
-- 需要 0~1 之外的值域时：加 `Tween`
-- 需要非匀速运动时：加 `Curve`
+- 最简形式，`AnimationController` 本身就是 `Animation<double>`，可以直接驱动需要 0.0~1.0 值的场景
+- 需要 0~1 之外的值域时，加 `Tween`
+- 需要非匀速运动时，加 `Curve`
 - 隐式动画把这些全部封装进 Widget，开发者只改属性值
 
 ### 继承关系
@@ -70,7 +70,7 @@ Animation<double>（可以是 Controller，也可以是 CurvedAnimation）
     └── CurvedAnimation（代理模式，套一层 Curve 变换）
 ```
 
-注意 `Curve` 不是 `Animatable` 的子类——两者都提供 `transform(double t)` 方法，但分属 `ParametricCurve` 和 `Animatable` 两个独立接口。要把 `Curve` 接入 `Animatable` 体系，用的是 `CurveTween`（它内部持有一条 `Curve` 并实现 `Animatable<double>`）。
+注意 `Curve` 不是 `Animatable` 的子类。两者都提供 `transform(double t)` 方法，但分属 `ParametricCurve` 和 `Animatable` 两个独立接口。要把 `Curve` 接入 `Animatable` 体系，用的是 `CurveTween`（它内部持有一条 `Curve` 并实现 `Animatable<double>`）。
 
 ## 二、AnimationController 深入
 
@@ -91,7 +91,7 @@ class AnimationController extends Animation<double>
 
 ### 与 Ticker 的绑定
 
-`AnimationController` 自身不直接和帧系统打交道，而是通过 `Ticker` 间接实现：
+`AnimationController` 自身不直接和帧系统打交道，而是通过 `Ticker` 间接实现。
 
 ```dart
 // 创建 Controller 时需要传入 TickerProvider
@@ -136,7 +136,7 @@ mixin SingleTickerProviderStateMixin<T extends StatefulWidget> on State<T>
 }
 ```
 
-`TickerProvider` 是一个工厂接口，`AnimationController` 通过它创建 `Ticker`。注意一个关键分工：**mixin 并不负责 dispose Ticker**——Ticker 的释放由它的使用者（`AnimationController.dispose()` 内部调用 `_ticker.dispose()`）完成；mixin 只在 `dispose()` 时**检查** Ticker 是否仍处于激活状态，若仍在运行就抛出 `FlutterError`，强制开发者意识到泄漏。这把"Ticker 必须被停掉"变成了一个开发期就会爆炸的约束，而不是默默浪费帧回调。
+`TickerProvider` 是一个工厂接口，`AnimationController` 通过它创建 `Ticker`。注意一个关键分工。**mixin 并不负责 dispose Ticker**。Ticker 的释放由它的使用者（`AnimationController.dispose()` 内部调用 `_ticker.dispose()`）完成；mixin 只在 `dispose()` 时**检查** Ticker 是否仍处于激活状态，若仍在运行就抛出 `FlutterError`，强制开发者意识到泄漏。这样，漏停 Ticker 会在开发期间就触发断言，容易定位，也不会一直占用帧回调。
 
 ### 核心属性
 
@@ -212,11 +212,11 @@ TickerFuture fling({
 TickerFuture animateWith(Simulation simulation);
 ```
 
-每个方法都会返回一个 `TickerFuture`（`Future<void>` 的自定义实现）：动画正常播完时它会 complete；动画被取消（中断、dispose）时它**永远不会 complete**，对应的 `orCancel` 派生 Future 则会抛出 `TickerCanceled`。所以 `await controller.forward()` 会一直等到动画真正结束。
+每个方法都会返回一个 `TickerFuture`（`Future<void>` 的自定义实现）。动画正常播完时它会 complete；动画被取消（中断、dispose）时它**永远不会 complete**，对应的 `orCancel` 派生 Future 则会抛出 `TickerCanceled`。所以 `await controller.forward()` 会一直等到动画真正结束。
 
 ### `_tick(Duration elapsed)` 内部逻辑
 
-这是 `AnimationController` 每一帧被调用的核心方法。`Ticker` 在每帧回调时传入的 `elapsed` 是**从 Ticker 启动开始累计的总时长**（不是距上一帧的时间差），Controller 把它交给当前的 `_simulation` 换算出 value：
+这是 `AnimationController` 每一帧被调用的核心方法。`Ticker` 在每帧回调时传入的 `elapsed` 是**从 Ticker 启动开始累计的总时长**（不是距上一帧的时间差），Controller 把它交给当前的 `_simulation` 换算出 value。
 
 ```dart
 // AnimationController._tick() 简化逻辑
@@ -247,7 +247,7 @@ void _tick(Duration elapsed) {
 }
 ```
 
-`_simulation.x(t)` 怎么算？以 `forward()` 为例，内部会构造一个 `_InterpolationSimulation`：
+`_simulation.x(t)` 怎么算？以 `forward()` 为例，内部会构造一个 `_InterpolationSimulation`。
 
 ```dart
 // _InterpolationSimulation.x()（简化）
@@ -261,9 +261,9 @@ double x(double timeInSeconds) {
 }
 ```
 
-也就是说：**Controller 每帧都根据"总 elapsed / 总时长"从头算出当前值，而不是在旧值上做增量累加**。这个设计让 repeat、fling、animateTo 都能统一成"给一个 Simulation，按时间取值"的模式。
+Controller 每帧用累计的 elapsed 除以总时长，重新计算当前值。所以结果与之前已经处理了多少帧无关。这个设计让 repeat、fling、animateTo 都能统一成"给一个 Simulation，按时间取值"的模式。
 
-简化后的核心流程：
+简化后的核心流程如下。
 
 ```text
 Ticker 收到 VSync
@@ -278,7 +278,7 @@ Controller._tick(elapsed)
 
 ### AnimationStatus 状态流转
 
-`AnimationStatus` 描述动画当前处于生命周期的哪个阶段：
+下图展示了 `AnimationStatus` 如何随播放进度转换。
 
 ```text
 dismissed ──forward()──→ forward ──到达 upperBound──→ completed
@@ -297,14 +297,14 @@ dismissed ──forward()──→ forward ──到达 upperBound──→ comp
 | `completed` | 动画到达终点（上界） | `upperBound` |
 | `reverse` | 动画正在从上界向下界运动 | `(lowerBound, upperBound]` |
 
-`_direction` 与状态的关系：
+`_direction` 与状态的关系如下。
 
 - `_direction.forward`：value 在增大，当前 status 为 `forward`（未到达上界时）或 `completed`（到达上界时）
 - `_direction.reverse`：value 在减小，当前 status 为 `reverse`（未到达下界时）或 `dismissed`（到达下界时）
 
 ### dispose 释放 Ticker
 
-`AnimationController.dispose()` 内部会调用 `Ticker.dispose()`，把注册到 `SchedulerBinding` 的帧回调取消掉：
+`AnimationController.dispose()` 内部会调用 `Ticker.dispose()`，把注册到 `SchedulerBinding` 的帧回调取消掉。
 
 ```dart
 // AnimationController.dispose()（简化）
@@ -330,13 +330,13 @@ void dispose() {
 }
 ```
 
-注意 `Ticker.dispose()` 并不会抛错——它只是安静地取消帧回调。真正"忘了停掉动画就报错"的防线在 `SingleTickerProviderStateMixin` / `TickerProviderStateMixin` 的 `dispose()` 断言里（见上一节）。如果连 Controller 都忘了 dispose，Ticker 会继续接收帧回调，AnimationController 也会持续计算和通知——这是最常见的动画内存泄漏根源。
+注意 `Ticker.dispose()` 并不会抛错。它只是安静地取消帧回调。真正"忘了停掉动画就报错"的防线在 `SingleTickerProviderStateMixin` / `TickerProviderStateMixin` 的 `dispose()` 断言里（见上一节）。如果连 Controller 都忘了 dispose，Ticker 会继续接收帧回调，AnimationController 也会持续计算和通知。这是最常见的动画内存泄漏根源。
 
 ## 三、Ticker 帧驱动本质
 
 ### Ticker 是什么
 
-`Ticker` 的职责非常单一：**将引擎的 VSync 信号转化为每个动画帧的回调**。
+`Ticker` 的职责非常单一。**将引擎的 VSync 信号转化为每个动画帧的回调**。
 
 ```dart
 class Ticker {
@@ -361,7 +361,7 @@ class Ticker {
 }
 ```
 
-Ticker 本身不管理值、不管理状态、不知道动画方向——它唯一的任务就是：**"我在运行中时，每帧告诉你一次当前的时间戳"**。
+Ticker 本身不管理值、不管理状态、不知道动画方向。它唯一的任务就是**"我在运行中时，每帧告诉你一次当前的时间戳"**。
 
 ### 创建与回调注册
 
@@ -457,11 +457,11 @@ void _tick(Duration timeStamp) {
 }
 ```
 
-注意这个重新注册的模式：**每帧 tick 完成后，再注册下一帧**。这样当 `stop()` 被调用后，不会注册新的回调，动画自然停止。
+注意这个重新注册的模式。**每帧 tick 完成后，再注册下一帧**。这样当 `stop()` 被调用后，不会注册新的回调，动画自然停止。
 
 ### TickerMode：控制 Ticker 是否激活
 
-`TickerMode` 是一个 Widget，通过 `InheritedWidget` 机制控制子树中所有 Ticker 的 `muted` 状态：
+`TickerMode` 是一个 Widget，通过 `InheritedWidget` 机制控制子树中所有 Ticker 的 `muted` 状态。
 
 ```dart
 // 简化逻辑（widgets/ticker_provider.dart）
@@ -486,18 +486,18 @@ class _TickerModeState extends State<TickerMode> {
 }
 ```
 
-当子树处于 `TickerMode(enabled: false)` 中时（`Visibility(maintainState: true, maintainAnimation: false)` 与 Overlay 都会这样包一层）：
+下面看子树处于 `TickerMode(enabled: false)` 中时（`Visibility(maintainState: true, maintainAnimation: false)` 与 Overlay 都会这样包一层）时的情况。
 
 - TickerProvider mixin 收到通知，把 Ticker 的 `muted` 设为 `true`
 - 已注册的帧回调被取消（`unscheduleTick()`），`shouldScheduleTick` 返回 `false`
 - `onTick` 不再被调用
 - 但 Ticker 仍然处于 `isActive` 状态
 
-一个容易误解的点：**muted 是"静默"而不是"暂停"**。Ticker 的时间基准 `_startTime` 没有变，时间照常流逝，恢复 enabled 后动画会直接跳到"当前时刻应该所处的值"，而不是从静默处继续。框架的 `Overlay` 就利用这一机制：当一条路由被完全遮挡时，它用 `TickerMode` 让下层路由的动画静默，避免无意义的每帧计算（详见 [TickerMode 类文档](https://api.flutter.dev/flutter/widgets/TickerMode-class.html)）。
+muted 期间 Ticker 停止回调，`_startTime` 保持原样。恢复 enabled 后会按已经过的总时长计算，动画值直接跳到当前时刻的位置。框架的 `Overlay` 就利用这一机制。当一条路由被完全遮挡时，它用 `TickerMode` 让下层路由的动画静默，避免无意义的每帧计算（详见 [TickerMode 类文档](https://api.flutter.dev/flutter/widgets/TickerMode-class.html)）。
 
 ### `_tickerFuture` 与 `TickerFuture`
 
-`TickerFuture` 是 `Future<void>` 的一个自定义实现，与 Ticker 的一次"运行"绑定（`start()` 时创建、`stop()` 时终结）：
+`TickerFuture` 是 `Future<void>` 的一个自定义实现，与 Ticker 的一次运行绑定（`start()` 时创建、`stop()` 时终结）。
 
 ```dart
 class TickerFuture implements Future<void> {
@@ -516,7 +516,7 @@ class TickerFuture implements Future<void> {
 }
 ```
 
-使用场景：
+可以用在下面这些场景。
 
 ```dart
 // forward() 返回的 TickerFuture 在动画正常播完（内部 stop(canceled: false)）时 complete
@@ -582,7 +582,7 @@ mixin SingleTickerProviderStateMixin<T extends StatefulWidget> on State<T>
 }
 ```
 
-区别：
+区别如下。
 
 | 特性 | `SingleTickerProviderStateMixin` | `TickerProviderStateMixin` |
 |------|------|------|
@@ -592,7 +592,7 @@ mixin SingleTickerProviderStateMixin<T extends StatefulWidget> on State<T>
 | 创建第二个时 | 抛 FlutterError | 正常返回新 Ticker |
 | dispose 时有 active Ticker | 抛 FlutterError | 抛 FlutterError |
 
-两者的防泄漏机制是一样的：**Ticker 的所有权跟着 createTicker 走**——谁调用 `vsync.createTicker()`（通常是 `AnimationController` 的构造函数），谁就负责在 `dispose()` 里停掉它。mixin 只做"记账 + 验尸"：记录自己发出去的 Ticker，在 State dispose 时逐个检查是否仍有 active 的，有就在 debug 模式直接抛错，把泄漏扼杀在开发期（错误信息与完整机制见 [TickerProviderStateMixin 类文档](https://api.flutter.dev/flutter/widgets/TickerProviderStateMixin-class.html)）。所以规范写法永远是 `AnimationController.dispose()`（它会停掉并释放 Ticker），而不是自己去操作 Ticker。
+两者的防泄漏机制是一样的。**Ticker 的所有权跟着 createTicker 走**。谁调用 `vsync.createTicker()`（通常是 `AnimationController` 的构造函数），谁就负责在 `dispose()` 里停掉它。mixin 只做"记账 + 验尸"。记录自己发出去的 Ticker，在 State dispose 时逐个检查是否仍有 active 的，有就在 debug 模式直接抛错，把泄漏扼杀在开发期（错误信息与完整机制见 [TickerProviderStateMixin 类文档](https://api.flutter.dev/flutter/widgets/TickerProviderStateMixin-class.html)）。释放动画资源时调用 `AnimationController.dispose()` 即可，它会一并停止并释放 Ticker。
 
 如果只有一个 `AnimationController`，用 `Single` 更高效也更安全。
 
@@ -645,7 +645,7 @@ class _FrameObserverState extends State<FrameObserver>
 
 ### Animatable 基类
 
-`Animatable<T>` 是所有插值器的基类：
+`Animatable<T>` 是所有插值器的基类。
 
 ```dart
 abstract class Animatable<T> {
@@ -662,11 +662,11 @@ abstract class Animatable<T> {
 }
 ```
 
-`Animatable` 本身不是动画，它只是一个"值变换器"——输入一个 `double`，输出一个 `T`。
+`Animatable` 本身不是动画，它只是一个"值变换器"。输入一个 `double`，输出一个 `T`。
 
 ### Tween 的工作原理
 
-`Tween<T>` 的核心就是 **线性插值（Linear Interpolation, lerp）**：
+`Tween<T>` 的核心就是 **线性插值（Linear Interpolation, lerp）**。
 
 ```dart
 class Tween<T extends Object?> extends Animatable<T> {
@@ -693,7 +693,7 @@ class Tween<T extends Object?> extends Animatable<T> {
 }
 ```
 
-关键：`t` 的范围是 `[0.0, 1.0]`，`t=0` 返回 `begin`，`t=1` 返回 `end`，中间值做线性映射。
+关键，`t` 的范围是 `[0.0, 1.0]`，`t=0` 返回 `begin`，`t=1` 返回 `end`，中间值做线性映射。
 
 #### 具体类型 Tween 的 lerp 实现
 
@@ -725,7 +725,7 @@ class RectTween extends Tween<Rect?> {
 
 ### `Tween.animate(parent)` 的内部类
 
-当调用 `tween.animate(controller)` 时，返回的是 `_AnimatedEvaluation<T>`：
+当调用 `tween.animate(controller)` 时，返回的是 `_AnimatedEvaluation<T>`。
 
 ```dart
 class _AnimatedEvaluation<T> extends Animation<T>
@@ -762,7 +762,7 @@ class _AnimatedEvaluation<T> extends Animation<T>
 
 ### TweenSequence：多段 Tween 的连续插值
 
-当一个动画需要分阶段变化时，使用 `TweenSequence`：
+当一个动画需要分阶段变化时，使用 `TweenSequence`。
 
 ```dart
 final animation = AnimationController(
@@ -835,7 +835,7 @@ class SpringTween extends Tween<double> {
 
 ### Curve 基类
 
-`Curve` 是 `ParametricCurve<double>` 的子类（注意不是 `Animatable` 的子类），接收一个 `double`（`[0.0, 1.0]`），输出一个变换后的 `double`：
+`Curve` 是 `ParametricCurve<double>` 的子类（注意不是 `Animatable` 的子类），接收一个 `double`（`[0.0, 1.0]`），输出一个变换后的 `double`。
 
 ```dart
 abstract class Curve extends ParametricCurve<double> {
@@ -856,7 +856,7 @@ abstract class Curve extends ParametricCurve<double> {
 }
 ```
 
-`ParametricCurve<T>` 定义了通用的参数曲线接口：
+`ParametricCurve<T>` 定义了通用的参数曲线接口。
 
 ```dart
 abstract class ParametricCurve<T> {
@@ -876,7 +876,7 @@ abstract class ParametricCurve<T> {
 
 ### 内置曲线族
 
-Flutter 通过 `Curves` 类提供了大量预定义曲线：
+Flutter 通过 `Curves` 类提供了大量预定义曲线。
 
 ```dart
 abstract final class Curves {
@@ -902,7 +902,7 @@ abstract final class Curves {
 }
 ```
 
-视觉效果描述：
+视觉效果描述。
 
 | 曲线 | 速度特征 | 典型场景 |
 |------|---------|---------|
@@ -917,7 +917,7 @@ abstract final class Curves {
 
 #### `easeInCubic` — 用贝塞尔曲线近似幂函数
 
-`Curves.easeIn` 本身是一条三次贝塞尔曲线 `Cubic(0.42, 0.0, 1.0, 1.0)`。而 `easeIn` 家族里的 `Curves.easeInCubic`（`Cubic(0.55, 0.055, 0.675, 0.19)`）是用贝塞尔去**逼近**幂函数 `f(t) = t³`：
+`Curves.easeIn` 本身是一条三次贝塞尔曲线 `Cubic(0.42, 0.0, 1.0, 1.0)`。而 `easeIn` 家族里的 `Curves.easeInCubic`（`Cubic(0.55, 0.055, 0.675, 0.19)`）是用贝塞尔去**逼近**幂函数 `f(t) = t³`。
 
 ```dart
 // 幂函数原型：easeInCubic 想要的形状
@@ -926,7 +926,7 @@ double _easeInCubic(double t) {
 }
 ```
 
-值从 0.0 开始，增速越来越快（因为导数 `3t²` 从 0 增长到 3）。Flutter 用贝塞尔而不是直接算幂函数，是为了与 CSS 的 `cubic-bezier()` 语义保持一致。
+值从 0.0 开始，增速越来越快（因为导数 `3t²` 从 0 增长到 3）。Flutter 选用贝塞尔曲线来与 CSS 的 `cubic-bezier()` 语义保持一致。单个幂函数无法表达同样的曲线。
 
 #### `elasticOut` — 正弦函数 + 指数衰减
 
@@ -965,7 +965,7 @@ double _bounceOut(double t) {
 
 ### CurvedAnimation：将 Curve 应用到 Animation 上
 
-`CurvedAnimation` 是一个代理 `Animation<double>`，在值的基础上应用 Curve 变换：
+`CurvedAnimation` 是一个代理 `Animation<double>`，在值的基础上应用 Curve 变换。
 
 ```dart
 class CurvedAnimation extends Animation<double>
@@ -1015,9 +1015,9 @@ class CurvedAnimation extends Animation<double>
 }
 ```
 
-这里有个精巧的设计：`_curveDirection` 决定当前用 `curve` 还是 `reverseCurve`，但它**只在动画到达端点时才更新**。如果动画正向播到一半被 `reverse()` 打断，CurvedAnimation 不会立刻切换到 reverseCurve——那样同一点上两条曲线的输出值往往不同，画面会瞬间跳变；它会沿用同一条曲线倒着走，直到下一次到达 dismissed/completed 才切换。这也是官方建议把带 reverseCurve 的 CurvedAnimation 存成 State 成员、不要每次 build 新建的原因——切换逻辑依赖对象内部状态。
+这里有个精巧的设计，`_curveDirection` 决定当前用 `curve` 还是 `reverseCurve`，但它**只在动画到达端点时才更新**。如果动画正向播到一半被 `reverse()` 打断，CurvedAnimation 不会立刻切换到 reverseCurve。那样同一点上两条曲线的输出值往往不同，画面会瞬间跳变；它会沿用同一条曲线倒着走，直到下一次到达 dismissed/completed 才切换。这也是官方建议把带 reverseCurve 的 CurvedAnimation 存成 State 成员、不要每次 build 新建的原因。切换逻辑依赖对象内部状态。
 
-使用方式：
+使用方式。
 
 ```dart
 final controller = AnimationController(
@@ -1041,7 +1041,7 @@ final colorAnimation = ColorTween(
 
 ### Interval 曲线：限定动画在特定区间内有效
 
-`Interval` 让动画只在 `[begin, end]` 区间内生效，常用于多个动画的编排：
+`Interval` 让动画只在 `[begin, end]` 区间内生效，常用于多个动画的编排。
 
 ```dart
 // opacity 在前 50% 完成，translate 在后 50% 完成
@@ -1056,7 +1056,7 @@ final translateAnimation = CurvedAnimation(
 );
 ```
 
-内部实现：
+内部实现如下。
 
 ```dart
 class Interval extends Curve {
@@ -1117,11 +1117,11 @@ class PulseCurve extends Curve {
 
 ### 6.1 显式动画（Explicit Animation）
 
-显式动画是指**开发者手动控制 AnimationController 的生命周期**：什么时候开始、什么时候停止、往哪个方向播放。
+显式动画是指**开发者手动控制 AnimationController 的生命周期**。什么时候开始、什么时候停止、往哪个方向播放。
 
 #### AnimatedBuilder 的工作原理
 
-`AnimatedBuilder` 是显式动画最常用的 Widget，它的继承链：
+`AnimatedBuilder` 是显式动画最常用的 Widget，它的继承链。
 
 ```text
 AnimatedBuilder
@@ -1130,7 +1130,7 @@ AnimatedBuilder
                     └── StatefulWidget
 ```
 
-`AnimatedWidget` 的核心实现：
+`AnimatedWidget` 的核心实现如下。
 
 ```dart
 abstract class AnimatedWidget extends StatefulWidget {
@@ -1183,7 +1183,7 @@ class _AnimatedState extends State<AnimatedWidget> {
 }
 ```
 
-`AnimatedBuilder` 在 3.x 中改为继承 `ListenableBuilder`（两者实现完全相同，只是命名语义不同：动画场景用前者，普通 `Listenable` 用后者）：
+`AnimatedBuilder` 在 3.x 中改为继承 `ListenableBuilder`（两者实现完全相同，只是命名语义不同，动画场景用前者，普通 `Listenable` 用后者）。
 
 ```dart
 class ListenableBuilder extends AnimatedWidget {
@@ -1213,7 +1213,7 @@ class AnimatedBuilder extends ListenableBuilder {
 }
 ```
 
-核心机制：**AnimationController 的 value 每帧变化 → 触发 listener → `setState()` → rebuild → 调用 `builder`**。
+AnimationController 的 value 每帧变化后会通知 listener，令它调用 `setState()`。随后框架重建组件时会调用 `builder`。
 
 #### 典型使用模式
 
@@ -1312,7 +1312,7 @@ ImplicitlyAnimatedWidget（抽象基类）
 
 #### `ImplicitlyAnimatedWidgetState` 的内部实现
 
-每个 `ImplicitlyAnimatedWidget` 对应一个 `ImplicitlyAnimatedWidgetState`（`AnimatedContainer` 等需要每帧 rebuild 的子类再继承 `AnimatedWidgetBaseState`），内部自动管理 `AnimationController`：
+每个 `ImplicitlyAnimatedWidget` 对应一个 `ImplicitlyAnimatedWidgetState`（`AnimatedContainer` 等需要每帧 rebuild 的子类再继承 `AnimatedWidgetBaseState`），内部自动管理 `AnimationController`。
 
 ```dart
 abstract class ImplicitlyAnimatedWidget extends StatefulWidget {
@@ -1392,13 +1392,13 @@ abstract class ImplicitlyAnimatedWidgetState<T extends ImplicitlyAnimatedWidget>
 
 #### `didUpdateWidget` 的关键逻辑
 
-当 Widget 的属性变化时（比如 `AnimatedContainer` 的 `color` 被改了），`didUpdateWidget` 会：
+当 Widget 的属性变化时（比如改了 `AnimatedContainer` 的 `color`），`didUpdateWidget` 会检查是否需要更新 Tween 并重新播放。
 
 1. `_constructTweens()` 遍历所有可动画属性，比较目标值与 Tween 的 `end`（首次还会用 `constructor` 创建 Tween）
 2. 如果任何一个属性的值变了，用**当前动画实际值**作为 `begin`，新值作为 `end` 更新 Tween
 3. 调用 `controller.forward(from: 0.0)` 从头开始播放
 
-`forEachTween` 是一个模板方法，子类用它遍历所有需要动画化的属性：
+`forEachTween` 是一个模板方法，子类用它遍历所有需要动画化的属性。
 
 ```dart
 // AnimatedContainer 的 State（简化）
@@ -1415,7 +1415,7 @@ void forEachTween(TweenVisitor<dynamic> visitor) {
 }
 ```
 
-`TweenVisitor` 的定义与框架侧的检查逻辑：
+`TweenVisitor` 的定义与框架侧的检查逻辑如下。
 
 ```dart
 typedef TweenConstructor<T extends Object> = Tween<T> Function(T targetValue);
@@ -1436,16 +1436,16 @@ Tween<dynamic>? visitor(Tween<dynamic>? tween, dynamic targetValue, constructor)
 
 #### Tween.begin vs Tween.end 的更新逻辑
 
-隐式动画中 `begin` 的值有特殊处理：
+隐式动画中 `begin` 的值有特殊处理。
 
-- **首次构建**：`begin` = Widget 的初始属性值（此时 `end` 为 null）
-- **属性变化时**：`begin` = `tween.evaluate(_animation)`，即**用当前曲线实时计算出的视觉值**；`end` = Widget 的新属性值
+- 首次构建（`begin` = Widget 的初始属性值（此时 `end` 为 null））
+- 属性变化时。`begin` = `tween.evaluate(_animation)`，即**用当前曲线实时计算出的视觉值**；`end` = Widget 的新属性值
 
-用"当前实际值"而不是"上一次的 end"作为新起点，意味着：即使上一次过渡还没播完就被新的目标值打断，动画也会从画面当前呈现的状态平滑继续，不会跳变。
+新动画以眼下的实际值为起点。上一次的 end 还没到达时，从当前位置接续就不会跳变。即使上一次过渡还没播完就被新的目标值打断，动画也会从画面当前呈现的状态平滑继续，不会跳变。
 
 #### 隐式动画的限制
 
-隐式动画只能做**单向过渡**——从旧值到新值。它不能像显式动画那样自由控制 forward/reverse/repeat。
+隐式动画只能做**单向过渡**，从旧值到新值。它不能像显式动画那样自由控制 forward/reverse/repeat。
 
 这是因为隐式动画的 Controller 是内部管理的，每次 `didUpdateWidget` 只会调用 `forward()`，不会 `reverse()`。如果需要反向播放或循环动画，必须使用显式动画。
 
@@ -1465,7 +1465,7 @@ Tween<dynamic>? visitor(Tween<dynamic>? tween, dynamic targetValue, constructor)
 
 ### 从 value 变化到画面更新
 
-动画的核心价值就是**驱动 UI 更新**，而这条路径涉及 Widget、Element、RenderObject 三棵树的协作：
+动画的核心价值就是**驱动 UI 更新**，而这条路径涉及 Widget、Element、RenderObject 三棵树的协作。
 
 ```text
 AnimationController._tick() 更新 value
@@ -1487,7 +1487,7 @@ RenderObject.update() → 新的布局/绘制参数
 
 ### AnimatedBuilder 的 child 参数
 
-`AnimatedBuilder` 接受一个 `child` 参数，它不会随动画变化而重建：
+`AnimatedBuilder` 接受一个 `child` 参数，它不会随动画变化而重建。
 
 ```dart
 AnimatedBuilder(
@@ -1505,7 +1505,7 @@ AnimatedBuilder(
 )
 ```
 
-原理：`AnimatedWidget` 的 `build()` 方法每次调用 `builder(context, child)`，`child` 是 `AnimatedBuilder` 自己缓存的外部 Widget。只要 `AnimatedBuilder` 的 `child` 属性没变（来自父 Widget 的同一个对象），就不会被重建。
+原理，`AnimatedWidget` 的 `build()` 方法每次调用 `builder(context, child)`，`child` 是 `AnimatedBuilder` 自己缓存的外部 Widget。只要 `AnimatedBuilder` 的 `child` 属性没变（来自父 Widget 的同一个对象），就不会被重建。
 
 这在动画频繁触发 rebuild 的场景中可以显著减少开销。
 
@@ -1531,7 +1531,7 @@ _controller.addStatusListener((status) {
 
 ### RepaintBoundary 与动画的组合
 
-`RepaintBoundary` 可以隔离动画的重绘范围：
+`RepaintBoundary` 可以隔离动画的重绘范围。
 
 ```dart
 RepaintBoundary(
@@ -1550,7 +1550,7 @@ RepaintBoundary(
 
 ### AnimatedWidget vs addListener + setState 的性能差异
 
-两种方式都能实现动画，但机制不同：
+两种方式都能实现动画，但机制不同。
 
 ```dart
 // 方式 1：AnimatedBuilder
@@ -1569,9 +1569,9 @@ void initState() {
 }
 ```
 
-两者在性能上基本等价——都是通过 `setState` 触发 rebuild。`AnimatedBuilder` 的优势是代码更简洁、职责更清晰，且天然处理了 listener 的注册和注销。
+两者在性能上基本等价，都是通过 `setState` 触发 rebuild。`AnimatedBuilder` 的优势是代码更简洁、职责更清晰，且天然处理了 listener 的注册和注销。
 
-但如果只需要在 `CustomPainter` 中使用动画值（不涉及 Widget 树重建），可以用更轻量的方式：
+但如果只需要在 `CustomPainter` 中使用动画值（不涉及 Widget 树重建），可以用更轻量的方式。
 
 ```dart
 class MyPainter extends CustomPainter {
@@ -1589,7 +1589,7 @@ class MyPainter extends CustomPainter {
 }
 ```
 
-这是高性能动画的关键技巧：**动画值只在绘制层消费时，直接用 `CustomPainter` + `repaint` 参数，完全绕过 Widget rebuild**。
+这是高性能动画的关键技巧。**动画值只在绘制层消费时，直接用 `CustomPainter` + `repaint` 参数，完全绕过 Widget rebuild**。
 
 ## 八、常见动画陷阱与最佳实践
 
@@ -1611,7 +1611,7 @@ class _BadState extends State<Widget>
 }
 ```
 
-修复：
+修复。
 
 ```dart
 @override
@@ -1632,7 +1632,7 @@ _controller.addListener(() {
 });
 ```
 
-如果只有一小部分 UI 依赖动画，应该缩小重建范围：
+如果只有一小部分 UI 依赖动画，应该缩小重建范围。
 
 ```dart
 // 方式 1：用 AnimatedBuilder 局部重建
@@ -1651,7 +1651,7 @@ CustomPaint(
 
 ### 陷阱 3：AnimatedContainer 的性能陷阱
 
-`AnimatedContainer` 在任何属性变化时都会启动动画，这意味着：
+`AnimatedContainer` 在任何属性变化时都会启动动画，这意味着。
 
 ```dart
 // 每次 rebuild（即使 color 没变）都可能触发比较和可能的动画启动
@@ -1665,7 +1665,7 @@ AnimatedContainer(
 )
 ```
 
-优化建议：
+优化建议。
 
 - 如果只需要动画化 1~2 个属性，考虑用显式动画替代
 - 使用 `const` 构造函数标记不变的子 Widget
@@ -1797,11 +1797,11 @@ class _ScrollLinkedAnimationState extends State<ScrollLinkedAnimation>
 }
 ```
 
-直接设置 `controller.value` 不会激活 Ticker，所以不会请求帧回调——值变化只会通知 listener，由 Flutter 的常规渲染机制处理。这是"用动画系统做状态驱动 UI"的经典模式。
+直接设置 `controller.value` 不会激活 Ticker，所以不会请求帧回调。值变化只会通知 listener，由 Flutter 的常规渲染机制处理。这是"用动画系统做状态驱动 UI"的经典模式。
 
 ### 最佳实践 3：多个动画的编排
 
-Flutter 提供了多个工具来组合和编排多个动画：
+Flutter 提供了多个工具来组合和编排多个动画。
 
 #### Interval 编排时序
 
@@ -1832,7 +1832,7 @@ final scale = CurvedAnimation(
 
 #### AnimationMean / AnimationMax / AnimationMin
 
-这三个类都继承自 `CompoundAnimation`，每次**组合两个**动画（要组合更多可以嵌套着用）：
+这三个类都继承自 `CompoundAnimation`，每次**组合两个**动画（要组合更多可以嵌套着用）。
 
 ```dart
 // 取两个动画的均值（left/right 命名参数）
@@ -1961,7 +1961,7 @@ class ParticlePainter extends CustomPainter {
 - `RepaintBoundary` 隔离重绘范围
 - 数学计算驱动粒子运动（正弦函数控制轨迹）
 
-Flutter 动画的本质是 **Ticker 把 VSync 变成时间、AnimationController 把时间变成 0~1 的值、Curve 和 Tween 把值变成你想要的任何东西、AnimatedBuilder/CustomPainter 把这个值画到屏幕上**——理解了这条链路，所有动画 API 都只是它的封装变体。
+Flutter 动画的本质是 **Ticker 把 VSync 变成时间、AnimationController 把时间变成 0~1 的值、Curve 和 Tween 把值变成你想要的任何东西、AnimatedBuilder/CustomPainter 把这个值画到屏幕上**。理解了这条链路，所有动画 API 都只是它的封装变体。
 
 ## 参考
 

@@ -11,43 +11,40 @@
 1. `Getting started`
    - 先搞清楚 `ProviderScope`、`ConsumerWidget`、`WidgetRef` 是什么。
    - 目标是能让 Flutter App 读取 provider。
-   - 官方链接：
+   - 官方文档
    - [Getting started](https://riverpod.dev/docs/introduction/getting_started)
 
 2. `Providers`
    - 先认识 `Provider`、`NotifierProvider`、`AsyncNotifierProvider`、`Provider.family`。
-   - 重点理解：什么是状态，什么是派生值，什么是依赖注入。
-   - 官方链接：
+   - 重点理解，什么是状态，什么是派生值，什么是依赖注入。
+   - 官方文档
    - [Providers](https://riverpod.dev/docs/concepts2/providers)
 
 3. `Refs`
    - 重点学 `ref.watch`、`ref.read`、`ref.listen`。
-   - 记住一个简单规则：
-   - 展示用 `watch`
-   - 动作用 `read`
-   - 副作用用 `listen`
-   - 官方链接：
+   - 展示状态用 `watch`，执行用户动作时取值用 `read`，需要随变化触发副作用时用 `listen`。
+   - 官方文档
    - [Refs](https://riverpod.dev/docs/concepts2/refs)
 
 4. `select`
    - 只在你想减少局部重建时学它。
    - 适合只关心某个字段、某个布尔值、某个派生结果的场景。
-   - 官方链接：
+   - 官方文档
    - [How to reduce provider/widget rebuilds](https://riverpod.dev/docs/how_to/select)
 
 5. `Scopes`
-   - 只看 Flutter 里最常见的用法：`ProviderScope`、override、测试隔离。
+   - 可以从 Flutter 中常用的 `ProviderScope`、override 和测试隔离入手。
    - 先不用深挖很复杂的作用域技巧。
-   - 官方链接：
+   - 官方文档
    - [Scopes](https://riverpod.dev/docs/concepts/scopes)
 
 6. `What's new in Riverpod 3.0` 和 `Migration`
-   - 只看和 Flutter 开发最相关的变化：
+   - 只看和 Flutter 开发最相关的变化。
    - `Ref.mounted`
    - 自动重试
    - 生命周期变化
    - `ProviderScope` / `ProviderContainer` 的行为变化
-   - 官方链接：
+   - 官方文档
    - [What's new in Riverpod 3.0](https://riverpod.dev/docs/whats_new)
    - [Migrating from 2.0 to 3.0](https://riverpod.dev/docs/3.0_migration)
 
@@ -63,9 +60,9 @@
 
 1. 先看整体介绍
    - 先理解 go_router 是“基于 URL 的声明式路由”。
-   - 重点是它怎么把页面、URL、深链和跳转统一起来，而不是记全所有 API。
+   - 可以重点看看它如何用同一套配置处理页面、URL、深链和跳转。
    - go_router 由 Flutter 团队维护（pub.dev 上的发布者是 flutter.dev），底层基于 Navigator 2.0 的 Router API，是 Flutter 官方文档推荐的声明式路由方案；目前处于功能完备（feature-complete）阶段，官方重心是修 bug 和保持稳定。
-   - 官方链接：
+   - 官方文档
    - [go_router package](https://pub.dev/packages/go_router)
    - [go_router API docs](https://pub.dev/documentation/go_router/latest/)
    - [Navigation and routing](https://docs.flutter.dev/ui/navigation)
@@ -73,32 +70,32 @@
 2. `Configuration`
    - 先学 `GoRouter`、`GoRoute`、路由表怎么写。
    - 目标是能定义首页、详情页、登录页这种基础路由。
-   - 官方链接：
+   - 官方文档
    - [GoRouter class](https://pub.dev/documentation/go_router/latest/go_router/GoRouter-class.html)
    - [GoRoute class](https://pub.dev/documentation/go_router/latest/go_router/GoRoute-class.html)
 
 3. `Navigation`
    - 先学 `context.go`、`context.push`、`context.pop`。
    - 只需要先掌握“替换当前页”和“压栈进入新页”的区别。
-   - 官方链接：
+   - 官方文档
    - [go_router API docs](https://pub.dev/documentation/go_router/latest/)
 
 4. `Path parameters` 和 `Query parameters`
    - 先学最常见的两种参数：
-   - 路径参数：`/product/:id`
-   - 查询参数：`/search?keyword=phone&page=1`
-   - 官方链接：
+   - 路径参数，`/product/:id`
+   - 查询参数，`/search?keyword=phone&page=1`
+   - 官方文档
    - [go_router package](https://pub.dev/packages/go_router)
 
 5. `Redirection`
    - 先学登录守卫和简单跳转，不要一开始就碰复杂权限系统。
-   - 官方链接：
+   - 官方文档
    - [GoRouter class](https://pub.dev/documentation/go_router/latest/go_router/GoRouter-class.html)
 
 6. `Named routes`
    - 先学能不能用名字跳转即可。
    - 如果你项目里 URL 直接写得清楚，名字路由不是第一优先级。
-   - 官方链接：
+   - 官方文档
    - [go_router API docs](https://pub.dev/documentation/go_router/latest/)
 
 ### go_router 暂时可以先跳过的内容
@@ -123,7 +120,7 @@
 
 ## 最后建议
 
-如果你只想先会用，不想一开始就学太多，先把下面 5 个关键词学透就够了：
+如果你只想先会用，不想一开始就学太多，先把下面 5 个关键词学透就够了。
 
 - `ProviderScope`
 - `ConsumerWidget`
@@ -137,7 +134,7 @@
 
 ### 1. 教程目标
 
-先记住这 4 个重点：
+先记住这 4 个重点。
 
 - 学会把 Riverpod 安装进 Flutter 项目
 - 学会写第一个 provider 去请求网络数据
@@ -148,7 +145,7 @@
 
 教程一开始先写一个静态页面，并不急着接网络。
 
-这样做的原因很直接：
+这样做的原因很直接。
 
 - 先把页面结构定下来
 - 后面只需要把静态文本替换成动态数据
@@ -156,7 +153,7 @@
 
 ### 3. 把 Riverpod 接入项目
 
-教程里需要做两件事：
+教程里需要做两件事。
 
 - 添加 `flutter_riverpod`
 - 在 `main` 外层包一层 `ProviderScope`
@@ -165,7 +162,7 @@
 
 ### 4. 先定义数据模型
 
-教程使用一个随机笑话 API，返回的数据大致包含：
+教程使用一个随机笑话 API，返回的数据大致包含以下几项。
 
 - `type`
 - `setup`
@@ -182,7 +179,7 @@
 
 教程这里故意不手动 `try/catch`，因为它想把错误交给 Riverpod 来处理。
 
-这对应一个很重要的思路：
+这对应一个很重要的思路。
 
 - 网络请求本身负责抛出错误
 - Riverpod 负责把错误包装成可观察状态
@@ -192,7 +189,7 @@
 
 因为 `fetchRandomJoke()` 返回的是 `Future<Joke>`，所以教程使用 `FutureProvider<Joke>`。
 
-这样写有两个关键效果：
+这样写有两个关键效果。
 
 - provider 会缓存结果
 - 多处读取时不会重复发请求
@@ -203,7 +200,7 @@
 
 当 provider 准备好以后，就要把 UI 包进 `Consumer`。
 
-`Consumer` 的作用是：
+`Consumer` 的作用如下。
 
 - 读取 provider
 - 当 provider 变化时自动重建局部 UI
@@ -212,15 +209,15 @@
 
 ### 8. 用 `ref.watch` 读取数据
 
-在 `Consumer` 的 `builder` 里，教程调用：
+在 `Consumer` 的 `builder` 里，教程调用以下内容。
 
 ```dart
 final randomJoke = ref.watch(randomJokeProvider);
 ```
 
-这里拿到的是 `AsyncValue<Joke>` 而不是 `Joke`。
+这里拿到的是封装异步状态的 `AsyncValue<Joke>`，拿到数据后才能读里面的 `Joke`。
 
-这点要特别记住：
+这点要特别记住。
 
 - `watch` 是“订阅变化”
 - `FutureProvider` 返回的是异步状态封装
@@ -228,13 +225,13 @@ final randomJoke = ref.watch(randomJokeProvider);
 
 ### 9. 用 `AsyncValue` 处理三种状态
 
-教程推荐用 `switch` 或模式匹配来处理：
+教程推荐用 `switch` 或模式匹配来处理。
 
 - 有数据时显示笑话
 - 出错时显示错误文本
 - 没完成时显示加载指示器
 
-可以把它理解成三态分支：
+可以把它理解成三态分支。
 
 - `data`
 - `error`
@@ -244,7 +241,7 @@ final randomJoke = ref.watch(randomJokeProvider);
 
 ### 10. 用 `ref.invalidate` 重新请求
 
-教程里的按钮“Get another joke”直接调用下面这句，不需要手动改状态：
+教程里的按钮“Get another joke”直接调用下面这句，不需要手动改状态。
 
 ```dart
 ref.invalidate(randomJokeProvider);
@@ -256,11 +253,11 @@ ref.invalidate(randomJokeProvider);
 
 ### 11. 理解 `isRefreshing`
 
-教程最后补了一个很实用的细节：再次刷新时，旧数据不会立刻消失。
+教程最后补了一个很实用的细节。再次刷新时，旧数据不会立刻消失。
 
 这时可以用 `randomJoke.isRefreshing` 判断当前是不是“正在刷新但仍有旧值”。
 
-常见用途是：
+它有以下几种常见用途。
 
 - 保留旧内容
 - 同时在顶部显示一个 `LinearProgressIndicator`
@@ -269,7 +266,7 @@ ref.invalidate(randomJokeProvider);
 
 ### 12. 这个教程真正教会你的事
 
-看完这个 first app 教程，应该能形成下面这条最小闭环：
+看完这个 first app 教程，应该能形成下面这条最小闭环。
 
 1. 用 `ProviderScope` 启动 Riverpod
 2. 用 `FutureProvider` 提供异步数据
@@ -281,7 +278,7 @@ ref.invalidate(randomJokeProvider);
 
 ### 13. 和本地学习文档的关系
 
-如果把这篇官方教程放回到你这份学习顺序里，它最适合用来补这几个概念：
+如果把这篇官方教程放回到你这份学习顺序里，它最适合用来补这几个概念。
 
 - `ProviderScope`
 - `FutureProvider`
@@ -301,15 +298,15 @@ ref.invalidate(randomJokeProvider);
 
 ## 附录 2：Riverpod 官方概念页中文整理
 
-这一部分基于官方英文原版概念页里最适合入门的三块：`Providers`、`Consumers`、`Refs`。它们和上面的 first app 教程是配套的，教程负责带你跑通流程，概念页负责解释“为什么这样写”。
+这里整理了官方英文概念页中的 `Providers`、`Consumers` 和 `Refs`。跑完上面的 first app 教程，再回来对照这几页，就能看出教程中的状态定义、监听和读取各用了哪个接口。
 
 ### 1. Providers 是什么
 
-官方对 provider 的定位很清楚：它是 Riverpod 应用的核心，用来封装一段状态，并允许别处监听这段状态。
+provider 封装一段状态，应用的其他部分可以读取和订阅它。这是 Riverpod 共享状态的基本方式。
 
 你可以把 provider 理解成“带缓存的函数”或“更可组合的状态入口”。
 
-它带来的几个直接好处是：
+它带来的几个直接好处如下。
 
 - 可以在多个地方复用同一份状态
 - 可以把多个状态自然组合起来
@@ -320,7 +317,7 @@ ref.invalidate(randomJokeProvider);
 
 ### 2. 常见 provider 类型
 
-官方概念页把 provider 按用途分得很清楚。Riverpod 3.0 的主流变体是下面 6 种：
+官方概念页把 provider 按用途分得很清楚。Riverpod 3.0 的主流变体是下面 6 种。
 
 - `Provider`：返回任意对象，适合服务类和派生计算
 - `FutureProvider`：适合异步请求结果
@@ -331,7 +328,7 @@ ref.invalidate(randomJokeProvider);
 
 要注意一个版本差异：`StateProvider`、`StateNotifierProvider`、`ChangeNotifierProvider` 在 3.0 里被官方标记为 legacy，移到了单独的导入（`import 'package:flutter_riverpod/legacy.dart';`），新代码推荐用 `Notifier` 系列替代，只有接手旧项目时才需要认识它们。
 
-如果你刚开始学，优先顺序通常是：
+如果你刚开始学，优先顺序通常是下面这样。
 
 1. `Provider`
 2. `FutureProvider`
@@ -361,19 +358,19 @@ final userProvider = FutureProvider.autoDispose.family<User, int>(
 
 官方把 `Consumer` 看成连接 Widget 树和 Provider 树的桥梁。
 
-它的作用很直接：
+它的作用很直接。
 
 - 给 Widget 提供 `ref`
 - 让 Widget 能读取 provider
 - 让 Widget 能在 provider 变化时自动重建
 
-常见的三种消费者组件是：
+常见的三种消费者组件如下。
 
 - `Consumer`
 - `ConsumerWidget`
 - `ConsumerStatefulWidget`
 
-入门阶段最推荐的默认选择是：
+入门阶段最推荐的默认选择如下。
 
 - 页面大多用 `ConsumerWidget`
 - 需要本地生命周期或控制器时，用 `ConsumerStatefulWidget`
@@ -398,7 +395,7 @@ final userProvider = FutureProvider.autoDispose.family<User, int>(
 
 可以把它理解成“面向 provider 的上下文对象”，它类似 Flutter 的 `BuildContext`，但服务对象是 provider。
 
-通过 `ref` 你可以做这些事：
+通过 `ref` 你可以做这些事。
 
 - 读取或观察 provider
 - 重置 provider
@@ -413,13 +410,13 @@ final userProvider = FutureProvider.autoDispose.family<User, int>(
 - `ref.listen`：手动监听，适合副作用
 - `ref.read`：只读取一次，适合按钮点击和一次性动作
 
-简单规则仍然是：
+简单规则仍然如下。
 
 - 展示用 `watch`
 - 副作用用 `listen`
 - 动作用 `read`
 
-但官方特别提醒过一点：不要为了“优化”而用 `read` 去替代 `watch`，否则 UI 很容易和状态不同步。真要减少重建，优先考虑 `select`。
+但官方特别提醒过一点。不要为了“优化”而用 `read` 去替代 `watch`，否则 UI 很容易和状态不同步。真要减少重建，优先考虑 `select`。
 
 ### 8. `select` 的位置
 
@@ -433,7 +430,7 @@ final isEven = ref.watch(
 );
 ```
 
-它适合：
+它适合。
 
 - 布尔判断
 - 单个字段
@@ -445,7 +442,7 @@ final isEven = ref.watch(
 
 它们很像 Widget 里的 `initState` / `dispose`，但作用范围在 provider 上。
 
-常见用途是：
+它有以下几种常见用途。
 
 - 取消定时器
 - 清理监听
@@ -463,7 +460,7 @@ final isEven = ref.watch(
 
 ### 11. 这一组概念怎么串起来
 
-可以把 Riverpod 的核心链路理解成：
+可以把 Riverpod 的核心链路理解成。
 
 1. 用 provider 定义状态和依赖
 2. 用 consumer 把 provider 接到 UI
@@ -474,7 +471,7 @@ final isEven = ref.watch(
 
 ### 12. 和这份学习文档的对应关系
 
-如果你要按本地文档继续学，下面这些关键词是最该优先串起来的：
+顺着本地文档往下读，可以把这些关键词放在一起理解。
 
 - `ProviderScope`
 - `Provider`

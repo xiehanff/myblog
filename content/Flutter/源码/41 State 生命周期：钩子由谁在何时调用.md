@@ -1,10 +1,10 @@
 # 41 State 生命周期：钩子由谁在何时调用
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `widgets/framework.dart`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `widgets/framework.dart`
 
 ## 一、问题
 
-`State` 有九个可重写的钩子：
+`State` 有九个可重写的钩子。
 
 ```text
 initState            didChangeDependencies   didUpdateWidget
@@ -12,20 +12,20 @@ build                deactivate              activate
 dispose              reassemble              setState
 ```
 
-几乎每篇教程都给出了它们的顺序图。但顺序图有一个说不清的地方：**"在什么情况下框架会去调这个钩子"**。
+几乎每篇教程都给出了它们的顺序图。但顺序图有一个说不清的地方。**"在什么情况下框架会去调这个钩子"**。
 
-例如 `didChangeDependencies` 的触发条件，常见说法是"依赖的 `InheritedWidget` 变化时"。这句话漏掉了两个更重要的触发点：
+例如 `didChangeDependencies` 的触发条件，常见说法是"依赖的 `InheritedWidget` 变化时"。这句话漏掉了两个更重要的触发点。
 
-- **首次挂载**时它一定会被调一次——哪怕没有任何依赖存在。
-- **`GlobalKey` 搬运回来**时它会被补调一次——因为祖先链变了，旧依赖全部作废。
+- **首次挂载**时它一定会被调一次，哪怕没有任何依赖存在。
+- **`GlobalKey` 搬运回来**时它会被补调一次，因为祖先链变了，旧依赖全部作废。
 
 再例如 `deactivate` 和 `dispose` 的相对顺序：常见说法是"deactivate 然后 dispose"。但在 `GlobalKey` 搬运的场景里，**`deactivate` 之后不会出现 `dispose`，紧接着走的是 `activate`**。
 
-所以这一篇不再画顺序图，改给一张**调用点对照表**：每个钩子，分别由 `StatefulElement` 的哪个方法、在代码的哪一行调用。有了这张表，"什么时候会被调"就不需要背了——看谁调它。
+所以这一篇不再画顺序图，改给一张**调用点对照表**。每个钩子，分别由 `StatefulElement` 的哪个方法、在代码的哪一行调用。有了这张表，"什么时候会被调"就不需要背了。看谁调它。
 
 ## 二、最小 Demo
 
-一个把所有钩子都打上日志、并且能被"搬运"和"销毁"两条路径分别驱动的 `State`：
+一个把所有钩子都打上日志、并且能被"搬运"和销毁两条路径分别驱动的 `State`。
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -92,7 +92,7 @@ class _FlowState extends State<Flow> {
 | 换成 `SizedBox()`（换 runtimeType） | `4. deactivate` → `6. dispose` |
 | 用 `GlobalKey` 在两个父之间搬 | `4. deactivate` → `5. activate` → `build` |
 
-第三行是这张表最能说明问题的地方：`deactivate` 出现了，`dispose` 没有，取而代之的是 `activate`。
+第三行是这张表最能说明问题的地方。`deactivate` 出现了，`dispose` 没有，取而代之的是 `activate`。
 
 ## 三、入口锚点
 
@@ -117,7 +117,7 @@ class _FlowState extends State<Flow> {
 
 ### 4.1 九个钩子分别在 `StatefulElement` 的哪一行被调
 
-这是本文的核心表。左边是 `State` 的钩子，右边是**唯一（或全部）调用它的位置**：
+这是本文的核心表。左边是 `State` 的钩子，右边是**唯一（或全部）调用它的位置**。
 
 | `State` 钩子 | 调用它的 `StatefulElement` 方法 | 代码行 | 触发条件 |
 |---|---|---|---|
@@ -132,11 +132,11 @@ class _FlowState extends State<Flow> {
 | `build` | `ComponentElement.performRebuild` | `5817` | 通过 `StatefulElement.build`（`:5938`）转发 |
 | `setState` | 用户代码调用 | — | `→ Element.markNeedsBuild`（`:5386`） |
 
-**这张表能直接回答三类常见疑问：**
+**这张表能直接回答三类常见疑问。**
 
 1. **`initState` 与 `didChangeDependencies` 为什么总是连着出现？** 因为它们都在 `StatefulElement._firstBuild`（`:5948`）这一个方法体里，中间只隔着一个 debug 状态机推进（`:5965`）和另一个 debug 断言块（`:5967`）。
-2. **`didChangeDependencies` 为什么有时候"连着好多次"？** 因为它有**两个**独立调用点：`_firstBuild:5968` 和 `performRebuild:5979`。前者只发生一次，后者由 `_didChangeDependencies` 标志驱动（下面 4.3 展开）。
-3. **`deactivate` 之后紧跟着的一定是 `dispose` 吗？** 不是。`deactivate` 的调用方是 `StatefulElement.deactivate`（`:6022`），而 `dispose` 的调用方是 `StatefulElement.unmount`（`:6028`）。这两个方法之间隔着一整个帧——中间如果发生搬运，走的是 `activate`（`:6011`）而不是 `unmount`。
+2. **`didChangeDependencies` 为什么有时候"连着好多次"？** 因为它有**两个**独立调用点。`_firstBuild:5968` 和 `performRebuild:5979`。前者只发生一次，后者由 `_didChangeDependencies` 标志驱动（下面 4.3 展开）。
+3. **`deactivate` 之后紧跟着的一定是 `dispose` 吗？** 不是。`deactivate` 的调用方是 `StatefulElement.deactivate`（`:6022`），而 `dispose` 的调用方是 `StatefulElement.unmount`（`:6028`）。这两个方法之间隔着一整个帧。中间如果发生搬运，会调用 `activate`（`:6011`）重新挂载，原节点不会走 `unmount`。
 
 ### 4.2 `_firstBuild`：前两个钩子
 
@@ -160,9 +160,9 @@ void _firstBuild() {
 }
 ```
 
-两次 `_debugLifecycleState` 推进的位置很关键：`initState` **之前**断言是 `created`，之后置为 `initialized`；`didChangeDependencies` 之后置为 `ready`。
+两次 `_debugLifecycleState` 推进的位置很关键。`initState` **之前**断言是 `created`，之后置为 `initialized`；`didChangeDependencies` 之后置为 `ready`。
 
-`State.setState` 里有一条检查依赖这个状态：
+`State.setState` 里有一条检查依赖这个状态。
 
 ```dart
 // framework.dart:1186-1197（节选）
@@ -174,13 +174,13 @@ if (_debugLifecycleState == _StateLifecycle.created && !mounted) {
 }
 ```
 
-在 `initState` 里调 `setState` 是**合法**的（此时状态已经是 `initialized`，而且 `State` 本来就脏）；在**构造函数**里调才会报错。两者的差别就是 `_debugLifecycleState` 是 `created` 还是 `initialized`。第二段检查里的 `!mounted` 说明还有个补充条件——`_element` 为 null，即 `State` 还没被绑到 Element 上。
+在 `initState` 里调 `setState` 是**合法**的（此时状态已经是 `initialized`，而且 `State` 本来就脏）；在**构造函数**里调才会报错。两者的差别就是 `_debugLifecycleState` 是 `created` 还是 `initialized`。第二段检查里的 `!mounted` 说明还有个补充条件。`_element` 为 null，即 `State` 还没被绑到 Element 上。
 
 `_debugLifecycleState` 的初值在 `:933`，四个状态在 `:805` 的 `enum _StateLifecycle` 里。
 
 ### 4.3 `didChangeDependencies` 的两条半路径
 
-这是全篇最绕的一处。`Element.didChangeDependencies` 和 `State.didChangeDependencies` **不是**直接调用的关系：
+这是全篇最绕的一处。`Element.didChangeDependencies` 和 `State.didChangeDependencies` **不是**直接调用的关系。
 
 ```dart
 // framework.dart:5189-5194
@@ -192,7 +192,7 @@ void didChangeDependencies() {
 }
 ```
 
-`StatefulElement` 把它重写成"记账"：
+`StatefulElement` 把它重写成"记账"。
 
 ```dart
 // framework.dart:6116-6120
@@ -203,7 +203,7 @@ void didChangeDependencies() {
 }
 ```
 
-然后由 `performRebuild` 兑现：
+然后由 `performRebuild` 兑现。
 
 ```dart
 // framework.dart:5976-5982
@@ -217,9 +217,9 @@ void performRebuild() {
 }
 ```
 
-`Element.didChangeDependencies` 出现的次数和 `State.didChangeDependencies` 出现的次数**可以不一样**。Element 侧可能被调多次（每次 `markNeedsBuild` 幂等），但 State 侧因为 `_didChangeDependencies` 是布尔量，**一帧内最多兑现一次**。这就是为什么日志里 `didChangeDependencies` 和 `build` 永远相邻——它就贴在 `super.performRebuild()` 之前。
+`Element.didChangeDependencies` 出现的次数和 `State.didChangeDependencies` 出现的次数**可以不一样**。Element 侧可能被调多次（每次 `markNeedsBuild` 幂等），但 State 侧因为 `_didChangeDependencies` 是布尔量，**一帧内最多兑现一次**。这就是为什么日志里 `didChangeDependencies` 和 `build` 永远相邻。它就贴在 `super.performRebuild()` 之前。
 
-`Element.didChangeDependencies` 有四个调用者：
+`Element.didChangeDependencies` 有四个调用者。
 
 | 调用者 | 行号 | 场景 |
 |---|---|---|
@@ -228,7 +228,7 @@ void performRebuild() {
 | `Element.activate` | `4771` | `GlobalKey` 搬运回树，且**原来有依赖** |
 | `InheritedElement.notifyDependent` | `6373` | 依赖的 `InheritedWidget` 变了（第四十三篇） |
 
-第三条要单独看：
+第三条要单独看。
 
 ```dart
 // framework.dart:4754-4773（节选）
@@ -292,7 +292,7 @@ void unmount() {
 }
 ```
 
-三处顺序差异值得记住：
+三处顺序差异值得记住。
 
 | 方法 | 先给谁 | 为什么 |
 |---|---|---|
@@ -300,9 +300,9 @@ void unmount() {
 | `activate` | Element 先，State 后 | `state.activate()` 里可能需要读 `widget` / `context`，要等 Element 状态就绪 |
 | `unmount` | Element 先，State 后 | `super.unmount()` 会清 `_widget`，之后 `state._element = null` 让 `mounted` 变 false |
 
-`dispose` 里为什么 `mounted` 还是 `true`？因为 `state._element = null` 在 `:6043`，**在** `state.dispose()`（`:6030`）**之后**。所以在整个 `dispose()` 期间，`State.mounted`（`:973` 的 `_element != null`）仍然是 `true`——这也解释了为什么 `dispose` 里调 `setState` 会得到"setState() called after dispose()"这条报错（`:1162` 检查 `_debugLifecycleState == defunct`）而不是"State 未挂载"。
+`dispose` 里为什么 `mounted` 还是 `true`？因为 `state._element = null` 在 `:6043`，**在** `state.dispose()`（`:6030`）**之后**。所以在整个 `dispose()` 期间，`State.mounted`（`:973` 的 `_element != null`）仍然是 `true`。`dispose` 里调 `setState` 会得到 "setState() called after dispose()" 这条报错。这里的断言（`:1162`）检查的是 `_debugLifecycleState == defunct`，因此不会报 "State 未挂载"。
 
-`unmount` 里那条 `dispose failed to call super.dispose()` 的断言也值得注意：它判的是 `state._debugLifecycleState == _StateLifecycle.defunct`，而这个状态是 `State.dispose`（`:1334`）自己设的。**所以 `super.dispose()` 是必需的**——不调它这个断言就会抛。
+`unmount` 里那条 `dispose failed to call super.dispose()` 的断言也值得它判的是 `state._debugLifecycleState == _StateLifecycle.defunct`，而这个状态是 `State.dispose`（`:1334`）自己设的。**所以 `super.dispose()` 是必需的**。不调它这个断言就会抛。
 
 ### 4.5 `didUpdateWidget` 的两个细节
 
@@ -321,7 +321,7 @@ void update(StatefulWidget newWidget) {
 ```
 
 - **第 2 步必须在第 3 步之前**，否则 `oldWidget` 会取到新值。
-- **第 4 步里读 `widget` 已经是新的**（第 3 步已完成），所以 `didUpdateWidget` 提供了"新旧对比"的窗口——这是它的签名带 `oldWidget` 参数的意义。
+- **第 4 步里读 `widget` 已经是新的**（第 3 步已完成），所以 `didUpdateWidget` 提供了"新旧对比"的窗口。这是它的签名带 `oldWidget` 参数的意义。
 
 ### 4.6 `setState` 与 `mounted`
 
@@ -389,9 +389,9 @@ for h in initState didChangeDependencies didUpdateWidget deactivate activate dis
 done
 ```
 
-**预测**：每个钩子应该只有一处调用（除了 `didChangeDependencies`）。
+预计每个钩子应该只有一处调用（除了 `didChangeDependencies`）。
 
-**实际**：
+运行后的输出如下。
 
 ```text
 initState                1
@@ -403,25 +403,25 @@ dispose                  1
 reassemble               1
 ```
 
-**说明**：`didChangeDependencies` 是唯一"可以在一次生命周期里出现多次"的钩子，因为它有两个调用点（`:5968` 的首次、`:5979` 的延迟兑现）。其余钩子都严格一生一次或每帧一次。
+`didChangeDependencies` 是唯一"可以在一次生命周期里出现多次"的钩子，因为它有两个调用点（`:5968` 的首次、`:5979` 的延迟兑现）。其余钩子都严格一生一次或每帧一次。
 
 ### 实验 2：确认 `didChangeDependencies` 首帧无条件被调
 
 在 Demo 的 `_FlowState.build` 里**不注册任何依赖**，直接跑起来。
 
-**预测**：既然没有依赖，`didChangeDependencies` 不应该被调。
+既然没有依赖，`didChangeDependencies` 不应该被调。
 
-**实际**：第一帧的日志是 `1. initState` → `2. didChangeDependencies` → `build`。**没有依赖也调了。**
+实际运行时，第一帧的日志是 `1. initState` → `2. didChangeDependencies` → `build`。**没有依赖也调了。**
 
-**说明**：因为调用点在 `StatefulElement._firstBuild:5968`，它是无条件的。这也是为什么"在 `didChangeDependencies` 里注册依赖"这个写法能工作——首次挂载时它一定会被执行一次。
+因为调用点在 `StatefulElement._firstBuild:5968`，它是无条件的。这也是为什么"在 `didChangeDependencies` 里注册依赖"这个写法能工作。首次挂载时它一定会被执行一次。
 
 ### 实验 3：搬运时不调 `dispose`，但会调 `didChangeDependencies`
 
 用第三十九篇的 `ReparentLab`（把 `Leaf` 换成这里的 `Flow`），并且让 `Flow` 的 `didChangeDependencies` 里注册一个 `InheritedWidget` 依赖。
 
-**预测**：`deactivate` → `activate` → `didChangeDependencies` → `build`。
+预计 `deactivate` → `activate` → `didChangeDependencies` → `build`。
 
-**实际日志**：
+运行后的输出如下。
 
 ```text
 4. deactivate          mounted=true
@@ -430,11 +430,11 @@ reassemble               1
    build               widget=A
 ```
 
-**说明**：`dispose` 一次都没出现，但 `didChangeDependencies` 出现了——因为 `Element.activate:4771` 那行 `if (hadDependencies) didChangeDependencies();` 命中了。这次的调用链是 `didChangeDependencies` → `markNeedsBuild` + `_didChangeDependencies = true` → `performRebuild` → `state.didChangeDependencies`，**两处调用点都走了**。
+`dispose` 一次都没出现，但 `didChangeDependencies` 出现了，因为 `Element.activate:4771` 那行 `if (hadDependencies) didChangeDependencies();` 命中了。这次的调用链是 `didChangeDependencies` → `markNeedsBuild` + `_didChangeDependencies = true` → `performRebuild` → `state.didChangeDependencies`，**两处调用点都走了**。
 
 ### 实验 4：`dispose` 里 `State.mounted` 还是 `true`，但 `context.widget` 已经不能读
 
-在 `dispose` 里打印两个 `mounted`，并试着从 `context` 读 widget：
+在 `dispose` 里打印两个 `mounted`，并试着从 `context` 读 widget。
 
 ```dart
 @override
@@ -450,18 +450,18 @@ void dispose() {
 }
 ```
 
-**预测**：`State.mounted` 应该是 `false`（"已经从树上移除了"），`context.widget` 应该能正常读到。
+预计 `State.mounted` 应该是 `false`（"已经从树上移除了"），`context.widget` 应该能正常读到。
 
-**实际输出**：
+运行后的输出如下。
 
 ```text
 dispose: State.mounted=true
 dispose: 读 context.widget 抛了 _TypeError
 ```
 
-**说明**：两个预测都错了，而两个错误都能从调用顺序推出来。
+两个预测都错了，而两个错误都能从调用顺序推出来。
 
-`StatefulElement.unmount`（`:6028`）的顺序是：
+`StatefulElement.unmount`（`:6028`）的顺序如下。
 
 ```dart
 void unmount() {
@@ -473,11 +473,11 @@ void unmount() {
 }
 ```
 
-而 `Element.unmount`（`:4851`）里会执行 `_widget = null`（`:4863`），`Element.widget` 的实现又是 `Widget get widget => _widget!;`（`:3653`）——所以第 2 步里读 `context.widget` 会得到 `Null check operator used on a null value`。
+而 `Element.unmount`（`:4851`）里会执行 `_widget = null`（`:4863`），`Element.widget` 的实现又是 `Widget get widget => _widget!;`（`:3653`），所以第 2 步里读 `context.widget` 会得到 `Null check operator used on a null value`。
 
 反过来，`State.mounted` 的判据是 `_element != null`（`:973`），而 `state._element = null` 要到第 3 步才执行，所以 `dispose` 期间 `State.mounted` 仍是 `true`。
 
-`dispose` 里 `context` 只是作为一个对象引用还存在，**不能再用它做任何查找**——查祖先（`findAncestorStateOfType` / `findAncestorWidgetOfExactType` / `visitAncestorElements` 等）和读 `InheritedWidget`（`dependOnInheritedWidgetOfExactType` / `getInheritedWidgetOfExactType`）都会被 `_debugCheckStateIsActiveForAncestorLookup`（`:5046`）的断言拦下，抛出 `FlutterError`："Looking up a deactivated widget's ancestor is unsafe."（该断言只在 debug 模式生效）。原因：第 1 步 `super.unmount()` 已经把 Element 的 `_lifecycleState` 置成 `defunct`（`:4865`），这条断言判的正是 `_lifecycleState != active`。此时 `State.mounted` 仍是 `true`，只是 `_element` 要到第 3 步才置空的副作用，**不代表 `context` 还能用**。要在 `dispose` 里用 widget 的字段，必须在之前把它存进 State 自己的字段（比如 `initState` 或 `didUpdateWidget` 里），这是很常见的写法：
+`dispose` 里 `context` 只是作为一个对象引用还存在，**不能再用它做任何查找**。查祖先（`findAncestorStateOfType` / `findAncestorWidgetOfExactType` / `visitAncestorElements` 等）和读 `InheritedWidget`（`dependOnInheritedWidgetOfExactType` / `getInheritedWidgetOfExactType`）都会被 `_debugCheckStateIsActiveForAncestorLookup`（`:5046`）的断言拦下，抛出 `FlutterError`。"Looking up a deactivated widget's ancestor is unsafe."（该断言只在 debug 模式生效）。原因。第 1 步 `super.unmount()` 已经把 Element 的 `_lifecycleState` 置成 `defunct`（`:4865`），这条断言判的正是 `_lifecycleState != active`。此时 `State.mounted` 仍是 `true`，只是 `_element` 要到第 3 步才置空的副作用，**不代表 `context` 还能用**。要在 `dispose` 里用 widget 的字段，必须在之前把它存进 State 自己的字段（比如 `initState` 或 `didUpdateWidget` 里），这是很常见的写法。
 
 ```dart
 class _MyState extends State<MyWidget> {
@@ -501,9 +501,9 @@ class _MyState extends State<MyWidget> {
 
 1. `State` 的九个钩子里，`didChangeDependencies` 是唯一有**两个**调用点的（`_firstBuild:5968` 首次、`performRebuild:5979` 延迟兑现），其余各只有一个。首次挂载时它**无条件被调一次**，与有没有依赖无关。
 2. `Element.didChangeDependencies`（`:5190`）只做 `markNeedsBuild()`，**不直接调 `State.didChangeDependencies`**。`StatefulElement` 用一个布尔标志 `_didChangeDependencies`（`:6114`）把调用延迟到 `performRebuild` 开头，这使日志上 `didChangeDependencies` 与 `build` 永远相邻，且一帧内最多兑现一次。
-3. `deactivate` 与 `dispose` 之间隔着一帧，中间可能插入 `activate`（搬运场景）。且三个方法的"先给谁"顺序不同：`deactivate` 是 State 先、`activate` 是 Element 先、`unmount` 是 Element 先——**结果是 `dispose()` 执行期间 `State.mounted` 仍为 `true` 而 `Element.mounted` 已经是 `false`**。
+3. `deactivate` 与 `dispose` 之间隔着一帧，中间可能插入 `activate`（搬运场景）。且三个方法的"先给谁"顺序不同，`deactivate` 是 State 先、`activate` 是 Element 先、`unmount` 是 Element 先。**结果是 `dispose()` 执行期间 `State.mounted` 仍为 `true` 而 `Element.mounted` 已经是 `false`**。
 
-**不用背钩子顺序，记住谁调它——`_firstBuild` 管 `initState` + 首次 `didChangeDependencies`，`performRebuild` 管延迟的 `didChangeDependencies`，`update` 管 `didUpdateWidget`，`deactivate`/`activate`/`unmount` 各管一个。**
+不用背钩子顺序，记住谁调它。`_firstBuild` 管 `initState` + 首次 `didChangeDependencies`，`performRebuild` 管延迟的 `didChangeDependencies`，`update` 管 `didUpdateWidget`，`deactivate`/`activate`/`unmount` 各管一个。
 
 ## 八、边界声明
 
@@ -512,5 +512,5 @@ class _MyState extends State<MyWidget> {
 - `dependOnInheritedElement` 如何注册依赖、`notifyDependent` 何时被调，见**第四十三篇**。
 - `didUpdateWidget` 之前的 `updateChild` 判定见**第三十八篇**；`activate` 前的认领流程见**第三十九篇**。
 - `_StateLifecycle` 的四个状态（`:805`）与 `_debugLifecycleState` 的状态机只讲了 `created` / `initialized` / `ready` / `defunct` 与两个断言的对应关系，不展开 `debugMaybeDispatchCreated` 之类的调试辅助。
-- **Flutter 3.44.8 的源码与常见说法不一致之一**：常见说法是"`initState` 里 `context` 不可用、`didChangeDependencies` 里才可以"。Flutter 3.44.8 的源码里，`initState` 里 `context` **可用**（`_element` 在 `StatefulElement` 构造函数里就已经赋值，`:5919`），但 `dependOnInheritedWidgetOfExactType` 会因为 `StatefulElement.dependOnInheritedElement` 里那条 `state._debugLifecycleState == created` 断言（`:6050-6054`，断言在 `:6053`）而抛错。
-- **不一致之二**：`StatefulElement` 的文档注释（`:5941-5942`）说 `State` 是在 `mount` 里创建的，实际是在构造函数里（`:5902`），与第四十篇指出的同一处过时注释。
+- Flutter 3.44.8 的源码与常见说法不一致之一，常见说法是"`initState` 里 `context` 不可用、`didChangeDependencies` 里才可以"。Flutter 3.44.8 的源码里，`initState` 里 `context` **可用**（`_element` 在 `StatefulElement` 构造函数里就已经赋值，`:5919`），但 `dependOnInheritedWidgetOfExactType` 会因为 `StatefulElement.dependOnInheritedElement` 里那条 `state._debugLifecycleState == created` 断言（`:6050-6054`，断言在 `:6053`）而抛错。
+- 不一致之二。`StatefulElement` 的文档注释（`:5941-5942`）说 `State` 是在 `mount` 里创建的，实际是在构造函数里（`:5902`），与第四十篇指出的同一处过时注释。

@@ -1,22 +1,22 @@
 # 17 scheduler 层地图与 SchedulerPhase
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `packages/flutter/lib/src/scheduler`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `packages/flutter/lib/src/scheduler`
 
 ## 一、问题
 
 scheduler 这一层只有 5 个文件、2183 行，其中 `binding.dart` 一个文件就占 1470 行。打开它第一眼看到的是 `SchedulerPhase` 枚举和一堆 `addXxxCallback`，第二眼看到的是 `Priority`、`scheduleTask`、`handleEventLoopCallback`。
 
-于是问题变成：**这层的主体是"帧回调的登记处"，还是"任务优先级队列"？**
+**这层的主体是"帧回调的登记处"，还是"任务优先级队列"？**
 
-常见错误直觉是后者——"scheduler 就是框架内的任务调度器，负责按优先级跑任务"。因为在别的系统里，scheduler 这个词几乎总是那个意思。
+常见错误直觉是后者，"scheduler 就是框架内的任务调度器，负责按优先级跑任务"。因为在别的系统里，scheduler 这个词几乎总是那个意思。
 
-但把 2183 行按职责切开会看到：任务队列（`scheduleTask` + `Priority` + `defaultSchedulingStrategy`）只占大约 100 行，**整个 framework 里只有一个真实调用者**；剩下 2000 行全部在回答另一个问题：一帧开始前、一帧中、一帧后，分别有哪些回调要被调用，它们存在哪张表里，谁能注销它们。
+但把 2183 行按职责切开会看到。任务队列（`scheduleTask` + `Priority` + `defaultSchedulingStrategy`）只占大约 100 行，**整个 framework 里只有一个真实调用者**；剩下 2000 行全部在回答另一个问题。一帧开始前、一帧中、一帧后，分别有哪些回调要被调用，它们存在哪张表里，谁能注销它们。
 
 `SchedulerBinding` 的主体是**四张回调表的持有者**，并不是一个"调度器"。`SchedulerPhase` 这个枚举值之所以存在，是为了让回调在被调用时能问一句"我现在处在帧的哪个阶段"。
 
 ## 二、最小 Demo
 
-scheduler 层可以完全脱离 Widget 使用。下面这段不建任何 Widget 树，直接向 binding 注册四类回调，并在每个回调里读出当前的 `SchedulerPhase`：
+scheduler 层可以完全脱离 Widget 使用。下面这段不建任何 Widget 树，直接向 binding 注册四类回调，并在每个回调里读出当前的 `SchedulerPhase`。
 
 ```dart
 import 'dart:async';
@@ -54,7 +54,7 @@ void main() {
 // 单帧处理完后进程不会退出（引擎还在等 vsync），Ctrl-C 结束即可。
 ```
 
-跑起来会看到四类回调各自打印出当前的 phase，而且**每一行都是不同的值**——这正是这层最核心的可观测现象（第六节给出运行结果）。第 5 行的任务可能落在帧内也可能落在帧外，取决于 `defaultSchedulingStrategy` 当时看到的 `transientCallbackCount`。
+跑起来会看到四类回调各自打印出当前的 phase，而且**每一行都是不同的值**。这正是这层最核心的可观测现象（第六节给出运行结果）。第 5 行的任务可能落在帧内也可能落在帧外，取决于 `defaultSchedulingStrategy` 当时看到的 `transientCallbackCount`。
 
 ## 三、入口锚点
 
@@ -90,7 +90,7 @@ service_extensions.dart     27 行   一个枚举，暴露 timeDilation
 
 ### 4.2 它是怎么被接上引擎的
 
-`SchedulerBinding` 不是引擎的调用者，它是被调用的一方。接线只有一行：
+`SchedulerBinding` 不是引擎的调用者，它是被调用的一方。接线只有一行。
 
 ```dart
 // scheduler/binding.dart:888-891
@@ -103,7 +103,7 @@ void ensureFrameCallbacksRegistered() {
 
 `ensureFrameCallbacksRegistered` 由 `scheduleFrame`（`:946`）和 `scheduleForcedFrame`（`:981`）调用。**所以"注册引擎回调"这件事只在第一次请求帧的时候发生一次**，此后 `??=` 命中已有值直接跳过。
 
-请求帧的三种方式，语义不同：
+请求帧的三种方式，语义不同。
 
 | 方法 | 锚点 | 是否看生命周期 | 用途 |
 |---|---|---|---|
@@ -115,7 +115,7 @@ void ensureFrameCallbacksRegistered() {
 
 ### 4.3 四类回调存在哪
 
-这是本文真正的地图。四类回调对应三个不同的容器加一条完全独立的队列：
+这是本文真正的地图。四类回调对应三个不同的容器加一条完全独立的队列。
 
 ```dart
 // scheduler/binding.dart:563-564
@@ -132,7 +132,7 @@ final List<FrameCallback> _postFrameCallbacks = <FrameCallback>[];
 final PriorityQueue<_TaskEntry<dynamic>> _taskQueue = HeapPriorityQueue<_TaskEntry<dynamic>>(_taskSorter);
 ```
 
-三种帧回调的差异不在"什么时候跑"，而在**谁拥有它们的生命周期**：
+三种帧回调各自由不同一方决定何时结束。
 
 | | 瞬态 transient | 常驻 persistent | 帧后 post-frame |
 |---|---|---|---|
@@ -144,24 +144,24 @@ final PriorityQueue<_TaskEntry<dynamic>> _taskQueue = HeapPriorityQueue<_TaskEnt
 | 注册时排帧吗 | 默认排（`scheduleNewFrame: true`） | 不排 | 不排 |
 | 典型使用者 | `Ticker` | `RendererBinding` 的 `drawFrame` | 布局后测量、`ScrollController` 对齐 |
 
-表格最后一行是理解这层用途的关键：**框架自己只注册了两条 persistent 回调**：
+表格最后一行是理解这层用途的关键。**框架自己只注册了两条 persistent 回调**。
 
 ```bash
 grep -rn "addPersistentFrameCallback" packages/flutter/lib/src --include="*.dart"
 ```
 
-在 3.44.8 里，"非注释"的命中只有三处：定义处 `scheduler/binding.dart:781`，加上两个注册点——
+在 3.44.8 里，"非注释"的命中只有三处。定义处 `scheduler/binding.dart:781`，加上两个注册点。
 
 | 注册点 | 回调 | 作用 |
 |---|---|---|
 | `rendering/binding.dart:61` | `_handlePersistentFrameCallback`（`:508`） | 每帧驱动 build/layout/paint，**这是 UI 的主动脉** |
 | `widgets/widget_inspector.dart:1078` | `_onFrameStart` | 调试模式下的 Inspector 帧首钩子 |
 
-也就是说，"每帧驱动渲染管线"这件事，从头到尾只通过一条 persistent 回调实现（第 18 篇展开这条链）；第二条只在调试工具里出现。
+"每帧驱动渲染管线"这件事，从头到尾只通过一条 persistent 回调实现（第 18 篇展开这条链）；第二条只在调试工具里出现。
 
 ### 4.4 与 `SchedulerPhase` 的关系
 
-`SchedulerPhase` 是这层对外的唯一"状态量"。它的定义处写得很清楚：
+`SchedulerPhase` 是这层对外的唯一"状态量"。它的定义处写得很清楚。
 
 ```dart
 // scheduler/binding.dart:153-155
@@ -169,13 +169,13 @@ grep -rn "addPersistentFrameCallback" packages/flutter/lib/src --include="*.dart
 /// so their relative index values can be compared to each other.
 ```
 
-这个"顺序可比"不是修辞，有代码在依赖它：`Ticker.start`（`ticker.dart:202`）用 `phase.index > SchedulerPhase.idle.index && phase.index < SchedulerPhase.postFrameCallbacks.index` 判断"当前是否在一帧内部"，从而决定 `_startTime` 取什么。**如果谁把枚举顺序改了，Ticker 的 elapsed 计算会静默出错。**
+这个"顺序可比"不是修辞，有代码在依赖它。`Ticker.start`（`ticker.dart:202`）用 `phase.index > SchedulerPhase.idle.index && phase.index < SchedulerPhase.postFrameCallbacks.index` 判断"当前是否在一帧内部"，从而决定 `_startTime` 取什么。**如果谁把枚举顺序改了，Ticker 的 elapsed 计算会静默出错。**
 
-`SchedulerPhase` 的五个值里，有四个是"正在执行某类回调"，第五个 `midFrameMicrotasks` 描述的却是一段**没有代码的间隙**——`handleBeginFrame` 在 `finally` 里把 phase 设成它然后返回，引擎随后才会调用 `handleDrawFrame`。这一段之所以要单独命名，是因为它是唯一允许"帧内排出的 microtask"执行的窗口（第 18 篇展开）。
+`SchedulerPhase` 的五个值里，有四个是"正在执行某类回调"，第五个 `midFrameMicrotasks` 描述的却是一段**没有代码的间隙**。`handleBeginFrame` 在 `finally` 里把 phase 设成它然后返回，引擎随后才会调用 `handleDrawFrame`。这一段之所以要单独命名，是因为它是唯一允许"帧内排出的 microtask"执行的窗口（第 18 篇展开）。
 
 ### 4.5 任务队列：与帧无关的那 100 行
 
-`scheduleTask` 把任务塞进一个按优先级排序的堆，然后只在一个条件下立刻尝试执行：
+`scheduleTask` 把任务塞进一个按优先级排序的堆，然后只在一个条件下立刻尝试执行，相关代码如下。
 
 ```dart
 // scheduler/binding.dart:472-478
@@ -188,7 +188,7 @@ if (isFirstTask && !locked) {
 return entry.completer.future;
 ```
 
-`locked` 来自 `BindingBase`（`foundation/binding.dart:643` 的 `bool get locked => _lockCount > 0;`）。任务队列由 `Timer.run` 驱动（`:501`），跟帧无关。锁住事件（`lockEvents`，`foundation/binding.dart:661`）时只会拦住"启动"，队列里已有的任务在 `unlocked()`（`:482`）里被重新拉起：
+`locked` 来自 `BindingBase`（`foundation/binding.dart:643` 的 `bool get locked => _lockCount > 0;`）。任务队列由 `Timer.run` 驱动（`:501`），跟帧无关。锁住事件（`lockEvents`，`foundation/binding.dart:661`）时只会拦住"启动"，队列里已有的任务在 `unlocked()`（`:482`）里被重新拉起。
 
 ```dart
 // scheduler/binding.dart:481-487
@@ -201,7 +201,7 @@ void unlocked() {
 }
 ```
 
-优先级门禁在 `defaultSchedulingStrategy` 里，实现只有三行：
+优先级门禁在 `defaultSchedulingStrategy` 里，实现只有三行。
 
 ```dart
 // scheduler/binding.dart:1465-1469
@@ -213,7 +213,7 @@ bool defaultSchedulingStrategy({required int priority, required SchedulerBinding
 }
 ```
 
-也就是说：**只要还有瞬态帧回调挂着（通常意味着有动画在跑），低于 `Priority.animation` 的任务一律不执行。** 而且被拒绝时 `handleEventLoopCallback` 返回的是 `true` 而不是 `false`：
+有瞬态帧回调待执行时（通常是动画还在运行），低于 `Priority.animation` 的任务会被暂缓。此时 `handleEventLoopCallback` 返回 `true`。队列为空或事件被锁住时，入口检查会直接返回 `false`。
 
 ```dart
 // scheduler/binding.dart:557-559
@@ -236,7 +236,7 @@ bool defaultSchedulingStrategy({required int priority, required SchedulerBinding
 | 框架内使用者 | `Ticker` 等 6 处（见实验 3'） | `RendererBinding` + `WidgetInspector`（两个注册点） | 很多，分散在各层 | `material/about.dart`（唯一调用点） |
 | 对应 `SchedulerPhase` | `transientCallbacks` | `persistentCallbacks` | `postFrameCallbacks` | `idle`（也可能落在任意阶段） |
 
-最后一行需要特别说明：**`scheduleTask` 的任务不绑定任何 phase**。它由事件循环驱动，落点可能是 `idle`，也可能正好插在两帧之间而读到别的值。而 `transientCallbacks` 与 `persistentCallbacks` 中间隔着的 `midFrameMicrotasks`，是被"返回"这个动作制造出来的，没有对应的注册接口——你无法"注册一个 mid-frame microtask 回调"，只能从瞬态回调里 `scheduleMicrotask` 间接进入这个阶段。
+最后一行需要特别说明。**`scheduleTask` 的任务不绑定任何 phase**。它由事件循环驱动，落点可能是 `idle`，也可能正好插在两帧之间而读到别的值。而 `transientCallbacks` 与 `persistentCallbacks` 中间隔着的 `midFrameMicrotasks`，是被"返回"这个动作制造出来的，没有对应的注册接口。你无法"注册一个 mid-frame microtask 回调"，只能从瞬态回调里 `scheduleMicrotask` 间接进入这个阶段。
 
 ## 六、源码实验
 
@@ -247,11 +247,11 @@ cd /Users/hax/fvm/default/packages/flutter/lib/src
 grep -n "^import '\.\./" scheduler/*.dart
 ```
 
-**预测**：如果 scheduler 是"第一层"，它不该出现 `../xxx` 形式的相对跨层引用。
+如果 scheduler 是"第一层"，它不该出现 `../xxx` 形式的相对跨层引用。
 
-**实际**：没有出现任何 `../` 跨层引用。五个文件的 import 只有 `dart:async`、`dart:collection`、`dart:developer`、`dart:ui`、`package:collection` 和 `package:flutter/foundation.dart`。
+实际运行时，没有出现任何 `../` 跨层引用。五个文件的 import 只有 `dart:async`、`dart:collection`、`dart:developer`、`dart:ui`、`package:collection` 和 `package:flutter/foundation.dart`。
 
-**说明**：scheduler 的唯一 framework 依赖是 foundation。`package:collection` 提供 `PriorityQueue`——**框架宁愿引 pub 包，也不自己写堆**。这也是本层唯一的外部依赖。
+scheduler 的唯一 framework 依赖是 foundation。`package:collection` 提供 `PriorityQueue`。**框架宁愿引 pub 包，也不自己写堆**。这也是本层唯一的外部依赖。
 
 ### 实验 2：四类回调各自看到的 phase
 
@@ -266,11 +266,11 @@ post-frame callback : SchedulerPhase.postFrameCallbacks
 after pump          : SchedulerPhase.idle
 ```
 
-**预测**：四类回调能读到四种不同的 phase，且 microtask 落在 `transientCallbacks` 与 `persistentCallbacks` 之间。
+预计四类回调能读到四种不同的 phase，且 microtask 落在 `transientCallbacks` 与 `persistentCallbacks` 之间。
 
-**实际**：与预测一致，且帧外读到的永远是 `idle`。
+实际运行时，与预测一致，且帧外读到的永远是 `idle`。
 
-**说明**：这段输出可以直接当"这层的行为规范"用。任何时候你的回调读到 `persistentCallbacks`，就说明它在渲染管线内部（此时改 Element 树是危险的）；读到 `postFrameCallbacks`，说明管线已经结束。
+这段输出可以直接当"这层的行为规范"用。任何时候你的回调读到 `persistentCallbacks`，就说明它在渲染管线内部（此时改 Element 树是危险的）；读到 `postFrameCallbacks`，说明管线已经结束。
 
 ### 实验 3：`scheduleTask` 的真实使用者
 
@@ -278,9 +278,9 @@ after pump          : SchedulerPhase.idle
 grep -rn "scheduleTask" packages/flutter/lib/src --include="*.dart" | grep -v "scheduler/binding.dart"
 ```
 
-**预测**：作为"按优先级调度的核心能力"，应该有不少框架内部使用者。
+预计作为"按优先级调度的核心能力"，应该有不少框架内部使用者。
 
-**实际**：只有注释性质的命中（`foundation/isolates.dart:33`、`foundation/licenses.dart:127`、`foundation/binding.dart:658` 的文档），**真实调用只有一处**：`material/about.dart:1027-1032`，用来把解析 License 段落的重活排到动画不忙的时候：
+搜索命中包含 `foundation/isolates.dart:33`、`foundation/licenses.dart:127` 和 `foundation/binding.dart:658` 的文档引用。实际调用只有 `material/about.dart:1027-1032` 一处，它把 License 段落的解析推迟到动画不忙的时候。
 
 ```dart
 // material/about.dart:1026-1032（原样照抄）
@@ -292,7 +292,7 @@ grep -rn "scheduleTask" packages/flutter/lib/src --include="*.dart" | grep -v "s
           );
 ```
 
-**说明**：这是整层最反直觉的一点。`scheduleTask` + `Priority` + `schedulingStrategy` 三件套加起来不到 100 行，却几乎是纯 API 面积——框架自己基本不用它。**读这层时不要在任务队列上花太多时间，它服务的是"应用作者想插后台活"的场景。**
+这是整层最反直觉的一点。`scheduleTask` + `Priority` + `schedulingStrategy` 三件套加起来不到 100 行，却几乎是纯 API 面积。框架自己基本不用它。**读这层时不要在任务队列上花太多时间，它服务的是"应用作者想插后台活"的场景。**
 
 ### 实验 3'：瞬态回调不止 Ticker 一个使用者
 
@@ -300,9 +300,9 @@ grep -rn "scheduleTask" packages/flutter/lib/src --include="*.dart" | grep -v "s
 grep -rn "\.scheduleFrameCallback(" packages/flutter/lib/src --include="*.dart"
 ```
 
-**预测**：既然 `Ticker` 是"动画的驱动者"，瞬态回调可能只有它一个使用者。
+既然 `Ticker` 是"动画的驱动者"，瞬态回调可能只有它一个使用者。
 
-**实际**：6 处命中，`Ticker` 只是其中之一：
+实际输出为 6 处命中，`Ticker` 只是其中之一。
 
 | 调用点 | 用途 |
 |---|---|
@@ -313,7 +313,7 @@ grep -rn "\.scheduleFrameCallback(" packages/flutter/lib/src --include="*.dart"
 | `widgets/scroll_aware_image_provider.dart:98` | 滚动中推迟昂贵图片解码 |
 | `widgets/overlay.dart:2875` | `Overlay` 的入场时机 |
 
-**说明**：瞬态回调是"帧开始时的钩子"这条通用能力，Ticker 只是最大的消费者。它同时是**唯一会被大量重复注册**的一类——一个界面里跑 10 个 `AnimationController`，就有 10 个瞬态回调；这也是 `transientCallbackCount` 能被 `defaultSchedulingStrategy` 拿来当"是否有动画在跑"的判据的原因。
+瞬态回调是"帧开始时的钩子"这条通用能力，Ticker 只是最大的消费者。它同时是**唯一会被大量重复注册**的一类。一个界面里跑 10 个 `AnimationController`，就有 10 个瞬态回调；这也是 `transientCallbackCount` 能被 `defaultSchedulingStrategy` 拿来当"是否有动画在跑"的判据的原因。
 
 ### 实验 4：`hasScheduledFrame` 与 `framesEnabled` 的关系
 
@@ -322,19 +322,19 @@ grep -n "framesEnabled" packages/flutter/lib/src/scheduler/binding.dart
 grep -n "_setFramesEnabledState" packages/flutter/lib/src/scheduler/binding.dart
 ```
 
-**预测**：如果 `scheduleFrame` 只看 `_hasScheduledFrame`，那么应用切到后台后再调 `scheduleFrame` 应该仍然能排帧。
+如果 `scheduleFrame` 只看 `_hasScheduledFrame`，那么应用切到后台后再调 `scheduleFrame` 应该仍然能排帧。
 
-**实际**：`scheduleFrame` 在 `:947` 同时检查两个条件——`if (_hasScheduledFrame || !framesEnabled) return;`。而 `framesEnabled` 由 `handleAppLifecycleStateChanged`（`:414`）根据 `AppLifecycleState` 设置：`resumed`/`inactive` 为 true，`hidden`/`paused`/`detached` 为 false。从 false 变回 true 时会主动补一帧（`:880-882` 的 `if (enabled) scheduleFrame();`）。
+实际运行时，`scheduleFrame` 在 `:947` 同时检查两个条件。`if (_hasScheduledFrame || !framesEnabled) return;`。而 `framesEnabled` 由 `handleAppLifecycleStateChanged`（`:414`）根据 `AppLifecycleState` 设置。`resumed`/`inactive` 为 true，`hidden`/`paused`/`detached` 为 false。从 false 变回 true 时会主动补一帧（`:880-882` 的 `if (enabled) scheduleFrame();`）。
 
-**说明**：`Ticker.isTicking`（`ticker.dart:148`）会读这个值。**"应用在后台时动画不 tick，但时长照算"这条行为，源头就是 `framesEnabled` 这个布尔值，而不是 Ticker 自己的判断。**
+`Ticker.isTicking`（`ticker.dart:148`）会读这个值。应用在后台时，`framesEnabled` 会让 Ticker 停止 tick，经过的时长仍正常累计。
 
 ## 七、结论
 
 1. scheduler 层 2183 行里，主体是**四张回调表**（瞬态 / 常驻 / 帧后 / 任务），不是任务调度器。任务队列只占约 100 行，且 framework 内只有 `material/about.dart` 一个真实调用者。
-2. 三种帧回调的差异不在执行时刻（它们的时刻由第 18 篇的顺序决定），而在**生命周期归属**：瞬态回调有 id 可注销、每帧要重注册；常驻回调只能加不能减；帧后回调只调一次。
-3. `SchedulerPhase` 的顺序有语义：`Ticker.start`（`ticker.dart:202`）用 `index` 比较判断"是否在一帧内部"。五个值里 `midFrameMicrotasks` 是唯一没有注册接口的阶段，只能从瞬态回调里排 microtask 进入。
+2. 三种帧回调在生命周期上的规则不同，执行顺序见第 18 篇。瞬态回调有 id 可注销、每帧要重注册。常驻回调注册后无法注销。帧后回调只调一次。
+3. `SchedulerPhase` 的顺序有语义。`Ticker.start`（`ticker.dart:202`）用 `index` 比较判断"是否在一帧内部"。五个值里 `midFrameMicrotasks` 是唯一没有注册接口的阶段，只能从瞬态回调里排 microtask 进入。
 
-**scheduler 是四张回调表的持有者，`SchedulerPhase` 是给回调用的"我在帧的哪一段"的自检标尺。**
+scheduler 是四张回调表的持有者，`SchedulerPhase` 是给回调用的"我在帧的哪一段"的自检标尺。
 
 ## 八、边界声明
 

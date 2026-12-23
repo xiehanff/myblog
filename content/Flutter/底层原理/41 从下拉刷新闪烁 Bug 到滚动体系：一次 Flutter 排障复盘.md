@@ -6,24 +6,24 @@
 > 证据边界: 业务页面源码、真机录屏、日志和临时回归测试不在本仓库；本仓库只能重核 Flutter 3.44.8 与 EasyRefresh 3.5.1 的通用源码，不能直接重跑本文的项目特例
 > 配套原理: [39 NestedScrollView 源码解读](39 Flutter NestedScrollView 源码解读：外层 Header 与内层列表如何协同.md) · [40 EasyRefresh 源码解读](40 Flutter EasyRefresh 源码解读：滚动物理与指示器状态机.md)
 
-一个“下拉刷新时闪了一下”的问题，最容易被当成 UI 重建、颜色闪烁或动画时长不合适。这个案例最后证明：闪烁只是结果，真正的问题发生在滚动物理、NestedScrollView 协调器和 EasyRefresh 状态机之间。
+下拉刷新闪了一下，乍看像 UI 重建、颜色切换或动画时长不合适。最后追到的是滚动物理、NestedScrollView 协调器和 EasyRefresh 状态机之间的冲突。
 
-这次排障的价值不只在于改掉一个页面，而在于建立一套可以迁移到其他滚动 Bug 的方法：先记录事实，再读调用链；先区分视觉层、位置层、状态层，再决定是调参数还是拆职责。
+排查从真机录屏和日志开始，再沿调用链核对指示器画面、列表位置和刷新状态。分清哪一层先出错，才知道该调参数还是拆开原来的职责。这些步骤也适用于其他滚动 Bug。
 
 ## 本章目标与完成标准
 
-完成本章后，应当可以独立完成下面四件事：
+下面四件事可以沿着这个案例练习。
 
 1. 用录屏、通知日志和状态日志区分“视觉闪烁”“滚动跳位”“状态机提前结束”；
 2. 从项目锁定版本的 Flutter/EasyRefresh 源码验证假设，不用最新分支替代实际运行代码；
 3. 将下拉刷新和上拉加载拆给不同组件，并补齐被拆掉的状态同步；
-4. 复现并解释两个后续回归：默认 notification depth 导致无法刷新，以及系统 viewport 阈值导致必须长距离拖动。
+4. 复现并解释两处回归。默认 notification depth 会滤掉刷新通知，系统 viewport 阈值则要求拖动较长的距离。
 
 ---
 
 ## 一、第一眼看到的现象
 
-真机录屏中，部落 Tab 的竖向列表下拉刷新大致经历了以下时间线：
+真机录屏中，部落 Tab 的竖向列表下拉刷新大致经历了以下时间线。
 
 | 阶段 | 画面 | 初步直觉 |
 | --- | --- | --- |
@@ -33,15 +33,15 @@
 | 等待请求 | 约 3 秒画面没有任何指示 | loading 丢失 |
 | 请求完成 | 列表和数据一帧替换 | 数据更新导致闪烁 |
 
-逐帧对比发现：指示器消失的时间点早于请求完成，数据替换是另一个跳变，不能把两者归为同一个 build 问题。
+逐帧对比发现，指示器消失的时间点早于请求完成，数据替换是另一个跳变，不能把两者归为同一个 build 问题。
 
-判断“屏幕没有新帧”也很有用。screenrecord 只在画面变化时写帧，等待期没有新帧意味着屏幕确实没有重绘，不是播放器漏显示某个 loading 帧。
+screenrecord 只在画面变化时写帧。等待期没有新帧，说明画面确实没有重绘，可以排除播放器漏显示某个 loading 帧。
 
 ---
 
 ## 二、先确认 EasyRefresh 到底负责什么
 
-页面有四个分类，最初的直觉是“既然用了 EasyRefresh，上拉和下拉都由它负责”。源码走读后，职责实际是：
+页面有四个分类。起初以为它们的上拉和下拉都交给了 EasyRefresh，查完源码才发现各列表的分工不同。
 
 | 列表 | 下拉刷新 | 上拉加载 |
 | --- | --- | --- |
@@ -52,18 +52,18 @@
 
 部落 Tab 的 Footer 没有传 `onLoad`，只是一个闲置配置；同城帖子流则确实依赖 EasyRefresh 的 Footer。
 
-这个确认改变了修复策略：
+下拉 Header 可以替换，分页逻辑按列表保留。
 
 - 部落 Tab 可以把整个下拉 Header 换成 Flutter 原生 `RefreshIndicator`。
 - 同城帖子流不能直接删除 EasyRefresh，只能让它退化为 Footer-only 模式。
 
-如果不先做这一步，容易为了修复一个 Header Bug，误删页面实际依赖的分页触发逻辑。
+直接删除 EasyRefresh 会让同城帖子流失去实际依赖的分页入口。
 
 ---
 
 ## 三、错误方向：只改位移或展示时长
 
-EasyRefresh 封装暴露了 `headerTopOffset`，内部实现是：
+`headerTopOffset` 只改变 Header 的摆放位置。下面是 EasyRefresh 封装里的实现。
 
 ```dart
 Header _topOffsetHeader(Header inner, double topOffset) {
@@ -77,7 +77,7 @@ Header _topOffsetHeader(Header inner, double topOffset) {
 }
 ```
 
-它只影响 Header widget 的 paint/layout 位置，不会改变：
+它的作用范围限于 Header widget 的 paint/layout。以下方法及状态都不受影响。
 
 - `_ERScrollPhysics.applyBoundaryConditions`
 - `HeaderNotifier._calculateOffset`
@@ -87,13 +87,13 @@ Header _topOffsetHeader(Header inner, double topOffset) {
 
 同样，调小 `processedDuration` 只会改变 `processed` 状态停留多久。它可以缩短白色完成态残留，但不能修复 Header 位移与 ballistic 动画竞争。
 
-参数调优不是错，前提是先证明问题只发生在视觉参数层。只要日志里出现了 mode/offset 不符合预期，就应该停止调颜色和位移，转向状态机。
+确认问题只发生在视觉层时，调参数就够了。日志中的 mode 或 offset 一旦偏离预期，应当沿状态机查原因。
 
 ---
 
 ## 四、源码定位：闪烁的根因是状态机失去了收起动画
 
-EasyRefresh 3.5.1 的刷新路径可以抽象成：
+下面按调用顺序列出 EasyRefresh 3.5.1 从拖动到刷新完成的过程。
 
 ```text
 手指拖动
@@ -119,7 +119,7 @@ _completeProcessedMode → _resetBallistic
 inactive
 ```
 
-问题出在最后三步并不只有一条动画：
+流程走到最后三步时，回弹动画和收起动画可能撞在一起。
 
 1. 松手时，clamping Header 启动回弹动画 A，把指示器送到触发距离；
 2. 请求完成后进入 `processed`，随后 `done` 尝试启动收起动画 B；
@@ -131,7 +131,7 @@ inactive
 
 ### 4.1 为什么列表内容没有跟着指示器移动
 
-`MaterialHeader(clamping: true)` 的顶部边界逻辑会：
+`MaterialHeader(clamping: true)` 在顶部边界会截住列表的越界位移。
 
 ```dart
 _updateIndicatorOffset(position, 0, value);
@@ -140,13 +140,13 @@ return value - position.minScrollExtent;
 
 返回值把越界部分交给 EasyRefresh，ScrollPosition 的内容不会同样向下移动。Header offset 在变，列表卡片 y 坐标基本不变，于是白色圆形指示器看起来像“压在卡片上”。
 
-这是 EasyRefresh 的设计使然，与 Flutter 绘制错位无关。想要“内容被推下来”的交互，需要使用 behind/locator 或另一种 Header/physics 策略，不能靠 `Transform.translate` 补救。
+这是 EasyRefresh 的越界分配逻辑在起作用。要让内容跟着指示器被推下来，可以改用 behind/locator 或不同的 Header/physics 策略。`Transform.translate` 只能改绘制位置。
 
 ---
 
 ## 五、部落 Tab 的修复：原生下拉、通知上拉
 
-部落列表的 EasyRefresh 只有 Header 价值，因此替换成：
+部落列表只用到了 EasyRefresh 的 Header，换成 Flutter 原生指示器即可。
 
 ```dart
 RefreshIndicator(
@@ -172,7 +172,7 @@ RefreshIndicator(
 
 姓氏部落根据交互要求使用 `AlwaysScrollableScrollPhysics`，不额外开启 Bouncing；它的 `OverscrollNotification` 仍由自有逻辑累计，用于“继续上拉切换下一字母”。
 
-这次拆分真正做的是把顶部刷新状态机从页面的 EasyRefresh physics 中移除，而不只是换一个视觉组件。
+换成原生指示器后，顶部刷新状态机也退出了这一页的 EasyRefresh physics。
 
 ---
 
@@ -180,7 +180,7 @@ RefreshIndicator(
 
 同城帖子流是 `NestedScrollView + TabBarView + 两个 inner CustomScrollView`，并且分页确实由 EasyRefresh Footer 负责。
 
-正确做法是让 EasyRefresh 只保留 Footer：
+同城帖子流保留 EasyRefresh Footer，把顶部刷新交给系统指示器。
 
 ```dart
 EasyRefresh.builder(
@@ -216,7 +216,7 @@ EasyRefresh.builder(
 
 ### 6.1 为什么要用 `EasyRefresh.builder`
 
-官方 EasyRefresh 文档对 NestedScrollView 的推荐方式，是通过 `childBuilder` 拿到 EasyRefresh 生成的 physics，再显式传给 outer 和 inner：
+官方 EasyRefresh 文档对 NestedScrollView 的推荐方式，是通过 `childBuilder` 拿到 EasyRefresh 生成的 physics，再显式传给 outer 和 inner。
 
 ```dart
 childBuilder: (context, physics) {
@@ -227,11 +227,11 @@ childBuilder: (context, physics) {
 }
 ```
 
-这不是形式要求。outer 和 inner 只有使用同一套 physics，Footer 才能观察到正确的底部边界。
+outer 和 inner 要使用同一套 physics，Footer 才能观察到正确的底部边界。
 
 ### 6.2 为什么要手动 `resetFooter`
 
-EasyRefresh 内部只有自己的 `onRefresh` 完成时，才会按 `resetAfterRefresh` 调用：
+EasyRefresh 自己的 `onRefresh` 完成后，才会依据 `resetAfterRefresh` 重置 Footer。
 
 ```dart
 if (widget.resetAfterRefresh) {
@@ -239,7 +239,7 @@ if (widget.resetAfterRefresh) {
 }
 ```
 
-现在刷新由系统 `RefreshIndicator.onRefresh` 触发，不会进入 EasyRefresh 的 `_onRefresh`。如果不手动：
+系统 `RefreshIndicator.onRefresh` 会绕过 EasyRefresh 的 `_onRefresh`，所以系统刷新完成后需要手动重置 Footer。
 
 ```dart
 _easyRefreshController.resetFooter();
@@ -247,13 +247,11 @@ _easyRefreshController.resetFooter();
 
 当上一次加载返回 `IndicatorResult.noMore` 后，Footer 可能保持 `noMoreLocked`，下一次刷新拿到新数据后仍无法加载下一页。
 
-这是混合组件方案最容易漏掉的状态同步点。
-
 ### 6.3 第一次回归：指示器和 onRefresh 都无法触发
 
 `RefreshIndicator` 默认使用 `defaultScrollNotificationPredicate`，只接受 `notification.depth == 0`。外部业务项目的临时日志和 widget 测试记录显示，同城页面在 `NestedScrollView + ExtendedTabBarView + inner CustomScrollView` 结构下，inner 的关键 overscroll 通知以 `depth == 2` 到达外层。本仓库现有的 NestedScrollView 测试没有覆盖这条页面路径，因此不能把该数字当作通用常量。
 
-修复的做法是限定竖向轴和该页面验证过的层级，而不是把谓词改成无条件 true：
+这里仅接收竖向通知，并限定在该页面实测过的层级。
 
 ```dart
 bool _isRefreshScrollNotification(ScrollNotification notification) {
@@ -268,7 +266,7 @@ bool _isRefreshScrollNotification(ScrollNotification notification) {
 
 最先尝试的是减小 `displacement`。Flutter 官方 API 对它的定义是“指示器刷新时最终停靠的距离”，它没有进入阈值计算，因此手感几乎不变。
 
-Flutter 3.44.8 源码的阈值链路是：
+Flutter 3.44.8 源码的阈值链路是下面这样。
 
 ```dart
 const double _kDragContainerExtentPercentage = 0.25;
@@ -279,11 +277,11 @@ double newValue =
 _positionController.value = clampDouble(newValue, 0.0, 1.0);
 ```
 
-松手时，即使状态已经开始显现或进入 armed，只要 `_positionController.value < 1.0`，仍会进入 canceled 并收回。有效 `_dragOffset` 大约要达到 viewport 高度的 25%。这解释了用户反馈：小距离已经看到指示器，却必须继续拖很远才触发 `onRefresh`。
+松手时，即使状态已经开始显现或进入 armed，只要 `_positionController.value < 1.0`，仍会进入 canceled 并收回。有效 `_dragOffset` 大约要达到 viewport 高度的 25%。这解释了用户反馈。小距离已经看到指示器，却必须继续拖很远才触发 `onRefresh`。
 
 ### 6.5 最终修复：保留系统动画，单独缩短释放阈值
 
-复制 SDK 私有实现会制造长期维护分叉。项目采用 70 逻辑像素作为产品阈值，与原 EasyRefresh `MaterialHeader(triggerOffset: 70)` 对齐：
+复制 SDK 私有实现会制造长期维护分叉。项目采用 70 逻辑像素作为产品阈值，与原 EasyRefresh `MaterialHeader(triggerOffset: 70)` 对齐。
 
 ```text
 PointerDown
@@ -303,7 +301,7 @@ ScrollEnd
 
 还要检查 outer controller 是否处于 `minScrollExtent`，防止 Header 已折叠或列表在中间位置时误触发。普通 `RefreshIndicator` 构造函数没有开放 `onStatusChange` 参数，所以项目只维护“当前指针距离”和“是否从页面顶部开始拖动”两个必要状态。
 
-外部业务项目的临时回归测试在相同 viewport 下验证了三组对照；本仓库不含该页面和依赖，下面的数值不能在这里直接重跑：
+外部业务项目的临时回归测试在相同 viewport 下验证了三组对照；本仓库不含该页面和依赖，下面的数值不能在这里直接重跑。
 
 | 配置 | 拖动距离 | onRefresh |
 | --- | ---: | --- |
@@ -317,7 +315,7 @@ ScrollEnd
 
 ### 7.1 录屏不是结论，逐帧才是证据
 
-一次可复用的取证流程：
+一次可复用的取证流程如下。
 
 ```bash
 adb shell screenrecord --time-limit 6 --bit-rate 12000000 /sdcard/refresh.mp4
@@ -325,7 +323,7 @@ adb shell input swipe 600 900 600 2000 350
 adb pull /sdcard/refresh.mp4 /tmp/refresh.mp4
 ```
 
-将视频转成序列帧后，至少记录：
+把视频转成序列帧，再逐项对照下面这些信息。
 
 - Header 是否出现
 - Header 的中心点和列表首项坐标
@@ -337,7 +335,7 @@ adb pull /sdcard/refresh.mp4 /tmp/refresh.mp4
 
 ### 7.2 日志和帧时间轴必须对齐
 
-只打印网络请求开始/结束不够。应该在状态变化处记录：
+除了网络请求的开始和结束，还要记录每次状态切换。
 
 ```text
 t=...
@@ -353,7 +351,7 @@ userOffset=true|false
 
 ### 7.3 widget 测试如何复现状态机问题
 
-`pumpAndSettle` 不适合 processing 状态，因为旋转进度动画永远不会静止。更可靠的办法是：
+`pumpAndSettle` 不适合 processing 状态，因为旋转进度动画永远不会静止。更可靠的办法是下面这样。
 
 1. 用 `TestGesture` 分多帧 `moveBy` 模拟慢拖；
 2. 松手后按 100ms 步进 `pump`；
@@ -361,7 +359,7 @@ userOffset=true|false
 4. 断言最终必须是 `inactive + offset == 0`；
 5. 再执行第二次下拉，确认状态机没有锁死。
 
-测试应该验证状态转移，而不是只查屏幕上有没有某个文字。列表项可能因为 `cacheExtent` 没有 build，`find.text` 不能代表真实滚动位置。
+测试要断言状态转移。列表项可能因为 `cacheExtent` 尚未 build，这时 `find.text` 说明不了真实的滚动位置。
 
 ---
 
@@ -393,13 +391,13 @@ EasyRefresh Header 和 NestedScrollView 都在决定“顶部越界如何回弹�
 
 ### 最终结论：分离所有权后，还要补齐通知和交互语义
 
-在该项目的回归中，顶部刷新与底部加载拆分解决了 EasyRefresh Header 的闪烁和状态竞争；`notificationPredicate` 修复了嵌套通知接入；70px + `RefreshIndicatorState.show()` 恢复了原产品手感。三个修改分别处理状态所有权、事件路由和触发阈值，不能互相替代。
+在该项目的回归中，顶部刷新与底部加载拆分解决了 EasyRefresh Header 的闪烁和状态竞争。`notificationPredicate` 修复了嵌套通知接入。70px + `RefreshIndicatorState.show()` 恢复了原产品手感。三个修改分别处理状态所有权、事件路由和触发阈值，不能互相替代。
 
 ---
 
 ## 九、验证清单从功能到时序
 
-修复不能只验证“能不能刷新”。至少分成四层：
+验收还要覆盖分页、边界场景和真机表现，光能触发刷新还不够。
 
 | 层级 | 检查项 |
 | --- | --- |
@@ -416,18 +414,18 @@ EasyRefresh Header 和 NestedScrollView 都在决定“顶部越界如何回弹�
 
 ## 十、从实践到体系的迁移方法
 
-以后遇到类似问题，可以按下面的顺序：
+遇到类似问题，可以从划分滚动职责查起。
 
-1. **划分责任**：谁处理顶部 overscroll，谁处理底部 overscroll，谁拥有回弹动画。
-2. **列出状态**：把“看起来在转圈”翻译成可观测的 mode、offset、pixels、activity。
-3. **画调用链**：从手势到 physics，再到 notifier、Future 和完成动画。
-4. **建立最小复现**：先去掉网络和数据更新，判断纯手势是否仍能复现。
-5. **做对照实验**：切换 clamping、triggerWhenRelease、processedDuration，观察概率而不是凭感觉下结论。
-6. **减少状态机数量**：如果两个组件争抢同一段滚动边界，拆掉其中一个方向的控制权。
-7. **补偿被拆掉的同步点**：例如 Footer 的 `resetFooter`、Tab 的位置恢复、空态的可滚动 physics。
-8. **真机复检**：模拟器能验证状态，真机才能验证帧率、触摸采样、系统回弹和视觉残留。
+1. 划分责任。谁处理顶部 overscroll，谁处理底部 overscroll，谁拥有回弹动画。
+2. 列出状态。把“看起来在转圈”翻译成可观测的 mode、offset、pixels、activity。
+3. 画调用链。从手势到 physics，再到 notifier、Future 和完成动画。
+4. 建立最小复现。先去掉网络和数据更新，判断纯手势是否仍能复现。
+5. 切换 clamping、triggerWhenRelease、processedDuration，记录各配置下问题出现的频率。
+6. 减少状态机数量。如果两个组件争抢同一段滚动边界，拆掉其中一个方向的控制权。
+7. 补偿被拆掉的同步点。例如 Footer 的 `resetFooter`、Tab 的位置恢复、空态的可滚动 physics。
+8. 真机复检。模拟器能验证状态，真机才能验证帧率、触摸采样、系统回弹和视觉残留。
 
-9. **版本固化**：记录 Flutter revision、三方包锁定版本和对应源码提交；升级后重新检查私有阈值与状态分支。
+9. 版本固化。记录 Flutter revision、三方包锁定版本和对应源码提交；升级后重新检查私有阈值与状态分支。
 
 这套方法可以迁移到吸顶 Header 跳动、分页重复触发、Tab 切换位置错乱、滚动中数据刷新断言等问题。
 
@@ -505,4 +503,4 @@ Footer-only 处理状态所有权，`notificationPredicate` 处理事件路由�
 
 ## 十五、总结
 
-真正稳定的刷新修复，在于让每一个滚动方向只有一个明确的状态机负责，而不是把指示器挪到一个看起来合适的位置。
+每一个滚动方向都交给一个明确的状态机管理，才能避免两个组件同时控制同一段边界。

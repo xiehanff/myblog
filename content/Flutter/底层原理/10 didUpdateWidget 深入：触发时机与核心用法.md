@@ -4,11 +4,10 @@
 
 `didUpdateWidget` 是 Flutter 中 `State<T extends StatefulWidget>` 的一个生命周期方法。
 
-它的核心作用是：
+它的核心作用如下。
 
 > 当当前 `State` 对象没有被销毁，但它对应的 `Widget` 配置对象被父组件替换成了一个新的同类型 Widget 时，Flutter 会调用 `didUpdateWidget(oldWidget)`。
 
-换句话说：
 
 ```dart
 @override
@@ -17,17 +16,17 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 }
 ```
 
-表示：
+这个方法只在旧 State 接到新配置时触发。
 
 > 当前 StatefulWidget 被父组件重新创建了一份新的配置对象，但 Flutter 认为它和旧 Widget 是“同一个位置上的同一个组件”，所以复用了原来的 State，并把旧 Widget 通过 `oldWidget` 传进来。
 
-> 官方文档：[State.didUpdateWidget](https://api.flutter.dev/flutter/widgets/State/didUpdateWidget.html)
+> 官方文档，[State.didUpdateWidget](https://api.flutter.dev/flutter/widgets/State/didUpdateWidget.html)
 
 ---
 
 ## 2. `didUpdateWidget` 的触发条件
 
-`didUpdateWidget` 触发的核心条件是：
+`didUpdateWidget` 触发的核心条件如下。
 
 ```dart
 oldWidget.runtimeType == newWidget.runtimeType
@@ -35,9 +34,9 @@ oldWidget.runtimeType == newWidget.runtimeType
 oldWidget.key == newWidget.key
 ```
 
-也就是说，Flutter 会判断新旧 Widget 是否可以复用同一个 Element 和 State。
+Flutter 会判断新旧 Widget 是否可以复用同一个 Element 和 State。
 
-这个判断在框架源码里就是一个静态方法 `Widget.canUpdate`（位于 `packages/flutter/lib/src/widgets/framework.dart`）：
+这个判断在框架源码里就是一个静态方法 `Widget.canUpdate`（位于 `packages/flutter/lib/src/widgets/framework.dart`）。
 
 ```dart
 // 1. 判断依据只有两个：runtimeType 和 key
@@ -47,7 +46,7 @@ static bool canUpdate(Widget oldWidget, Widget newWidget) {
 }
 ```
 
-此外还有一个容易被忽略的前提：`canUpdate` 成立并不一定触发 `didUpdateWidget`，还要求父 rebuild 前后拿到的是**不同的 Widget 实例**。`Element.updateChild` 在真正比较类型和 key 之前，会先做一次短路判断：
+`canUpdate` 成立时，只有父组件这次 rebuild 返回了不同的 Widget 实例，才会触发 `didUpdateWidget`。`Element.updateChild` 会在比较类型和 key 之前检查实例是否相同。
 
 ```dart
 // 2. 新旧 widget 是同一个实例（== 相等）时，直接复用，不走 update
@@ -56,7 +55,7 @@ if (hasSameSuperclass && child.widget == newWidget) {
 }
 ```
 
-典型场景是 `const` 构造：
+典型场景是 `const` 构造。
 
 ```dart
 // 父组件 build 中写 const：两次 rebuild 拿到的是同一个实例
@@ -66,34 +65,34 @@ const Badge(text: 'new')  // didUpdateWidget 不触发
 Badge(text: label)        // 走 update，didUpdateWidget 触发
 ```
 
-注意两者的区别：`const` 写法是"参数完全没变，框架连 `didUpdateWidget` 都不调用"；普通写法是"即使参数没变，只要实例是新的，`didUpdateWidget` 照样触发"。这也是后文强调要在 `didUpdateWidget` 里自己比较 `oldWidget.xxx != widget.xxx` 的原因之一。
+注意两者的区别，`const` 写法是"参数完全没变，框架连 `didUpdateWidget` 都不调用"；普通写法是"即使参数没变，只要实例是新的，`didUpdateWidget` 照样触发"。这也是后文强调要在 `didUpdateWidget` 里自己比较 `oldWidget.xxx != widget.xxx` 的原因之一。
 
-如果满足：
+需要满足以下条件。
 
 ```text
 runtimeType 相同
 key 相同
 ```
 
-那么 Flutter 不会销毁旧的 State，而是复用旧 State，然后调用：
+这样 Flutter 会继续使用原来的 State，再调用下面的方法更新配置。
 
 ```dart
 didUpdateWidget(oldWidget)
 ```
 
-例如：
+看一个例子。
 
 ```dart
 UserPanel(userId: 1)
 ```
 
-父组件 rebuild 后变成：
+父组件 rebuild 后变成下面的写法。
 
 ```dart
 UserPanel(userId: 2)
 ```
 
-如果它们在 Widget 树中的位置相同，并且 key 没变，那么 `_UserPanelState` 不会销毁，而是触发：
+如果它们在 Widget 树中的位置相同，并且 key 没变，那么 `_UserPanelState` 不会销毁，而是触发。
 
 ```dart
 didUpdateWidget(oldWidget)
@@ -115,7 +114,7 @@ didChangeDependencies
 build
 ```
 
-注意：首次挂载走的是 `Element.mount` 路径，**不会**触发 `didUpdateWidget`。`didUpdateWidget` 只属于“更新”路径——它回答的是“配置换了怎么办”，而第一次挂载时不存在旧配置。
+首次挂载走的是 `Element.mount` 路径，**不会**触发 `didUpdateWidget`。`didUpdateWidget` 只属于更新路径。它回答的是“配置换了怎么办”，而第一次挂载时不存在旧配置。
 
 ---
 
@@ -153,7 +152,7 @@ dispose
 
 ### 3.4 特殊情况：deactivate 后又被重新插入
 
-有一种容易混淆的情况：`StatefulWidget` 带着 `GlobalKey` 被从树上的一个位置移到另一个位置（例如切换布局、拖拽重排列表）。这时子树整体被搬走而不是销毁，流程是：
+有一种容易混淆的情况。`StatefulWidget` 带着 `GlobalKey` 被从树上的一个位置移到另一个位置（例如切换布局、拖拽重排列表）。这时 Flutter 会把子树整体搬到新位置，保留原有状态。调用顺序如下。
 
 ```text
 旧位置 deactivate
@@ -163,11 +162,11 @@ dispose
 build
 ```
 
-这个过程**不会**触发 `didUpdateWidget`。原因是 `State` 对应的 Widget 配置对象并没有被换成新的一份，走的也不是 `update` 路径——源码里 `StatefulElement.activate` 只做了 `state.activate()` 加 `markNeedsBuild()`，即“重新激活并安排一次 build”。
+这个过程**不会**触发 `didUpdateWidget`。原因是 `State` 对应的 Widget 配置对象并没有被换成新的一份，走的也不是 `update` 路径。源码里 `StatefulElement.activate` 只做了 `state.activate()` 加 `markNeedsBuild()`，即“重新激活并安排一次 build”。
 
 但如果它在移出期间依赖的 `InheritedWidget` 发生了变化，重新激活后会先触发 `didChangeDependencies`，然后才 `build`。
 
-简单记忆：
+简单记忆。
 
 ```text
 配置换了（同一个位置） → didUpdateWidget
@@ -178,7 +177,7 @@ build
 
 ## 4. `oldWidget` 和 `widget` 的区别
 
-在 `didUpdateWidget` 中：
+新旧配置可以在 `didUpdateWidget` 中比较。
 
 ```dart
 @override
@@ -190,7 +189,6 @@ void didUpdateWidget(covariant UserPanel oldWidget) {
 }
 ```
 
-含义是：
 
 ```dart
 oldWidget
@@ -204,30 +202,29 @@ widget
 
 表示新的 Widget 配置。
 
-例如父组件从：
+看一下更新前的写法。
 
 ```dart
 UserPanel(userId: 1)
 ```
 
-更新成：
+更新后的结果如下。
 
 ```dart
 UserPanel(userId: 2)
 ```
 
-那么在 `didUpdateWidget` 中：
+那么在 `didUpdateWidget` 中。
 
 ```dart
 oldWidget.userId == 1
 widget.userId == 2
 ```
 
-注意：
 
 > 当 `didUpdateWidget` 被调用时，`State` 对象内部的 `widget` 属性已经指向新的 Widget 了。
 
-所以我们通常会写：
+所以我们通常会写。
 
 ```dart
 @override
@@ -246,13 +243,13 @@ void didUpdateWidget(covariant UserPanel oldWidget) {
 
 `didUpdateWidget` 不是普通 rebuild 的回调。
 
-很多人容易误以为：
+很多人容易误以为。
 
 > 只要当前页面 rebuild，就会触发 didUpdateWidget。
 
 这是不准确的。
 
-例如：
+看一个例子。
 
 ```dart
 class CounterPage extends StatefulWidget {
@@ -294,19 +291,19 @@ class _CounterPageState extends State<CounterPage> {
 
 点击按钮时，当前 State 自己调用了 `setState`。
 
-这会触发：
+这会触发下面的调用。
 
 ```text
 build
 ```
 
-但不会触发：
+但不会触发下面的调用。
 
 ```text
 didUpdateWidget
 ```
 
-原因是：
+下面是原因。
 
 > 当前 State 自己 setState，只是当前 State 内部状态变化，并不是父组件用一个新的 Widget 配置对象更新当前 Widget。
 
@@ -400,7 +397,7 @@ class _UserPanelState extends State<UserPanel> {
 }
 ```
 
-点击按钮后，大致输出：
+点击按钮后，大致输出如下。
 
 ```text
 Parent build, userId = 2
@@ -412,7 +409,7 @@ UserPanel build, userId = 2
 
 它的 `State` 仍然是原来的 `_UserPanelState`。
 
-只是父组件重新创建了一个新的：
+变化的是父组件重新创建的 Widget 配置。
 
 ```dart
 UserPanel(userId: 2)
@@ -438,7 +435,7 @@ FocusNode
 VideoPlayerController
 ```
 
-那么通常需要：
+那么通常需要。
 
 ```text
 initState 中订阅初始对象
@@ -447,7 +444,7 @@ didUpdateWidget 中判断对象是否变化
 dispose 中取消订阅
 ```
 
-示例：
+下面是一个例子。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -512,7 +509,7 @@ class _UserNameViewState extends State<UserNameView> {
 }
 ```
 
-这里的关键是：
+如果 notifier 被替换，就要把监听器移到新对象上。
 
 ```dart
 if (oldWidget.notifier != widget.notifier) {
@@ -521,7 +518,7 @@ if (oldWidget.notifier != widget.notifier) {
 }
 ```
 
-如果父组件传入了一个新的 `notifier`，但你没有在 `didUpdateWidget` 中重新订阅，就会出现几个问题：
+如果父组件传入了一个新的 `notifier`，但你没有在 `didUpdateWidget` 中重新订阅，就会出现几个问题。
 
 ```text
 1. 新对象变化，UI 不更新
@@ -533,7 +530,7 @@ if (oldWidget.notifier != widget.notifier) {
 
 ## 8. 典型触发场景三：根据外部参数变化启动动画
 
-例如一个组件接收外部传入的 `progress`：
+例如一个组件接收外部传入的 `progress`。
 
 ```dart
 class ProgressBar extends StatefulWidget {
@@ -619,7 +616,7 @@ class _ProgressBarState extends State<ProgressBar>
 }
 ```
 
-这里 `didUpdateWidget` 的意义是：
+这里 `didUpdateWidget` 的作用如下。
 
 ```dart
 if (oldWidget.progress != widget.progress)
@@ -633,19 +630,19 @@ if (oldWidget.progress != widget.progress)
 
 ## 9. `didUpdateWidget` 和 `build` 的关系
 
-一个重要原则：
+一个重要原则。
 
 > `didUpdateWidget` 执行之后，Flutter 一定会执行 `build`。
 
-这是框架的硬性行为，并非经验总结。`State` 类的文档注释原话是：
+`State` 类的文档明确规定更新后会继续执行 build。
 
 > The framework always calls [build] after calling [didUpdateWidget], which means any calls to [setState] in [didUpdateWidget] are redundant.
 
-（即：框架在调用 `didUpdateWidget` 后总会调用 `build`，因此其中任何 `setState` 都是多余的。见[官方文档](https://api.flutter.dev/flutter/widgets/State/didUpdateWidget.html)。后文第 18 节会给出对应的源码依据。）
+（即，框架在调用 `didUpdateWidget` 后总会调用 `build`，因此其中任何 `setState` 都是多余的。见[官方文档](https://api.flutter.dev/flutter/widgets/State/didUpdateWidget.html)。后文第 18 节会给出对应的源码依据。）
 
 所以在 `didUpdateWidget` 中，通常不需要调用 `setState`。
 
-例如下面这种写法通常是多余的：
+下面这段代码通常不需要。
 
 ```dart
 @override
@@ -660,7 +657,7 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 }
 ```
 
-更合理的写法是：
+可以直接更新局部字段，框架随后会重建界面。
 
 ```dart
 @override
@@ -675,11 +672,11 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 
 因为后面马上会执行 `build`。
 
-但是注意：
+但是
 
 如果你是在异步回调、监听器、定时器、动画回调中修改 State 内部状态，那么仍然需要 `setState`。
 
-例如：
+看一个例子。
 
 ```dart
 void _onChanged() {
@@ -689,13 +686,13 @@ void _onChanged() {
 }
 ```
 
-这个和 `didUpdateWidget` 不是一回事。
+`didUpdateWidget` 的触发条件与这种依赖通知不同。
 
 ---
 
 ## 10. `didUpdateWidget` 不能写成 `async`
 
-不要这样写：
+不要这样写。
 
 ```dart
 @override
@@ -710,13 +707,13 @@ Future<void> didUpdateWidget(covariant MyWidget oldWidget) async {
 
 `didUpdateWidget` 应该是一个同步的 `void` 方法。
 
-这一点也不只靠约定：框架在 debug 模式下会主动检查 `didUpdateWidget` 的返回值，如果发现它返回了 `Future`，会直接抛出 `FlutterError`，错误信息就是：
+debug 模式下，框架会检查 `didUpdateWidget` 的返回值。返回 `Future` 时会抛出下方的 `FlutterError`。
 
 ```text
 State.didUpdateWidget() must be a void method without an `async` keyword.
 ```
 
-正确写法：
+可以这样写。
 
 ```dart
 @override
@@ -744,7 +741,7 @@ Future<void> _loadUser() async {
 }
 ```
 
-这里有两个关键判断：
+异步结果回来后，需要检查页面和配置是否还有效。
 
 ```dart
 if (!mounted) return;
@@ -758,7 +755,7 @@ if (widget.userId != userId) return;
 
 防止异步请求乱序。
 
-例如：
+看一个例子。
 
 ```text
 userId = 1 发起请求
@@ -782,7 +779,7 @@ userId = 1 后返回
 UserPanel(userId: 1)
 ```
 
-变成：
+更新后是下面这样。
 
 ```dart
 UserPanel(userId: 2)
@@ -790,7 +787,7 @@ UserPanel(userId: 2)
 
 由于类型一样，key 都是 `null`，Flutter 会复用原来的 State。
 
-因此会触发：
+因此会触发下面的调用。
 
 ```dart
 didUpdateWidget
@@ -807,7 +804,7 @@ UserPanel(
 )
 ```
 
-变成：
+更新后是下面这样。
 
 ```dart
 UserPanel(
@@ -818,7 +815,7 @@ UserPanel(
 
 类型一样，key 一样。
 
-会触发：
+会触发下面的调用。
 
 ```dart
 didUpdateWidget
@@ -835,7 +832,7 @@ UserPanel(
 )
 ```
 
-变成：
+更新后是下面这样。
 
 ```dart
 UserPanel(
@@ -846,7 +843,7 @@ UserPanel(
 
 此时 key 不同，Flutter 不会认为它们是同一个组件。
 
-生命周期会变成：
+生命周期会变成下面的写法。
 
 ```text
 旧 UserPanel deactivate
@@ -857,13 +854,12 @@ UserPanel(
 新 UserPanel build
 ```
 
-不会触发旧 State 的：
+旧 State 不会进入下方这个更新方法。
 
 ```dart
 didUpdateWidget
 ```
 
-所以：
 
 ```text
 如果希望参数变了但保留内部状态，不要随便改 key。
@@ -876,7 +872,7 @@ didUpdateWidget
 
 ### 12.1 父组件传参变化后，子组件同步内部状态
 
-例如：
+看一个例子。
 
 ```dart
 class NameEditor extends StatefulWidget {
@@ -892,7 +888,7 @@ class NameEditor extends StatefulWidget {
 }
 ```
 
-内部有一个 `TextEditingController`：
+内部有一个 `TextEditingController`。
 
 ```dart
 class _NameEditorState extends State<NameEditor> {
@@ -1025,7 +1021,7 @@ class _ArticleDetailState extends State<ArticleDetail> {
 }
 ```
 
-这种模式在以下场景中非常常见：
+这种模式在以下场景中非常常见。
 
 ```text
 视频详情页
@@ -1100,7 +1096,7 @@ class _MessageViewState extends State<MessageView> {
 }
 ```
 
-标准模式：
+标准模式。
 
 ```text
 initState：订阅初始对象
@@ -1116,19 +1112,19 @@ dispose：取消订阅
 
 ### 13.1 `didUpdateWidget`
 
-关注的是：
+这一条处理父组件传来的配置变化。
 
 ```text
 父组件传给当前 Widget 的配置参数变了
 ```
 
-例如：
+看一个例子。
 
 ```dart
 UserPanel(userId: 1)
 ```
 
-变成：
+更新后是下面这样。
 
 ```dart
 UserPanel(userId: 2)
@@ -1138,13 +1134,13 @@ UserPanel(userId: 2)
 
 ### 13.2 `didChangeDependencies`
 
-关注的是：
+这一条处理已注册的继承依赖发生变化。
 
 ```text
 当前 State 依赖的 InheritedWidget 变了
 ```
 
-例如：
+看一个例子。
 
 ```dart
 Theme.of(context)
@@ -1154,13 +1150,13 @@ DefaultTextStyle.of(context)
 Provider.of<T>(context)
 ```
 
-如果这些依赖变化，可能会触发：
+如果这些依赖变化，可能会触发下面的调用。
 
 ```dart
 didChangeDependencies
 ```
 
-例如：
+看一个例子。
 
 ```text
 系统字体大小变化
@@ -1186,7 +1182,7 @@ MediaQuery 变化
 
 ## 14. 和 GetX 场景结合理解
 
-假设你有：
+以传入 videoId 的页面为例。
 
 ```dart
 class VideoPage extends StatefulWidget {
@@ -1202,7 +1198,7 @@ class VideoPage extends StatefulWidget {
 }
 ```
 
-如果你是重新 push 一个新页面：
+如果使用下面的写法重新 push 页面，就要按新页面的生命周期判断。
 
 ```dart
 Get.to(() => VideoPage(videoId: '2'));
@@ -1210,7 +1206,7 @@ Get.to(() => VideoPage(videoId: '2'));
 
 这通常是一个新的 route、新的页面实例、新的 State。
 
-它不一定触发旧页面的：
+旧页面未必会执行下面的回调。
 
 ```dart
 didUpdateWidget
@@ -1226,25 +1222,25 @@ Obx(() {
 })
 ```
 
-当：
+如果页面通过 controller 监听当前视频 ID，更新路径会有所不同。
 
 ```dart
 controller.currentVideoId.value = '2';
 ```
 
-父级 `Obx` rebuild，重新创建：
+父级 `Obx` rebuild，重新创建。
 
 ```dart
 VideoPage(videoId: '2')
 ```
 
-如果类型和 key 没变，那么旧的 `_VideoPageState` 会被复用，于是触发：
+如果类型和 key 没变，那么旧的 `_VideoPageState` 会被复用，于是触发。
 
 ```dart
 didUpdateWidget
 ```
 
-此时可以写：
+此时可以写。
 
 ```dart
 @override
@@ -1263,7 +1259,7 @@ void didUpdateWidget(covariant VideoPage oldWidget) {
 
 ### 15.1 错误一：在 `initState` 里读取 widget 参数后，再也不更新
 
-错误写法：
+下面的写法有问题。
 
 ```dart
 class _UserPageState extends State<UserPage> {
@@ -1282,7 +1278,7 @@ class _UserPageState extends State<UserPage> {
 }
 ```
 
-如果父组件传入新的：
+父组件随后传入下面的配置。
 
 ```dart
 UserPage(userId: 2)
@@ -1290,7 +1286,7 @@ UserPage(userId: 2)
 
 `_userId` 不会自动变。
 
-可以补上：
+可以补上。
 
 ```dart
 @override
@@ -1303,7 +1299,7 @@ void didUpdateWidget(covariant UserPage oldWidget) {
 }
 ```
 
-但如果 `_userId` 没有独立存在的必要，更推荐直接使用：
+如果 `_userId` 只是复制配置中的值，可以直接从 Widget 配置读用户 ID。
 
 ```dart
 Text('${widget.userId}')
@@ -1315,7 +1311,7 @@ Text('${widget.userId}')
 
 ### 15.2 错误二：无脑在 `didUpdateWidget` 里调用 `setState`
 
-错误写法：
+下面的写法有问题。
 
 ```dart
 @override
@@ -1330,7 +1326,7 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 
 通常没必要。
 
-更推荐：
+更推荐。
 
 ```dart
 @override
@@ -1349,7 +1345,7 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 
 ### 15.3 错误三：没有判断新旧值是否变化
 
-错误写法：
+下面的写法有问题。
 
 ```dart
 @override
@@ -1362,7 +1358,7 @@ void didUpdateWidget(covariant ArticlePage oldWidget) {
 
 这会导致父组件任何 rebuild 都重新请求。
 
-正确写法：
+可以这样写。
 
 ```dart
 @override
@@ -1379,7 +1375,7 @@ void didUpdateWidget(covariant ArticlePage oldWidget) {
 
 ### 15.4 错误四：忘记取消旧监听
 
-错误写法：
+下面的写法有问题。
 
 ```dart
 @override
@@ -1394,7 +1390,7 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 
 这样旧的 notifier 还在监听。
 
-正确写法：
+可以这样写。
 
 ```dart
 @override
@@ -1570,7 +1566,7 @@ class FakeUserApi {
 }
 ```
 
-点击按钮后，控制台大致输出：
+点击按钮后，控制台大致输出如下。
 
 ```text
 UserDetailPanel initState, userId = 1
@@ -1591,7 +1587,7 @@ UserDetailPanel build, userId = 2
 
 #### 1. 父组件传入参数变化，当前 State 需要响应
 
-例如：
+看一个例子。
 
 ```dart
 oldWidget.videoId != widget.videoId
@@ -1601,7 +1597,7 @@ oldWidget.initialValue != widget.initialValue
 
 #### 2. 父组件传入的依赖对象变化，需要重新订阅
 
-例如：
+看一个例子。
 
 ```text
 ChangeNotifier
@@ -1616,7 +1612,7 @@ VideoPlayerController
 
 #### 3. 外部配置变化，需要更新内部资源
 
-例如：
+看一个例子。
 
 ```text
 图片 URL 变化
@@ -1637,7 +1633,7 @@ VideoPlayerController
 
 #### 2. 初始化逻辑
 
-初始化逻辑放在：
+初始化逻辑放在下面的位置。
 
 ```dart
 initState
@@ -1645,7 +1641,7 @@ initState
 
 #### 3. 依赖 `InheritedWidget` 的变化
 
-例如：
+看一个例子。
 
 ```dart
 Theme.of(context)
@@ -1653,13 +1649,13 @@ MediaQuery.of(context)
 Provider.of(context)
 ```
 
-更适合放在：
+更适合放在下面的位置。
 
 ```dart
 didChangeDependencies
 ```
 
-或者直接在：
+或者直接在。
 
 ```dart
 build
@@ -1671,7 +1667,7 @@ build
 
 如果一个值可以直接从 `widget.xxx` 读取，就不要复制到 `_xxx`。
 
-不推荐：
+尽量避免下面的写法。
 
 ```dart
 late String _title;
@@ -1688,7 +1684,7 @@ Widget build(BuildContext context) {
 }
 ```
 
-推荐：
+可以这样写。
 
 ```dart
 @override
@@ -1699,7 +1695,7 @@ Widget build(BuildContext context) {
 
 只有当你需要“内部可变副本”时，才复制。
 
-例如：
+看一个例子。
 
 ```dart
 TextEditingController(text: widget.initialValue)
@@ -1711,7 +1707,7 @@ TextEditingController(text: widget.initialValue)
 
 ## 18. `didUpdateWidget` 与 Element 更新机制
 
-可以这样理解 Flutter 的三层结构：
+可以这样理解 Flutter 的三层结构。
 
 ```text
 Widget 是配置
@@ -1723,7 +1719,7 @@ State 是状态对象
 
 然后 Flutter 会拿新 Widget 和旧 Element 当前持有的旧 Widget 做匹配。
 
-如果满足：
+需要满足以下条件。
 
 ```dart
 oldWidget.runtimeType == newWidget.runtimeType
@@ -1745,7 +1741,7 @@ State.didUpdateWidget(oldWidget)
 State.build()
 ```
 
-这不是类比，就是 `StatefulElement.update` 的真实执行顺序（`packages/flutter/lib/src/widgets/framework.dart`，省略了断言和 debug 检查）：
+这不是类比，就是 `StatefulElement.update` 的真实执行顺序（`packages/flutter/lib/src/widgets/framework.dart`，省略了断言和 debug 检查）。
 
 ```dart
 @override

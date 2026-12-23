@@ -4,7 +4,7 @@
 
 ## 前言
 
-在 Flutter 开发中，几乎所有初学者都会遇到一个经典的困惑：**明明给 Widget 设置了固定的 width 和 height，它却被强制拉伸填满了整个屏幕；而只要用 Center 组件包裹一下，宽高就立刻生效了**。
+在 Flutter 开发中，几乎所有初学者都会遇到一个经典的困惑。**明明给 Widget 设置了固定的 width 和 height，它却被强制拉伸填满了整个屏幕；而只要用 Center 组件包裹一下，宽高就立刻生效了**。
 
 这个现象是 Flutter 的**约束驱动（Constraint-Driven）** 布局模型带来的必然结果，并不是 “bug”。本文将从底层原理出发，彻底拆解这个现象的本质，帮你彻底掌握 Flutter 布局的核心逻辑。
 
@@ -12,13 +12,13 @@
 
 Flutter 的整个布局体系，都围绕着一条官方定义的**黄金三原则**运行，这是理解所有布局行为的根基：
 
-> 1. **约束向下传递（Constraints go down）**：父组件向子组件传递约束规则（BoxConstraints），子组件必须遵守该规则
-> 2. **尺寸向上传递（Sizes go up）**：子组件在父级约束范围内确定自身最终尺寸，并将该尺寸回传给父组件
-> 3. **父级决定位置（Parent sets position）**：子组件无法决定自己在屏幕中的位置，最终位置由父组件决定
+> 1. 约束向下传递（Constraints go down），父组件向子组件传递约束规则（BoxConstraints），子组件必须遵守该规则
+> 2. 尺寸向上传递（Sizes go up）（子组件在父级约束范围内确定自身最终尺寸，并将该尺寸回传给父组件）
+> 3. 父级决定位置（Parent sets position），子组件无法决定自己在屏幕中的位置，最终位置由父组件决定
 
-简单来说：**父组件说了算 “你能长多大”，子组件说了算 “我具体长多大”，最终位置还是父组件说了算**。子组件设置的宽高，永远无法脱离父组件传递的约束单独生效。
+父组件说了算 “你能长多大”，子组件说了算 “我具体长多大”，最终位置还是父组件说了算。子组件设置的宽高，永远无法脱离父组件传递的约束单独生效。
 
-而承载约束规则的核心，就是`BoxConstraints`类，它包含 4 个核心属性：
+而承载约束规则的核心，就是`BoxConstraints`类，它包含 4 个核心属性。
 
 | 属性        | 含义                 |
 | :---------- | :------------------- |
@@ -33,13 +33,13 @@ Flutter 中所有的布局异常，几乎都源于对**紧约束（Tight Constra
 
 ### 2.1 紧约束（Tight Constraints）
 
-当`minWidth == maxWidth` 且 `minHeight == maxHeight`时，该约束为紧约束。直白地说，父组件给子组件下达了 “死命令”—— 你必须刚好长这么大，没有任何选择空间。此时子组件设置的任何宽高都将失效，只能严格按照父级给定的固定尺寸渲染。
+当`minWidth == maxWidth` 且 `minHeight == maxHeight`时，该约束为紧约束。直白地说，父组件给子组件下达了 “死命令”。你必须刚好长这么大，没有任何选择空间。此时子组件设置的任何宽高都将失效，只能严格按照父级给定的固定尺寸渲染。
 
 最典型的紧约束，就是根 RenderView 给根 Widget（`runApp`传入的 Widget）传递的约束：**minWidth = maxWidth = 屏幕宽度，minHeight = maxHeight = 屏幕高度**（约束数值源自引擎提供的屏幕尺寸，普通全屏场景下 min 与 max 相等）。
 
 ### 2.2 松约束（Loose Constraints）
 
-当`minWidth == 0` 且 `minHeight == 0`，仅限制最大宽高时，该约束为松约束。同样直白地说，父组件给子组件划定了 “上限”—— 你可以长到任意大小，但不能超过我给的最大尺寸，最小可以是 0。此时子组件可以自由决定自身的尺寸，只要不超过父级给定的最大值，自身设置的宽高可以正常生效。
+当`minWidth == 0` 且 `minHeight == 0`，仅限制最大宽高时，该约束为松约束。同样直白地说，父组件给子组件划定了 “上限”。你可以长到任意大小，但不能超过我给的最大尺寸，最小可以是 0。此时子组件可以自由决定自身的尺寸，只要不超过父级给定的最大值，自身设置的宽高可以正常生效。
 
 ### 2.3 核心区别对照表
 
@@ -50,13 +50,13 @@ Flutter 中所有的布局异常，几乎都源于对**紧约束（Tight Constra
 
 ## 三、为什么组件会被强制拉伸到屏幕尺寸？
 
-理解了紧约束的概念，这个问题的答案就非常清晰了：**你的组件被父级传递了屏幕尺寸的紧约束**，只能被迫填满整个屏幕。
+理解了紧约束的概念，这个问题的答案就非常清晰了。**你的组件被父级传递了屏幕尺寸的紧约束**，只能被迫填满整个屏幕。
 
 下面我们拆解最常见的 3 种场景，看清楚约束传递的完整链路。
 
 ### 3.1 场景 1：根布局直接传入带固定宽高的 Widget
 
-这是初学者最常踩的坑，示例代码：
+这是初学者最常踩的坑，示例代码如下。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -67,9 +67,9 @@ void main() {
 }
 ```
 
-**运行结果**：Container 完全填满了整个屏幕，100x100 的宽高完全失效。
+运行结果，Container 完全填满了整个屏幕，100x100 的宽高完全失效。
 
-**约束传递链路解析**：
+约束传递链路解析
 
 1. 渲染树根节点 RenderView 给根 Widget（Container）传递了**屏幕尺寸的紧约束**：`BoxConstraints(minWidth=屏幕宽, maxWidth=屏幕宽, minHeight=屏幕高, maxHeight=屏幕高)`
 2. Container 收到了这个紧约束，哪怕自身设置了 100x100 的宽高，也必须遵守父级的 “死命令”，只能被迫填满整个屏幕
@@ -86,16 +86,16 @@ SizedBox.expand(
 )
 ```
 
-`SizedBox.expand`相当于把 width/height 设为 double.infinity，它对应的 RenderConstrainedBox 会把 `BoxConstraints.tightFor(width: infinity, height: infinity)` 用`enforce`夹到父级约束范围内（源码：`child!.layout(_additionalConstraints.enforce(constraints), ...)`）。只要父级约束有界，结果就是"min = max = 父级最大尺寸"的紧约束，因此子 Container 依然会被强制拉伸，无法使用自身设置的宽高。
+`SizedBox.expand`相当于把 width/height 设为 double.infinity，它对应的 RenderConstrainedBox 会把 `BoxConstraints.tightFor(width: infinity, height: infinity)` 用`enforce`夹到父级约束范围内（源码，`child!.layout(_additionalConstraints.enforce(constraints), ...)`）。只要父级约束有界，结果就是"min = max = 父级最大尺寸"的紧约束，因此子 Container 依然会被强制拉伸，无法使用自身设置的宽高。
 
 ### 3.3 场景 3：Row/Column 交叉轴的紧约束（CrossAxisAlignment.stretch）
 
-Row 和 Column（Flex 组件）给子组件传递的约束，由 `crossAxisAlignment` 决定：
+Row 和 Column（Flex 组件）给子组件传递的约束，由 `crossAxisAlignment` 决定。
 
-- Column（垂直布局）：默认的 `CrossAxisAlignment.center`（以及 `start`/`end`）在交叉轴（水平方向）传递的是**松约束**（0 ~ Column 宽度），子组件的宽度设置可以生效；只有设置 `CrossAxisAlignment.stretch` 时，才会传递 `minWidth = maxWidth = Column 宽度` 的**紧约束**，强制子组件撑满整个交叉轴
-- Row（水平布局）：同理，`CrossAxisAlignment.stretch` 会让交叉轴（垂直方向）传递 `minHeight = maxHeight = Row 高度` 的紧约束
+- Column（垂直布局）。默认的 `CrossAxisAlignment.center`（以及 `start`/`end`）在交叉轴（水平方向）传递的是**松约束**（0 ~ Column 宽度），子组件的宽度设置可以生效；只有设置 `CrossAxisAlignment.stretch` 时，才会传递 `minWidth = maxWidth = Column 宽度` 的**紧约束**，强制子组件撑满整个交叉轴
+- Row（水平布局），`CrossAxisAlignment.stretch` 会让交叉轴（垂直方向）传递 `minHeight = maxHeight = Row 高度` 的紧约束
 
-示例代码：
+下面是示例代码。
 
 ```dart
 void main() {
@@ -111,7 +111,7 @@ void main() {
 }
 ```
 
-**运行结果**：Container 的高度 100 生效了，但宽度被拉伸到了整个屏幕宽度，就是因为 Column 交叉轴在 stretch 模式下的紧约束（对应源码 `RenderFlex._constraintsForNonFlexChild` 中 `BoxConstraints.tightFor(width: constraints.maxWidth)` 分支）。
+运行结果，Container 的高度 100 生效了，但宽度被拉伸到了整个屏幕宽度，就是因为 Column 交叉轴在 stretch 模式下的紧约束（对应源码 `RenderFlex._constraintsForNonFlexChild` 中 `BoxConstraints.tightFor(width: constraints.maxWidth)` 分支）。
 
 ## 四、为什么 Center 包裹后就能解决问题？
 
@@ -119,14 +119,14 @@ Center 组件的核心作用，就是**打破父级的紧约束链条，给子�
 
 ### 4.1 Center 的本质与布局行为
 
-Center 是`Align`组件的子类，是一个专门用于居中布局的特化组件，它的核心布局逻辑分为两步：
+Center 继承 `Align`，用同一套布局规则让子节点居中。布局时会处理子节点约束，再计算自身尺寸和位置。
 
-1. **自身尺寸处理**：Center 会先遵守父级传递的约束，尽可能撑满父级给的空间（比如父级给了全屏紧约束，Center 就会填满整个屏幕）
-2. **约束传递处理**：Center 给子组件传递的是**松约束**——`BoxConstraints(minWidth=0, maxWidth=父级最大宽度, minHeight=0, maxHeight=父级最大高度)`
+1. 自身尺寸处理（Center 会先遵守父级传递的约束，尽可能撑满父级给的空间（比如父级给了全屏紧约束，Center 就会填满整个屏幕））
+2. 约束传递处理（Center 给子组件传递的是**松约束**。`BoxConstraints(minWidth=0, maxWidth=父级最大宽度, minHeight=0, maxHeight=父级最大高度)`）
 
 ### 4.2 完整约束链路解析（核心）
 
-我们用最经典的示例，看清楚 Center 包裹前后的约束变化：
+我们用最经典的示例，看清楚 Center 包裹前后的约束变化。
 
 ```dart
 void main() {
@@ -138,16 +138,16 @@ void main() {
 }
 ```
 
-**约束传递完整链路**：
+约束传递完整链路
 
-1. 渲染树根节点 RenderView 给根 Widget（Center）传递**屏幕尺寸的紧约束**：必须填满整个屏幕
+1. 渲染树根节点 RenderView 给根 Widget（Center）传递**屏幕尺寸的紧约束**。必须填满整个屏幕
 2. Center 遵守父级约束，将自身尺寸设为屏幕大小，同时给子 Container 传递**松约束**：你可以长到任意大小，但不能超过屏幕尺寸
 3. Container 收到松约束后，自身设置的 100x100 宽高完全在约束范围内，因此最终尺寸就是 100x100
 4. Container 将 100x100 的尺寸回传给 Center
 5. Center 收到子组件的尺寸后，按照自身的`alignment: Alignment.center`规则，将 Container 放在屏幕的正中心
 6. 布局完成，Container 正常显示 100x100 的尺寸，不会被拉伸
 
-这就是 Center 能解决全屏拉伸问题的核心本质：**它自己扛下了父级的紧约束，给子组件开放了松约束的自由空间**。
+这就是 Center 能解决全屏拉伸问题的核心本质。**它自己扛下了父级的紧约束，给子组件开放了松约束的自由空间**。
 
 ### 4.3 Center 的关键特性补充
 
@@ -159,13 +159,13 @@ void main() {
 
 ### 案例 1：根布局 Container 全屏拉伸问题
 
-**错误代码**（全屏拉伸）：
+错误代码（全屏拉伸）
 
 ```dart
 runApp(Container(width: 200, height: 200, color: Colors.red));
 ```
 
-**修复代码**（Center 包裹，宽高生效）：
+修复代码（Center 包裹，宽高生效）
 
 ```dart
 runApp(Center(
@@ -175,7 +175,7 @@ runApp(Center(
 
 ### 案例 2：Column 交叉轴拉伸问题
 
-**错误代码**（crossAxisAlignment 为 stretch 时宽度被拉伸到全屏）：
+错误代码（crossAxisAlignment 为 stretch 时宽度被拉伸到全屏）
 
 ```dart
 runApp(Column(
@@ -187,7 +187,7 @@ runApp(Column(
 ));
 ```
 
-**修复代码 1**（Center 包裹子组件，限制宽度）：
+修复代码 1（Center 包裹子组件，限制宽度）
 
 ```dart
 runApp(Column(
@@ -200,7 +200,7 @@ runApp(Column(
 ));
 ```
 
-**修复代码 2**（去掉 stretch，让交叉轴传递松约束）：
+修复代码 2（去掉 stretch，让交叉轴传递松约束）
 
 ```dart
 runApp(Column(
@@ -214,7 +214,7 @@ runApp(Column(
 
 ### 案例 3：ListView 内组件尺寸失效问题
 
-ListView 会给子组件传递**宽度方向的紧约束**（和 ListView 宽度一致），因此子组件的宽度设置会失效，解决方案是用 Center/Align 包裹：
+ListView 会给子组件传递**宽度方向的紧约束**（和 ListView 宽度一致），因此子组件的宽度设置会失效，解决方案是用 Center/Align 包裹。
 
 ```dart
 ListView(
@@ -241,7 +241,7 @@ ListView(
 
 ### 6.2 常见紧约束传递组件
 
-这些组件会给子组件传递紧约束，使用时需要注意子组件的宽高失效问题：
+这些组件会给子组件传递紧约束，使用时需要注意子组件的宽高失效问题。
 
 - `SizedBox.expand()` / `SizedBox.shrink()`（后者给子组件传递 0x0 的紧约束）
 - `ListView` / `PageView` / `GridView` 等滚动组件（滚动方向上子组件会撑满视口的交叉轴）
@@ -250,16 +250,16 @@ ListView(
 
 ### 6.3 核心避坑指南
 
-1. **永远先看父级约束，再看子组件宽高**：子组件的宽高永远无法脱离父级约束生效，这是 Flutter 布局的第一准则
-2. **不要滥用 Center**：理解了约束原理后，优先通过调整父组件的对齐方式和约束规则解决问题，而不是无脑套 Center
-3. **紧约束下，子组件的宽高设置完全无效**：遇到尺寸失效，第一时间排查父级是否传递了紧约束
-4. **根布局永远是紧约束**：`runApp`传入的根组件，永远会收到屏幕尺寸的紧约束，因此根组件直接设置宽高永远不会生效
-5. **不要在无界约束里用 double.infinity 撑满**：在横向 ListView、未设置弹性收缩的 Column 等主轴无界的父组件里，给子组件设置 `width: double.infinity` 会让布局抛出 `<RenderObject 类型> object was given an infinite size during layout.`（例如 `RenderConstrainedBox object was given an infinite size during layout.`），"撑满"只能作用在有界约束的方向上，官方排查指引见 https://flutter.dev/to/unbounded-constraints
+1. 永远先看父级约束，再看子组件宽高（子组件的宽高永远无法脱离父级约束生效，这是 Flutter 布局的第一准则）
+2. 不要滥用 Center（理解了约束原理后，可以检查父组件的对齐方式和约束规则，确认是否有必要额外包一层 Center）
+3. 紧约束下，子组件的宽高设置完全无效（遇到尺寸失效，第一时间排查父级是否传递了紧约束）
+4. 根布局永远是紧约束（`runApp`传入的根组件，永远会收到屏幕尺寸的紧约束，因此根组件直接设置宽高永远不会生效）
+5. 不要在无界约束里用 double.infinity 撑满，在横向 ListView、未设置弹性收缩的 Column 等主轴无界的父组件里，给子组件设置 `width: double.infinity` 会让布局抛出 `<RenderObject 类型> object was given an infinite size during layout.`（例如 `RenderConstrainedBox object was given an infinite size during layout.`），"撑满"只能作用在有界约束的方向上，官方排查指引见 https://flutter.dev/to/unbounded-constraints
 
 ## 七、总结
 
 1. 组件被强制拉伸到屏幕尺寸的**核心原因**：父组件给子组件传递了**屏幕尺寸的紧约束**，子组件没有选择空间，只能被迫填满屏幕，自身设置的宽高完全失效。
-2. Center 能解决问题的**核心原理**：Center 自身遵守父级的紧约束填满屏幕，同时给子组件传递**松约束**，让子组件可以在屏幕范围内自由决定自身尺寸，固定宽高正常生效。
+2. Center 能解决问题的**核心原理**。Center 自身遵守父级的紧约束填满屏幕，同时给子组件传递**松约束**，让子组件可以在屏幕范围内自由决定自身尺寸，固定宽高正常生效。
 3. 掌握 Flutter 布局的核心，就是理解**约束向下传递，尺寸向上传递，父级决定位置**的黄金法则，所有布局问题都可以通过拆解约束传递链路找到根源。
 
 ## 附录：相关官方文档链接
@@ -285,11 +285,11 @@ Flutter 中**真正确定约束的底层控制核心，是`RenderObject`渲染�
 
 ## 一、先纠正核心认知误区
 
-很多开发者会误以为 “Widget 控制了约束”，这是对 Flutter 三棵树体系的典型误解：
+很多开发者会误以为 “Widget 控制了约束”，这是对 Flutter 三棵树体系的典型误解。
 
-1. **Widget 层**：仅为不可变的 UI 配置描述，只负责声明布局规则，不执行任何布局计算、约束传递，它的核心作用是通过`createRenderObject`方法创建对应的`RenderObject`实例。
-2. **Element 层**：Widget 与 RenderObject 之间的桥接层，负责组件生命周期管理、Widget 配置的同步更新，不参与约束计算与布局流程。
-3. **RenderObject 层**：唯一负责布局计算、约束传递、尺寸确定、位置分配的核心层，Flutter 整个约束体系的底层逻辑，全部在这一层实现。
+1. Widget 层。仅为不可变的 UI 配置描述，只负责声明布局规则，不执行任何布局计算、约束传递，它的核心作用是通过`createRenderObject`方法创建对应的`RenderObject`实例。
+2. Element 层。Widget 与 RenderObject 之间的桥接层，负责组件生命周期管理、Widget 配置的同步更新，不参与约束计算与布局流程。
+3. RenderObject 层。唯一负责布局计算、约束传递、尺寸确定、位置分配的核心层，Flutter 整个约束体系的底层逻辑，全部在这一层实现。
 
 你看到的所有布局行为，包括 “组件被强制拉伸到全屏”、“Center 包裹后宽高生效”，本质都是对应 RenderObject 的底层布局逻辑执行的结果。
 
@@ -311,7 +311,7 @@ Flutter 每帧的渲染流程固定为：
 
 ### 2.2 布局调度核心：PipelineOwner
 
-`PipelineOwner`是 Flutter 渲染管线的调度核心，是约束体系的顶层入口，它的核心职责：
+`PipelineOwner`是 Flutter 渲染管线的调度核心，是约束体系的顶层入口，它的核心职责。
 
 1. 收集所有标记为`needsLayout`的脏 RenderObject（布局需要更新的节点）
 2. 在每帧的 layout 阶段，通过`flushLayout()`方法，把脏节点按**深度从浅到深**排序（源码为`dirtyNodes.sort((a, b) => a.depth - b.depth)`），靠近根部的节点先布局，再逐层向下驱动
@@ -333,7 +333,7 @@ void layout(Constraints constraints, { bool parentUsesSize = false })
 
 - `constraints`：父节点传递给子节点的约束规则，子节点**必须严格遵守**该约束
 - `parentUsesSize`：标记父节点的布局是否依赖子节点的尺寸。如果为 true，子节点尺寸变化时，会自动标记父节点为脏，触发父节点重布局
-- 官方强制规范：子类**禁止重写 layout 方法**，只能重写`performResize`和`performLayout`，layout 方法会统一处理布局缓存、脏标记校验、依赖管理，然后把实际布局工作委托给这两个方法。
+- 官方强制规范，子类**禁止重写 layout 方法**，只能重写`performResize`和`performLayout`，layout 方法会统一处理布局缓存、脏标记校验、依赖管理，然后把实际布局工作委托给这两个方法。
 
 ### 3.2 约束传递的底层链路
 
@@ -341,7 +341,7 @@ void layout(Constraints constraints, { bool parentUsesSize = false })
 
 整棵渲染树的约束传递，就是从根 RenderView 开始，父节点调用子节点的 layout 方法，一层一层向下递归，直到叶子节点，形成完整的约束传递链路。
 
-举个最基础的例子：
+举个最基础的例子。
 
 ```dart
 // 根RenderView → 调用Center的layout方法，传递全屏紧约束
@@ -359,7 +359,7 @@ void layout(Constraints constraints, { bool parentUsesSize = false })
 
 ### 4.1 方法的核心职责
 
-每个 RenderObject 子类，都必须通过重写`performLayout`完成 3 件核心事：
+每个 RenderObject 子类，都必须通过重写`performLayout`完成 3 件核心事。
 
 1. 遵守父节点传递的约束，确定自身的最终尺寸
 2. 为每个子节点定义并传递约束规则（调用子节点的 layout 方法）
@@ -386,9 +386,9 @@ void performLayout() {
 }
 ```
 
-这里的 `constraints` 来自 `RenderView.constraints`，它直接返回 `configuration.logicalConstraints`——由引擎提供的屏幕物理约束（`ViewConstraints`）除以设备像素比换算而来（见 `ViewConfiguration.fromView`）。普通全屏场景下该约束就是 `min == max == 屏幕逻辑尺寸` 的**紧约束**，RenderView 又把它原样传给唯一子节点。
+这里的 `constraints` 来自 `RenderView.constraints`，它直接返回 `configuration.logicalConstraints`，由引擎提供的屏幕物理约束（`ViewConstraints`）除以设备像素比换算而来（见 `ViewConfiguration.fromView`）。普通全屏场景下该约束就是 `min == max == 屏幕逻辑尺寸` 的**紧约束**，RenderView 又把它原样传给唯一子节点。
 
-这就是为什么`runApp(Container(width: 100, height: 100))`会被全屏拉伸：根 RenderView 直接给 Container 传递了**全屏紧约束**，Container 没有任何选择空间，只能被迫填满屏幕。
+这就是为什么`runApp(Container(width: 100, height: 100))`会被全屏拉伸。根 RenderView 直接给 Container 传递了**全屏紧约束**，Container 没有任何选择空间，只能被迫填满屏幕。
 
 #### 示例 2：Center 对应的 RenderPositionedBox 的 performLayout
 
@@ -420,7 +420,7 @@ void performLayout() {
 }
 ```
 
-核心关键就在这一行：`child!.layout(constraints.loosen(), parentUsesSize: true);`
+核心关键就在这一行，`child!.layout(constraints.loosen(), parentUsesSize: true);`
 
 - `constraints.loosen()`会把父节点传递的紧约束，转换为**松约束**：minWidth/minHeight 设为 0，maxWidth/maxHeight 保留父级的最大值
 - 子节点收到松约束后，就可以在 0~ 父级最大尺寸范围内，自由使用自身设置的宽高，这就是 Center 包裹后，组件不会被拉伸的底层本质。
@@ -435,7 +435,7 @@ Center 自己扛下了父级的全屏紧约束，给子节点开放了松约束�
 
 ### 5.1 约束的核心校验规则
 
-BoxConstraints 定义了 4 个核心属性：`minWidth`、`maxWidth`、`minHeight`、`maxHeight`，并提供了核心校验方法`bool isSatisfiedBy(Size size)`，规则如下：
+BoxConstraints 定义了 4 个核心属性。`minWidth`、`maxWidth`、`minHeight`、`maxHeight`，并提供了核心校验方法`bool isSatisfiedBy(Size size)`，规则如下。
 
 ```dart
 // 只有满足这个条件，Size才是合法的，否则会被强制修正
@@ -443,12 +443,12 @@ minWidth <= size.width <= maxWidth
 minHeight <= size.height <= maxHeight
 ```
 
-同时约束本身必须满足：`0 <= minWidth <= maxWidth <= infinity`，`0 <= minHeight <= maxHeight <= infinity`。
+同时约束本身必须满足。`0 <= minWidth <= maxWidth <= infinity`，`0 <= minHeight <= maxHeight <= infinity`。
 
 ### 5.2 紧约束与松约束的底层定义
 
-- **紧约束**：`minWidth == maxWidth && minHeight == maxHeight`，此时`isSatisfiedBy`只接受唯一的 Size 值，子节点设置的任何宽高都会失效，只能使用父级指定的固定尺寸。
-- **松约束**：`minWidth == 0 && minHeight == 0`，仅限制最大尺寸，子节点可以在 0~max 范围内自由设置尺寸，自身宽高完全生效。
+- 紧约束。`minWidth == maxWidth && minHeight == maxHeight`，此时`isSatisfiedBy`只接受唯一的 Size 值，子节点设置的任何宽高都会失效，只能使用父级指定的固定尺寸。
+- 松约束。`minWidth == 0 && minHeight == 0`，仅限制最大尺寸，子节点可以在 0~max 范围内自由设置尺寸，自身宽高完全生效。
 
 ### 5.3 强制合规的底层逻辑
 
@@ -466,22 +466,22 @@ minHeight <= size.height <= maxHeight
 
 `sizedByParent`是 RenderObject 的布尔属性，标记了**当前节点的尺寸是否完全由父级约束决定，与子节点无关**。
 
-- 当`sizedByParent = true`时：节点的尺寸只能在`performResize`中计算，且只能基于父级的约束，不能依赖子节点的尺寸，performLayout 中禁止修改自身尺寸。
-- 当`sizedByParent = false`时：节点的尺寸在 performLayout 中计算，可以依赖子节点的尺寸，自由调整。
+- 当`sizedByParent = true`时，节点要在 `performResize` 中根据父级的约束确定自身尺寸。该阶段还没有子节点的尺寸，`performLayout` 介入后也不能再修改自身尺寸。
+- 当`sizedByParent = false`时，节点的尺寸在 performLayout 中计算，可以依赖子节点的尺寸，自由调整。
 
 ### 6.2 performResize 方法
 
 该方法仅在`sizedByParent = true`时被`layout()`调用，核心作用是基于父级约束，计算自身的最终尺寸。
 
-需要特别注意：`sizedByParent`是子类**静态重写的 getter**，不会随运行时约束动态变化。SizedBox 对应的 RenderConstrainedBox 并没有重写它（保持默认的 false），其尺寸是在 performLayout 中通过`child.layout(_additionalConstraints.enforce(constraints), ...)`确定的。真正重写`sizedByParent => true`的是那些尺寸完全由父约束决定、与子节点无关的渲染对象，例如 RenderTextureBox、RenderPerformanceOverlay、RenderEditable 等——它们只需在 performResize 中算出尺寸，performLayout 里就不再改自身尺寸。
+需要特别`sizedByParent`是子类**静态重写的 getter**，不会随运行时约束动态变化。SizedBox 对应的 RenderConstrainedBox 并没有重写它（保持默认的 false），其尺寸是在 performLayout 中通过`child.layout(_additionalConstraints.enforce(constraints), ...)`确定的。真正重写`sizedByParent => true`的是那些尺寸完全由父约束决定、与子节点无关的渲染对象，例如 RenderTextureBox、RenderPerformanceOverlay、RenderEditable 等。它们只需在 performResize 中算出尺寸，performLayout 里就不再改自身尺寸。
 
 ---
 
 ## 七、引擎层的边界：约束计算完全在 Framework 层
 
-很多开发者会好奇，Flutter 引擎是否参与了约束的计算？答案是：**完全不参与**。
+很多开发者会好奇，Flutter 引擎是否参与了约束的计算？**完全不参与**。
 
-Flutter 引擎（C++ 层、Skia 渲染引擎）在约束体系中，只做两件事：
+Flutter 引擎（C++ 层、Skia 渲染引擎）在约束体系中，只做两件事。
 
 1. 给根 RenderView 提供屏幕的物理尺寸、设备像素比等基础信息，作为初始约束的输入
 2. 拿到 Framework 层计算完成的最终布局信息（尺寸、位置、绘制指令），执行光栅化与上屏渲染
@@ -492,8 +492,8 @@ Flutter 引擎（C++ 层、Skia 渲染引擎）在约束体系中，只做两件
 
 ## 最终总结
 
-1. **约束的最终控制者**：父 RenderObject 的`performLayout`方法，它完全定义了给子节点传递的约束规则，是所有布局行为的底层源头。
-2. **约束的传递通道**：`RenderObject.layout()`方法，父节点通过调用子节点的该方法，完成约束的向下传递。
-3. **约束的顶层调度**：`PipelineOwner`驱动的渲染管线 Layout 阶段，统一管理整棵渲染树的布局执行。
-4. **约束的合法性保障**：`BoxConstraints`的`isSatisfiedBy`与`constrain`方法，强制子节点的尺寸必须符合父级约束，这是紧约束下宽高失效的核心。
-5. **Center 生效的本质**：它对应的 RenderPositionedBox，在 performLayout 中把父级的紧约束转换为松约束传递给子节点，让子节点可以自由设置尺寸。
+1. 约束的最终控制者。父 RenderObject 的`performLayout`方法，它完全定义了给子节点传递的约束规则，是所有布局行为的底层源头。
+2. 约束的传递通道。`RenderObject.layout()`方法，父节点通过调用子节点的该方法，完成约束的向下传递。
+3. 约束的顶层调度。`PipelineOwner`驱动的渲染管线 Layout 阶段，统一管理整棵渲染树的布局执行。
+4. 约束的合法性保障。`BoxConstraints`的`isSatisfiedBy`与`constrain`方法，强制子节点的尺寸必须符合父级约束，这是紧约束下宽高失效的核心。
+5. Center 生效的本质。它对应的 RenderPositionedBox，在 performLayout 中把父级的紧约束转换为松约束传递给子节点，让子节点可以自由设置尺寸。

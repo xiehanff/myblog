@@ -4,9 +4,9 @@
 
 ## 概念总览
 
-Flutter 应用的内存分为两层：**Dart 堆内存**和 **Native（C/C++）内存**。Dart 堆由虚拟机的垃圾回收器（GC）自动管理，开发者通常不需要手动 `malloc` / `free`；Native 层内存则通过 `dart:ffi` 或 Engine 内部分配，需要手动释放或借助 `Finalizer` 自动管理。
+Flutter 应用的内存包括 Dart 堆内存和 Native（C/C++）内存。Dart 堆由虚拟机的垃圾回收器（GC）自动管理，开发者通常不需要手动 `malloc` / `free`；Native 层内存则通过 `dart:ffi` 或 Engine 内部分配，需要手动释放或借助 `Finalizer` 自动管理。
 
-大部分 Flutter 内存问题出在**对象引用链没有被打断**——某个本该被回收的对象被意外持有，GC 无法触及它，导致内存持续增长。这类问题叫"逻辑泄漏"（Logical Leak），也是本文的核心排查对象。
+大部分 Flutter 内存问题出在**对象引用链没有被打断**。某个本该被回收的对象被意外持有，GC 无法触及它，导致内存持续增长。这类问题叫"逻辑泄漏"（Logical Leak），也是本文的核心排查对象。
 
 要理解泄漏排查，先要理解 Dart 的内存模型和 GC 策略。只要记住三棵树（Widget / Element / RenderObject）中真正持有状态的是 Element 与 State，本文的泄漏链路分析就都能对上号。
 
@@ -14,9 +14,9 @@ Flutter 应用的内存分为两层：**Dart 堆内存**和 **Native（C/C++）�
 
 ### 1.1 Dart 的内存管理方式
 
-Dart 采用**自动垃圾回收**（Garbage Collection），开发者不需要像 C/C++ 那样手动管理内存。Dart 的 GC 是**分代 + 并发**的设计：新生代用停顿极短的并行复制算法回收；老年代的标记和清除大部分与应用代码**并发执行**，只在标记的起止等少数环节短暂停顿（STW），因此对 UI 帧的干扰被控制在很小的窗口内（见第二节）。
+Dart 采用**自动垃圾回收**（Garbage Collection），开发者不需要像 C/C++ 那样手动管理内存。Dart 的 GC 是**分代 + 并发**的设计。新生代用停顿极短的并行复制算法回收；老年代的标记和清除大部分与应用代码**并发执行**，只在标记的起止等少数环节短暂停顿（STW），因此对 UI 帧的干扰被控制在很小的窗口内（见第二节）。
 
-核心规则：
+核心规则如下。
 
 - 所有通过 `new` / 构造函数创建的对象都在**堆**（Heap）上
 - **值类型**（`int`、`double`、`bool`、`null`）和**不可变小对象**在 Dart VM 内部有优化，可能不走常规 GC 路径
@@ -25,7 +25,7 @@ Dart 采用**自动垃圾回收**（Garbage Collection），开发者不需要�
 
 ### 1.2 栈内存 vs 堆内存
 
-Dart VM 内存布局分为三个区域：
+Dart VM 内存布局有三个主要区域。
 
 | 区域 | 存放内容 | 释放方式 |
 |---|---|---|
@@ -33,7 +33,7 @@ Dart VM 内存布局分为三个区域：
 | 堆内存 (Heap) | `new` 创建的对象、String / List / Map、Widget / Element / State、自定义类实例 | 由 GC 管理 |
 | Native 内存 | Skia 图片解码缓冲区、`dart:ffi` malloc 分配的 C 内存、Platform Channel 传输的二进制数据 | 手动释放或 Finalizer |
 
-**栈内存**的特征：
+**栈内存**的特征。
 
 - 分配和释放极快，只需移动栈指针
 - 大小固定（Dart VM 有栈大小限制）
@@ -53,7 +53,7 @@ void example() {
 }
 ```
 
-**堆内存**的特征：
+**堆内存**的特征。
 
 - 分配由 GC 管理的分配器完成
 - 空间较大，但分配/回收有成本
@@ -62,7 +62,7 @@ void example() {
 
 ### 1.3 Dart 对象在堆上的布局
 
-每个 Dart 对象在堆上的布局分两部分：
+每个 Dart 对象在堆上的布局分两部分。
 
 | 区域 | 内容 | 大小 |
 |---|---|---|
@@ -71,7 +71,7 @@ void example() {
 
 VM 可能为了对齐添加 padding。
 
-一个 `String` 对象的简化布局：
+一个 `String` 对象的简化布局。
 
 ```dart
 // Dart VM 内部简化结构
@@ -89,9 +89,9 @@ class _StringImpl {
 
 ### 1.4 通过 VM Service 读取内存统计
 
-Dart SDK 并没有在 `dart:developer` 里直接暴露堆统计 API——想拿到 Dart 堆的使用量，标准途径是 **VM Service 协议**（DevTools 的 Memory 面板正是基于它实现的）。
+Dart SDK 并没有在 `dart:developer` 里直接暴露堆统计 API。想拿到 Dart 堆的使用量，标准途径是 **VM Service 协议**（DevTools 的 Memory 面板正是基于它实现的）。
 
-第一步，用 `dart:developer` 的 `Service.getInfo()` 拿到 VM Service 的连接地址：
+第一步，用 `dart:developer` 的 `Service.getInfo()` 拿到 VM Service 的连接地址。
 
 ```dart
 import 'dart:developer';
@@ -104,7 +104,7 @@ Future<void> printServiceInfo() async {
 }
 ```
 
-第二步，用 `package:vm_service` 连上该地址，调用 `getMemoryUsage` 等 RPC 读取统计：
+第二步，用 `package:vm_service` 连上该地址，调用 `getMemoryUsage` 等 RPC 读取统计。
 
 ```dart
 // pubspec.yaml: dependencies 中添加 vm_service
@@ -136,19 +136,19 @@ Future<void> printMemoryUsage() async {
 
 ### 2.1 分代假说与 Dart GC 架构
 
-Dart GC 的设计基于**分代假说**（Generational Hypothesis）：
+Dart GC 的设计基于**分代假说**（Generational Hypothesis）。
 
-> 大多数对象都是"朝生夕死"的——它们在创建后很快就不再被使用。只有少部分对象会长期存活。
+> 大多数对象都是"朝生夕死"的。它们在创建后很快就不再被使用。只有少部分对象会长期存活。
 
-基于这个假说，Dart 把堆分为两个区域：
+基于这个假说，Dart 的堆包含年轻代和老年代两个区域。
 
 ![Dart Heap](./36%20Flutter%20内存管理与泄漏排查.assets/ig_0a47e9c9d2837b2c0169f369ecf94081919325c9599fe8c047-17775607093808.png)
 
-> 图中 Old Space 把回收算法简写为 "Mark-Sweep-Compact"，这是教学上的简化：Dart VM 的老年代实际以**并发 Mark-Sweep** 为主，Compact 是按需执行的可选阶段，详见下文 2.3 节。
+> 图中 Old Space 把回收算法简写为 "Mark-Sweep-Compact"，这是教学上的简化。Dart VM 的老年代实际以**并发 Mark-Sweep** 为主，Compact 是按需执行的可选阶段，详见下文 2.3 节。
 
 ### 2.2 Scavenge（新生代 GC）
 
-Scavenge 采用 **Cheney 半空间算法**（Semi-space Copying）：
+Scavenge 采用 **Cheney 半空间算法**（Semi-space Copying）。
 
 ![Scavenge 过程](./36%20Flutter%20内存管理与泄漏排查.assets/ig_0a47e9c9d2837b2c0169f36a2305148191b3c13bdfc9437020-17775607030256.png)
 
@@ -174,7 +174,7 @@ Scavenge 采用 **Cheney 半空间算法**（Semi-space Copying）：
    · 否则继续留在 New Space
 ```
 
-**Scavenge 的关键特性：**
+**Scavenge 的关键特性。**
 
 | 特性 | 说明 |
 |------|------|
@@ -184,7 +184,7 @@ Scavenge 采用 **Cheney 半空间算法**（Semi-space Copying）：
 | 碎片 | 无碎片（复制算法天然消除碎片） |
 | 分配方式 | Bump pointer 指针递增分配（TLAB，线程本地分配缓冲区，O(1)） |
 
-> 官方实现描述见 Dart VM 源码仓库的 [GC 设计文档](https://github.com/dart-lang/sdk/blob/main/runtime/docs/gc.md)："The new generation is collected by a parallel, stop-the-world semispace scavenger."
+> 官方实现描述见 Dart VM 源码仓库的 [GC 设计文档](https://github.com/dart-lang/sdk/blob/main/runtime/docs/gc.md)。"The new generation is collected by a parallel, stop-the-world semispace scavenger."
 
 ### 2.3 老年代 GC：并发 Mark-Sweep（必要时 Mark-Compact）
 
@@ -192,16 +192,16 @@ Scavenge 采用 **Cheney 半空间算法**（Semi-space Copying）：
 
 ![Mark-Sweep-Compact 经典过程（示意）](./36%20Flutter%20内存管理与泄漏排查.assets/ig_0a47e9c9d2837b2c0169f36b2dc0648191892580a37bbe0714-17775606880174.png)
 
-> 上图是经典算法的教学示意，把 Compact 画成固定第三步；Dart VM 的实际行为以上文为准——老年代以**并发 Mark-Sweep** 为主，Compact（滑动压缩）只在碎片化严重或需要收缩堆时按需执行。
+> 上图是经典算法的教学示意，把 Compact 画成固定第三步；Dart VM 的实际行为以上文为准。老年代以**并发 Mark-Sweep** 为主，Compact（滑动压缩）只在碎片化严重或需要收缩堆时按需执行。
 
-**两个主要阶段：**
+**两个主要阶段，**
 
-1. **Mark（标记）——大部分并发**：标记线程与应用同时运行，从根集合出发标记可达对象。写入屏障（write barrier）负责捕获并发期间应用新写入的引用，保证不漏标。只在标记开始（扫描根）和结束（最终确认）时有短暂 STW 停顿。
-2. **Sweep（清除）——并发执行**：遍历 Old Space，把未被标记对象的内存放回**空闲链表（free list）**供后续分配复用；如果某整页对象全部死亡，则把整页归还给操作系统。
+1. Mark（标记），大部分并发。标记线程与应用同时运行，从根集合出发标记可达对象。写入屏障（write barrier）负责捕获并发期间应用新写入的引用，保证不漏标。只在标记开始（扫描根）和结束（最终确认）时有短暂 STW 停顿。
+2. Sweep（清除），并发执行。遍历 Old Space，把未被标记对象的内存放回**空闲链表（free list）**供后续分配复用；如果某整页对象全部死亡，则把整页归还给操作系统。
 
-**Compact（压缩）是可选的第三步，不是每次回收都执行**：Dart VM 内置滑动压缩器（sliding compactor），只在碎片化严重或需要收缩堆时，才会执行"并发标记 + 并行压缩"这一组合，把存活对象滑移到连续区域并更新所有引用。这也是 VM Service 中 GC 事件会出现 `compact` 类型的原因。
+Compact（压缩）是可选的第三步，不是每次回收都执行Dart VM 内置滑动压缩器（sliding compactor），只在碎片化严重或需要收缩堆时，才会执行"并发标记 + 并行压缩"这一组合，把存活对象滑移到连续区域并更新所有引用。这也是 VM Service 中 GC 事件会出现 `compact` 类型的原因。
 
-**老年代 GC 的关键特性：**
+**老年代 GC 的关键特性。**
 
 | 特性 | 说明 |
 |------|------|
@@ -212,7 +212,7 @@ Scavenge 采用 **Cheney 半空间算法**（Semi-space Copying）：
 
 ### 2.4 对象晋升到 Old Space 的条件
 
-对象从 New Space 晋升到 Old Space 的条件：
+对象从 New Space 晋升到 Old Space 的条件。
 
 ```
 对象生命周期
@@ -230,7 +230,7 @@ Scavenge 采用 **Cheney 半空间算法**（Semi-space Copying）：
         · 闭包捕获的长生命周期对象可能被提前提升
 ```
 
-> **注意**：具体的晋升策略由 Dart VM 内部决定，会根据运行时状态动态调整（例如触发"提前晋升"）。一般而言，对象在 New Space 中经历**两次** Scavenge 仍存活，就会被提升到 Old Space。
+> 具体的晋升策略由 Dart VM 内部决定，会根据运行时状态动态调整（例如触发"提前晋升"）。一般而言，对象在 New Space 中经历**两次** Scavenge 仍存活，就会被提升到 Old Space。
 
 ### 2.5 GC 的触发时机
 
@@ -255,7 +255,7 @@ Scavenge 采用 **Cheney 半空间算法**（Semi-space Copying）：
 └──────────────────────────────────────────────────┘
 ```
 
-手动触发 GC 的代码：
+手动触发 GC 的代码如下。
 
 ```dart
 import 'dart:developer';
@@ -282,7 +282,7 @@ Future<void> forceGC() async {
 
 ### 2.6 监听 GC 事件
 
-`dart:developer` 没有直接暴露 GC 事件流；要拿到 GC 事件，需要通过 VM Service 协议订阅 **GC 流**（DevTools 也是这样实现的）：
+`dart:developer` 没有直接暴露 GC 事件流；要拿到 GC 事件，需要通过 VM Service 协议订阅 **GC 流**（DevTools 也是这样实现的）。
 
 ```dart
 import 'dart:developer';
@@ -307,7 +307,7 @@ Future<void> listenGCEvents() async {
 }
 ```
 
-GC 事件的关键字段：
+GC 事件的关键字段。
 
 | 字段 | 说明 |
 |------|------|
@@ -321,9 +321,9 @@ GC 事件的关键字段：
 
 ### 3.1 `WeakReference<T>`
 
-`WeakReference<T>` 持有对象的**弱引用**——它不会阻止 GC 回收被引用的对象。当对象被回收后，`target` 属性返回 `null`。
+`WeakReference<T>` 持有对象的**弱引用**。它不会阻止 GC 回收被引用的对象。当对象被回收后，`target` 属性返回 `null`。
 
-> 弱引用的 target 必须是有稳定身份的对象。`num`、`String`、`bool`、`null`、record 以及 `dart:ffi` 指针等**不能**作为 `WeakReference` 的目标（与 `Expando` 的 key 限制一致），构造时会直接抛错——因为这类值随时可以由字面量重新创建出恒等实例，弱引用语义无从谈起。另外官方语义明确：即使 target 只剩弱引用，也不保证弱引用一定会被清除，不要依赖它做关键逻辑。
+> 弱引用的 target 必须是有稳定身份的对象。`num`、`String`、`bool`、`null`、record 以及 `dart:ffi` 指针等**不能**作为 `WeakReference` 的目标（与 `Expando` 的 key 限制一致），构造时会直接抛错，因为这类值随时可以由字面量重新创建出恒等实例，弱引用语义无从谈起。另外官方语义明确。即使 target 只剩弱引用，也不保证弱引用一定会被清除，不要依赖它做关键逻辑。
 
 ```
 强引用 vs 弱引用：
@@ -341,7 +341,7 @@ Root ──► Object A ──┐
               .target → Object B (如果 B 没有其他强引用，可被回收)
 ```
 
-代码示例：
+代码示例如下。
 
 ```dart
 import 'dart:developer';
@@ -427,7 +427,7 @@ void expandoExample() {
 }
 ```
 
-`Expando` vs `Map<Object, T>` 的关键区别：
+`Expando` vs `Map<Object, T>` 的关键区别如下。
 
 | 特性 | `Expando<T>` | `Map<Object, T>` |
 |------|-------------|-----------------|
@@ -525,7 +525,7 @@ class NativeImage {
 }
 ```
 
-**`Finalizer` 使用注意事项：**
+**`Finalizer` 使用注意事项。**
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -562,7 +562,7 @@ class NativeImage {
 └──────────────────────────────────────────────────────────┘
 ```
 
-`Finalizer` 的典型应用场景：
+`Finalizer` 的典型应用场景如下。
 
 | 场景 | 说明 |
 |------|------|
@@ -788,7 +788,7 @@ class _GoodAnimationState extends State<GoodAnimationWidget>
 }
 ```
 
-**多个 AnimationController 的场景：**
+**多个 AnimationController 的场景。**
 
 ```dart
 class _MultiAnimationState extends State<MultiAnimationWidget>
@@ -827,7 +827,7 @@ class _MultiAnimationState extends State<MultiAnimationWidget>
 
 Controller 持有监听器列表，而监听器通常是持有 `State` 引用的闭包。如果不 dispose，Controller 会通过监听器间接持有 State。
 
-**泄漏链路分析：**
+**泄漏链路分析，**
 
 ```
 TextEditingController
@@ -928,7 +928,7 @@ class _GoodControllerState extends State<GoodControllerPage> {
 
 闭包（Closure）会隐式捕获外部作用域中的变量。如果闭包捕获了 `BuildContext` 或 `State`，并且闭包的生命周期超过了 Widget 本身，就会导致泄漏。
 
-**常见场景：**
+**常见场景，**
 
 ```dart
 // ❌ 场景 1：async 回调中引用 context
@@ -1046,7 +1046,7 @@ abstract class GlobalKey<T extends State<StatefulWidget>> extends Key {
 }
 ```
 
-> **先澄清一个常见误解**：注册表条目在 `Element.mount` 时写入、`Element.unmount` 时移除（源码中是 `owner!._unregisterGlobalKey(key, this)`）。页面被正常弹出、Element 完成卸载后，**static GlobalKey 本身并不会把 Element 一直钉在注册表里**。真正的泄漏来自下面几种用法。
+> 先澄清一个常见误解。注册表条目在 `Element.mount` 时写入、`Element.unmount` 时移除（源码中是 `owner!._unregisterGlobalKey(key, this)`）。页面被正常弹出、Element 完成卸载后，**static GlobalKey 本身并不会把 Element 一直钉在注册表里**。真正的泄漏来自下面几种用法。
 
 **泄漏模式 1：把 `currentState` / `currentContext` 缓存到长生命周期对象**
 
@@ -1227,7 +1227,7 @@ class _LeakingState extends State<LeakingWidget> {
 
 ### 4.7 Native 资源未释放（FFI 场景）
 
-通过 `dart:ffi` 分配的 C 内存不受 Dart GC 管理。如果忘记 `free`，就会导致 Native 层内存泄漏——DevTools 的 Memory 图表只能看到 external 内存在涨（VM 会计入 external 统计），但**看不到这些对象在 Dart 堆中的引用链与分配栈**，精确定位需要用平台级工具（Android Perfetto、Xcode Instruments 等）。
+通过 `dart:ffi` 分配的 C 内存不受 Dart GC 管理。如果忘记 `free`，就会导致 Native 层内存泄漏。DevTools 的 Memory 图表只能看到 external 内存在涨（VM 会计入 external 统计），但**看不到这些对象在 Dart 堆中的引用链与分配栈**，精确定位需要用平台级工具（Android Perfetto、Xcode Instruments 等）。
 
 ```dart
 import 'dart:ffi';
@@ -1267,7 +1267,7 @@ void badExample() {
 }
 ```
 
-**使用 Finalizer 修复：**
+**使用 Finalizer 修复。**
 
 ```dart
 // ✅ 使用 Finalizer 自动管理 Native 内存
@@ -1298,7 +1298,7 @@ class SafeNativeBuffer {
 
 ### 5.1 Memory 面板核心功能
 
-Dart DevTools 的 Memory 面板是排查内存问题的主要工具，提供以下核心功能：
+Dart DevTools 的 Memory 面板是排查内存问题的主要工具，提供以下核心功能。
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -1330,7 +1330,7 @@ Dart DevTools 的 Memory 面板是排查内存问题的主要工具，提供以�
 └──────────────────────────────────────────────────────────────┘
 ```
 
-**三种核心工具的对比：**
+**三种核心工具的对比。**
 
 | 工具 | 作用 | 使用时机 |
 |------|------|---------|
@@ -1342,7 +1342,7 @@ Dart DevTools 的 Memory 面板是排查内存问题的主要工具，提供以�
 
 ### 5.2 使用快照对比（Diff Snapshots）排查泄漏
 
-**标准排查流程：**
+**标准排查流程，**
 
 ```
 步骤 1：操作应用
@@ -1371,7 +1371,7 @@ Dart DevTools 的 Memory 面板是排查内存问题的主要工具，提供以�
   ──► 定位泄漏根因
 ```
 
-**Retained Size vs Shallow Size：**
+**Retained Size vs Shallow Size。**
 
 ```
 Shallow Size（自身大小）：
@@ -1460,9 +1460,9 @@ dart devtools
 dart devtools --port=9100
 ```
 
-日常开发中通常不需要手动启动：`flutter run` 会自动拉起 DevTools 并在终端输出地址。
+日常开发中通常不需要手动启动。`flutter run` 会自动拉起 DevTools 并在终端输出地址。
 
-在代码中获取 VM Service URL：
+在代码中获取 VM Service URL。
 
 ```dart
 import 'dart:developer';
@@ -1498,7 +1498,7 @@ void dumpApp() {
 }
 ```
 
-这在排查"为什么某个 Widget 没有被销毁"时很有用——如果 Widget 树中仍然能看到它，说明有引用链阻止了它的回收。
+这在排查"为什么某个 Widget 没有被销毁"时很有用，如果 Widget 树中仍然能看到它，说明有引用链阻止了它的回收。
 
 ### 6.2 调试标志位
 
@@ -1521,7 +1521,7 @@ void main() {
 
 Flutter 官方提供了 **leak_tracker** 系列包（`flutter_test` 已内置依赖 `leak_tracker_flutter_testing`），能在 widget 测试中自动检测"未 dispose / 未被 GC"的对象。Framework 内部的 `ChangeNotifier`、`AnimationController` 等都做了插桩，所以页面里忘记 dispose 的控制器会在测试结束时直接报泄漏。
 
-**在 widget 测试中启用（推荐）：**
+**在 widget 测试中启用（推荐）。**
 
 ```yaml
 # pubspec.yaml
@@ -1556,7 +1556,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 // 用 LeakTesting.settings = LeakTesting.settings.withIgnoredAll()
 ```
 
-**在运行中的应用里检测（实验性）：**
+**在运行中的应用里检测（实验性）。**
 
 ```dart
 import 'package:flutter/foundation.dart';
@@ -1575,13 +1575,13 @@ void main() {
 }
 ```
 
-详细用法见官方文档：[Detect Memory Leaks](https://github.com/dart-lang/leak_tracker/blob/main/doc/leak_tracking/DETECT.md)。
+详细用法见官方文档，[Detect Memory Leaks](https://github.com/dart-lang/leak_tracker/blob/main/doc/leak_tracking/DETECT.md)。
 
-> 补充一个通用调试技巧：设置 `FlutterError.onError` 可以集中捕获 dispose 阶段抛出的异常（例如对已 dispose 的对象重复操作），这类错误往往就是泄漏的伴随症状。
+> 补充一个通用调试技巧。设置 `FlutterError.onError` 可以集中捕获 dispose 阶段抛出的异常（例如对已 dispose 的对象重复操作），这类错误往往就是泄漏的伴随症状。
 
 ### 6.4 自定义内存日志
 
-在开发和调试阶段，可以添加对象创建/销毁日志来追踪生命周期：
+在开发和调试阶段，可以添加对象创建/销毁日志来追踪生命周期。
 
 ```dart
 class TrackedState<T extends StatefulWidget> extends State<T> {
@@ -1618,13 +1618,13 @@ class MyPageState extends TrackedState<MyPage> {
 
 ### 6.5 引用计数与 `WeakReference` 监控
 
-用 `Expando` / `WeakReference` 可以在开发期监控对象是否被正确释放，但有两个陷阱必须先说清楚：
+用 `Expando` / `WeakReference` 可以在开发期监控对象是否被正确释放，但有两个陷阱必须先说清楚。
 
-> **陷阱 1：Expando 的 value 是强引用。** Expando 对 key（被监控对象）是弱引用，但对 value 是强持有。如果写成 `_expando[object] = object`，检测器自己就把对象"钉"在了内存里——对象永远显示存活，监控形同虚设。value 必须是独立的哨兵对象。
+> **陷阱 1，Expando 的 value 是强引用。** Expando 对 key（被监控对象）是弱引用，但对 value 是强持有。如果写成 `_expando[object] = object`，检测器自己就把对象"钉"在了内存里，对象永远显示存活，监控形同虚设。value 必须是独立的哨兵对象。
 >
-> **陷阱 2：不能在捕获了对象的闭包里探活。** 比如 `Future.delayed(3 秒, () => _expando[object] != null)`——这个闭包本身就是 object 的强引用者，回调执行时对象必然可达，结果永远是"存活"。探活必须通过不引用对象本身的第三方结构（如 WeakReference 列表）来做，而且要等到 GC 发生之后。
+> **陷阱 2，不能在捕获了对象的闭包里探活。** 比如 `Future.delayed(3 秒, () => _expando[object] != null)`。这个闭包本身就是 object 的强引用者，回调执行时对象必然可达，结果永远是"存活"。探活必须通过不引用对象本身的第三方结构（如 WeakReference 列表）来做，而且要等到 GC 发生之后。
 
-规避掉这两个陷阱后，最小可用的监控器长这样：
+规避掉这两个陷阱后，最小可用的监控器长这样。
 
 ```dart
 import 'dart:developer';
@@ -1666,11 +1666,11 @@ class LeakDetector<T extends Object> {
 // 3. 再调用 detector.report() 查看存活数量
 ```
 
-注意 `aliveCount` 的结果依赖"GC 已经跑过"这个前提——GC 没跑，WeakReference 不会清空，存活数偏高不代表泄漏。下一节给出可直接复用、带测试断言的完整版本。
+注意 `aliveCount` 的结果依赖"GC 已经跑过"这个前提。GC 没跑，WeakReference 不会清空，存活数偏高不代表泄漏。下一节给出可直接复用、带测试断言的完整版本。
 
 ### 6.6 完整的 `LeakDetector` 工具类
 
-以下是一个更实用的泄漏检测工具类，适用于开发和测试环境：
+以下是一个更实用的泄漏检测工具类，适用于开发和测试环境。
 
 ```dart
 import 'dart:async';
@@ -1762,7 +1762,7 @@ class LeakDetector<T extends Object> {
 }
 ```
 
-**在测试中使用 LeakDetector：**
+**在测试中使用 LeakDetector。**
 
 ```dart
 testWidgets('MyWidget 不应该泄漏', (tester) async {
@@ -1789,7 +1789,7 @@ testWidgets('MyWidget 不应该泄漏', (tester) async {
 
 ### 7.1 Dispose 清单
 
-`State.dispose()` 中必须释放的资源清单：
+`State.dispose()` 中必须释放的资源清单。
 
 ```dart
 @override
@@ -1832,7 +1832,7 @@ void dispose() {
 
 ### 7.2 异步回调中的 `mounted` 检查
 
-在任何异步操作完成后访问 `State` 或 `BuildContext` 之前，必须检查 `mounted`：
+在任何异步操作完成后访问 `State` 或 `BuildContext` 之前，必须检查 `mounted`。
 
 ```dart
 Future<void> _loadData() async {
@@ -1904,7 +1904,7 @@ class _GoodState extends State<Widget> {
 
 ### 7.5 图片缓存管理
 
-Flutter 的 `ImageCache` 默认缓存 1000 张图片和 100MB 像素数据。可以根据需要调整：
+Flutter 的 `ImageCache` 默认缓存 1000 张图片和 100MB 像素数据。可以根据需要调整。
 
 ```dart
 void main() {
@@ -1926,7 +1926,7 @@ void main() {
 }
 ```
 
-在页面退出时清除图片缓存（适用于包含大量大图的页面）：
+在页面退出时清除图片缓存（适用于包含大量大图的页面）。
 
 ```dart
 class _ImageHeavyPageState extends State<ImageHeavyPage> {
@@ -1978,12 +1978,12 @@ RepaintBoundary(
 
 ## 参考
 
-- Dart VM 官方 GC 设计文档：[Garbage Collection (runtime/docs/gc.md)](https://github.com/dart-lang/sdk/blob/main/runtime/docs/gc.md)
-- Dart VM Service 协议规范：[service.md](https://github.com/dart-lang/sdk/blob/main/runtime/vm/service/service.md)
-- 官方文档：[WeakReference](https://api.dart.dev/stable/dart-core/WeakReference-class.html)
-- 官方文档：[Finalizer](https://api.dart.dev/stable/dart-core/Finalizer-class.html)
-- 官方文档：[Expando](https://api.dart.dev/stable/dart-core/Expando-class.html)
-- DevTools 文档：[Use the Memory view](https://docs.flutter.dev/tools/devtools/memory)
-- 官方泄漏检测工具：[leak_tracker - Detect Memory Leaks](https://github.com/dart-lang/leak_tracker/blob/main/doc/leak_tracking/DETECT.md)、[leak_tracker_flutter_testing](https://pub.dev/packages/leak_tracker_flutter_testing)
-- Flutter API：[ImageCache](https://api.flutter.dev/flutter/painting/ImageCache-class.html)
-- Flutter API：[vm_service（VM Service 的 Dart 客户端）](https://pub.dev/packages/vm_service)
+- Dart VM 官方 GC 设计文档。[Garbage Collection (runtime/docs/gc.md)](https://github.com/dart-lang/sdk/blob/main/runtime/docs/gc.md)
+- Dart VM Service 协议规范。[service.md](https://github.com/dart-lang/sdk/blob/main/runtime/vm/service/service.md)
+- 官方文档，[WeakReference](https://api.dart.dev/stable/dart-core/WeakReference-class.html)
+- 官方文档，[Finalizer](https://api.dart.dev/stable/dart-core/Finalizer-class.html)
+- 官方文档，[Expando](https://api.dart.dev/stable/dart-core/Expando-class.html)
+- DevTools 文档。[Use the Memory view](https://docs.flutter.dev/tools/devtools/memory)
+- 官方泄漏检测工具，[leak_tracker - Detect Memory Leaks](https://github.com/dart-lang/leak_tracker/blob/main/doc/leak_tracking/DETECT.md)、[leak_tracker_flutter_testing](https://pub.dev/packages/leak_tracker_flutter_testing)
+- Flutter API。[ImageCache](https://api.flutter.dev/flutter/painting/ImageCache-class.html)
+- Flutter API。[vm_service（VM Service 的 Dart 客户端）](https://pub.dev/packages/vm_service)

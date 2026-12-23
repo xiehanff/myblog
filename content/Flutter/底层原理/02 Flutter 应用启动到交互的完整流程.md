@@ -64,9 +64,9 @@
 - 等待框架 ensureInitialized 接管
 - 准备框架层启动
 
-注意：SchedulerBinding 等 bindings 是 Dart 框架层对象，在 `WidgetsFlutterBinding.ensureInitialized()`（即 `runApp` 阶段）才创建，并不属于引擎初始化阶段；引擎侧只负责把 `onBeginFrame`/`onDrawFrame` 等回调入口注册给 Dart 的 PlatformDispatcher。
+SchedulerBinding 等 bindings 是 Dart 框架层对象，在 `WidgetsFlutterBinding.ensureInitialized()`（即 `runApp` 阶段）才创建，并不属于引擎初始化阶段；引擎侧只负责把 `onBeginFrame`/`onDrawFrame` 等回调入口注册给 Dart 的 PlatformDispatcher。
 
-关于 FlutterEngine 的创建时机，Android 与 iOS 略有差异（官方 [add-to-app 性能文档](https://docs.flutter.dev/add-to-app/performance)）：Android 上首次构造 `FlutterEngine` 就会加载 libflutter.so 并启动 Dart VM，随后调用 `executeDartEntrypoint` 才创建 root isolate 并执行 main；iOS 上 Dart VM 在首次 `runWithEntrypoint:` 运行入口时启动。新建的 FlutterEngine 不会自动执行任何 Dart 代码，在注册 RenderSurface（如 FlutterView）之前也不会显示任何 UI。
+关于 FlutterEngine 的创建时机，Android 与 iOS 略有差异（官方 [add-to-app 性能文档](https://docs.flutter.dev/add-to-app/performance)）。Android 上首次构造 `FlutterEngine` 就会加载 libflutter.so 并启动 Dart VM，随后调用 `executeDartEntrypoint` 才创建 root isolate 并执行 main；iOS 上 Dart VM 在首次 `runWithEntrypoint:` 运行入口时启动。新建的 FlutterEngine 不会自动执行任何 Dart 代码，在注册 RenderSurface（如 FlutterView）之前也不会显示任何 UI。
 
 ## 4. main() 与 runApp()
 - main 被调用
@@ -83,7 +83,7 @@
 - View 挂载时创建/复用 RenderView
 - scheduleWarmUpFrame 立即调度首帧管线
 
-注意：RenderView、PipelineOwner、BuildOwner 都在 binding 初始化与根 Widget 挂载阶段就绪，而不是在 attachRootWidget 之后才创建。另外在较新版本的框架（3.41.9 版本）中，`runApp` 通过 `scheduleAttachRootWidget`（内部 `Timer.run`）异步挂载根 Widget，而不是同步调用 `attachRootWidget`；根 Element 对应的类是 `RootElement`（挂载 `RootWidget`），老的 `RenderObjectToWidgetAdapter`/`renderViewElement` 路径已不再是 runApp 的主链路。可参考 [runApp 文档](https://api.flutter.dev/flutter/widgets/runApp.html)。
+RenderView、PipelineOwner、BuildOwner 在 binding 初始化与根 Widget 挂载阶段就已就绪。执行 attachRootWidget 后不会再创建这三个对象。另外在较新版本的框架（3.41.9 版本）中，旧路径会直接调用 `attachRootWidget`，`runApp` 现在通过 `scheduleAttachRootWidget`（内部 `Timer.run`）异步挂载根 Widget；根 Element 对应的类是 `RootElement`（挂载 `RootWidget`），老的 `RenderObjectToWidgetAdapter`/`renderViewElement` 路径已不再是 runApp 的主链路。可参考 [runApp 文档](https://api.flutter.dev/flutter/widgets/runApp.html)。
 
 ## 5. 三棵树构建
 - Widget 是不可变配置
@@ -104,7 +104,7 @@
 
 ## 6. 首帧调度
 - runApp 末尾调用 scheduleWarmUpFrame
-- 首帧是 warm-up 帧：不等 VSync
+- 首帧是 warm-up 帧。不等 VSync
 - 引擎直接回调 beginFrame/drawFrame
 - beginFrame 执行动画回调（时间戳可能为空）
 - drawFrame 进入 persistentCallbacks 阶段
@@ -122,7 +122,7 @@
 
 首帧由 scheduleWarmUpFrame 直接驱动，不经过 scheduleFrame/VSync 请求。引擎从应用启动到发出第一个 VSync 信号之间可能有几毫秒空闲，框架趁机把昂贵的 build/layout/paint 先做掉；warm-up 帧本身可能不会真正上屏（引擎没有请求它，可能没有有效的渲染上下文），等引擎请求的 VSync 帧到来时只需少量增量工作即可出画面。warm-up 帧期间还会 lockEvents 锁住输入事件分发，直到该帧结束，因此首帧完成前触摸事件不会插入。
 
-在 3.41 中，`SchedulerBinding.scheduleWarmUpFrame` 委托给引擎的 `PlatformDispatcher.instance.scheduleWarmUpFrame`：beginFrame 回调执行 `handleBeginFrame(null)`，drawFrame 回调执行 `handleDrawFrame()` 后 `resetEpoch()` 重置时间纪元（避免 implicit 动画因时间戳跳变而跳帧），若此前已有正常帧排队还会补一个 `scheduleFrame()`。drawFrame 期间允许 build：`WidgetsBinding.drawFrame` 在 `super.drawFrame()`（layout/paint/composite）之前先对 rootElement 执行 `buildScope`。详见 [SchedulerBinding.scheduleWarmUpFrame 文档](https://api.flutter.dev/flutter/scheduler/SchedulerBinding/scheduleWarmUpFrame.html) 与 SDK 源码 `packages/flutter/lib/src/scheduler/binding.dart`、`packages/flutter/lib/src/widgets/binding.dart`。
+在 3.41 中，`SchedulerBinding.scheduleWarmUpFrame` 委托给引擎的 `PlatformDispatcher.instance.scheduleWarmUpFrame`。beginFrame 回调执行 `handleBeginFrame(null)`，drawFrame 回调执行 `handleDrawFrame()` 后 `resetEpoch()` 重置时间纪元（避免 implicit 动画因时间戳跳变而跳帧），若此前已有正常帧排队还会补一个 `scheduleFrame()`。drawFrame 期间允许 build。`WidgetsBinding.drawFrame` 在 `super.drawFrame()`（layout/paint/composite）之前先对 rootElement 执行 `buildScope`。详见 [SchedulerBinding.scheduleWarmUpFrame 文档](https://api.flutter.dev/flutter/scheduler/SchedulerBinding/scheduleWarmUpFrame.html) 与 SDK 源码 `packages/flutter/lib/src/scheduler/binding.dart`、`packages/flutter/lib/src/widgets/binding.dart`。
 
 ## 7. Build 阶段要点
 - build 只生成 Widget 配置
@@ -380,7 +380,7 @@
 - 首屏数据可占位
 - 延迟渲染可用 deferFirstFrame
 
-前三行的划分依据 [Android 官方启动时间文档](https://developer.android.com/topic/performance/vitals/launch-time)：cold start 是系统创建新进程；warm start 是进程还在（或有保存的状态）但 Activity 必须重建并带到前台；hot start 开销最小，进程与 Activity 都驻留内存，只需切到前台。Android 侧的标准指标是 TTID（time to initial display，首帧可见）与 TTFD（time to fully drawn，调用 `reportFullyDrawn()` 报告），可与上面自定义的 TTF/TTID 埋点对照。注意 Flutter 语境下的 Hot Restart（重启 isolate）与平台的 hot start 是两回事。
+前三行的划分依据 [Android 官方启动时间文档](https://developer.android.com/topic/performance/vitals/launch-time)。cold start 是系统创建新进程。warm start 是进程还在（或有保存的状态）但 Activity 必须重建并带到前台。hot start 开销最小，进程与 Activity 都驻留内存，只需切到前台。Android 侧的标准指标是 TTID（time to initial display，首帧可见）与 TTFD（time to fully drawn，调用 `reportFullyDrawn()` 报告），可与上面自定义的 TTF/TTID 埋点对照。注意 Flutter 语境下的 Hot Restart（重启 isolate）与平台的 hot start 是两回事。
 
 ## 22. deferFirstFrame/allowFirstFrame
 - 用于延迟首帧显示
@@ -388,7 +388,7 @@
 - 过度使用影响体验
 - 必须成对调用
 - 适合 splash 控制
-- 只延迟上屏而非构建
+- 推迟上屏，构建照常
 - 期间仍可进行异步加载
 - 结束后 allowFirstFrame 再排一个 warm-up 帧
 - 延迟过久用户感知差
@@ -399,7 +399,7 @@
 - 用于首屏授权流程
 - 注意与导航时序
 
-"只延迟上屏而非构建"值得展开：`RendererBinding.deferFirstFrame` 只是把一个计数器 +1，框架仍会完整执行 build/layout/paint，只是 `drawFrame` 里跳过 `compositeFrame()`，帧不发给引擎、不上屏（源码注释："The framework will still do all the work to produce frames, but those frames are never sent to the engine"）。因此它适合"构建可以照常进行、但等关键资源就绪后再显示"的场景；`allowFirstFrame` 将计数器归零时会补一个 `scheduleWarmUpFrame()` 立即出帧。首帧一旦已发送给引擎，再调用 deferFirstFrame 就无效了。
+延迟首帧时，框架仍会完成构建。`RendererBinding.deferFirstFrame` 只是把一个计数器 +1，框架仍会完整执行 build/layout/paint，只是 `drawFrame` 里跳过 `compositeFrame()`，帧不发给引擎、不上屏（源码注释，"The framework will still do all the work to produce frames, but those frames are never sent to the engine"）。因此它适合"构建可以照常进行、但等关键资源就绪后再显示"的场景；`allowFirstFrame` 将计数器归零时会补一个 `scheduleWarmUpFrame()` 立即出帧。首帧一旦已发送给引擎，再调用 deferFirstFrame 就无效了。
 
 ## 23. 路由与导航栈
 - runApp 创建 MaterialApp
@@ -1331,7 +1331,7 @@
 - 返回键处理
 - onPause/onStop 触发
 
-可对照官方 [Add a Flutter screen to an Android app](https://docs.flutter.dev/add-to-app/android/add-flutter-screen)：每个 FlutterActivity 默认创建自己的 FlutterEngine，有不可忽略的预热成本；可提前在 Application 中创建并缓存引擎（FlutterEngineCache/FlutterEngineGroup）来缩短可见延迟。插件的自动注册发生在 onCreate 阶段的 configureFlutterEngine 中，早于 onStart 里 Dart 入口的执行。
+可对照官方 [Add a Flutter screen to an Android app](https://docs.flutter.dev/add-to-app/android/add-flutter-screen)，每个 FlutterActivity 默认创建自己的 FlutterEngine，有不可忽略的预热成本；可提前在 Application 中创建并缓存引擎（FlutterEngineCache/FlutterEngineGroup）来缩短可见延迟。插件的自动注册发生在 onCreate 阶段的 configureFlutterEngine 中，早于 onStart 里 Dart 入口的执行。
 
 ## 77. 启动路径（iOS 细节）
 - UIApplicationMain

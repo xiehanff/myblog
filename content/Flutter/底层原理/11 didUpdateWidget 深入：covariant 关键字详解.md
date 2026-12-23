@@ -2,7 +2,7 @@
 
 ## 1. 问题背景
 
-在 Flutter 里，经常看到：
+Flutter 里常见的一种覆写写法如下。
 
 ```dart
 @override
@@ -15,13 +15,11 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 }
 ```
 
-其中：
 
 ```dart
 covariant MyWidget oldWidget
 ```
 
-意思是：
 
 > 允许子类在重写父类方法时，把参数类型从父类声明的更宽泛类型，收窄成当前 Widget 的具体类型。
 
@@ -29,13 +27,13 @@ covariant MyWidget oldWidget
 
 ## 2. `didUpdateWidget` 在父类中的定义
 
-Flutter 的 `State` 是泛型类（SDK 源码 `packages/flutter/lib/src/widgets/framework.dart`）：
+Flutter 的 `State` 是泛型类（SDK 源码 `packages/flutter/lib/src/widgets/framework.dart`）。
 
 ```dart
 abstract class State<T extends StatefulWidget> with Diagnosticable {
 ```
 
-`didUpdateWidget` 在这个基类里的真实声明是：
+`didUpdateWidget` 在这个基类里的真实声明如下。
 
 ```dart
 @protected
@@ -43,23 +41,23 @@ abstract class State<T extends StatefulWidget> with Diagnosticable {
 void didUpdateWidget(covariant T oldWidget) {}
 ```
 
-注意：`covariant` 是标在**基类**的泛型参数 `T` 上的，这一点是理解后文的关键。
+`covariant` 是标在**基类**的泛型参数 `T` 上的，这一点是理解后文的关键。
 
 （[State.didUpdateWidget API 文档](https://api.flutter.dev/flutter/widgets/State/didUpdateWidget.html)）
 
-如果你的 State 是：
+用下面的 State 举例。
 
 ```dart
 class _MyWidgetState extends State<MyWidget>
 ```
 
-那么这里的 `T` 就是：
+那么这里的 `T` 就如下。
 
 ```dart
 MyWidget
 ```
 
-所以在你的子类中：
+所以在你的子类中。
 
 ```dart
 void didUpdateWidget(covariant T oldWidget)
@@ -85,7 +83,7 @@ class Cat extends Animal {}
 class Dog extends Animal {}
 ```
 
-父类方法：
+父类方法的实现如下。
 
 ```dart
 class AnimalHandler {
@@ -95,7 +93,7 @@ class AnimalHandler {
 }
 ```
 
-如果子类想这样重写：
+拿下面的写法举例。
 
 ```dart
 class CatHandler extends AnimalHandler {
@@ -108,29 +106,28 @@ class CatHandler extends AnimalHandler {
 
 这段代码**无法通过编译**。Dart 分析器会报 `invalid_override` 错误。
 
-Dart 的重写规则是：
+Dart 的重写规则如下。
 
 > 子类重写方法时，参数类型必须与父类相同，或者是它的父类型（更宽泛），不允许收窄成子类型。
 
-为什么禁止收窄？看父类 `AnimalHandler` 的契约：
+为什么禁止收窄？看父类 `AnimalHandler` 的契约。
 
 ```dart
 void handle(Animal animal)
 ```
 
-意思是：
 
 ```text
 你给我任何 Animal，我都能处理。
 ```
 
-但是子类 `CatHandler` 改成了：
+但是子类 `CatHandler` 改成了。
 
 ```dart
 void handle(Cat cat)
 ```
 
-意思变成：
+意思变成下面的写法。
 
 ```text
 我只能处理 Cat。
@@ -138,7 +135,7 @@ void handle(Cat cat)
 
 这就把参数范围收窄了。
 
-例如：
+看一个例子。
 
 ```dart
 AnimalHandler handler = CatHandler();
@@ -152,7 +149,7 @@ handler.handle(Dog());
 
 这就会产生运行时风险。所以 Dart 干脆在编译期就禁止这种收窄。
 
-如果你确实需要收窄，就明确写：
+如果你确实需要收窄，就明确写。
 
 ```dart
 class CatHandler extends AnimalHandler {
@@ -163,19 +160,18 @@ class CatHandler extends AnimalHandler {
 }
 ```
 
-含义是：
 
 > 我知道我在子类中收窄了参数类型。我允许 Dart 在运行时帮我做类型检查。如果传进来的不是 `Cat`，就抛出类型错误。
 
-写上 `covariant` 后，静态检查按父类声明的 `Animal` 放行，编译器会在调用点插入运行时类型检查。例如通过父类引用传入 `Dog()`，运行时会抛出：
+写上 `covariant` 后，静态检查按父类声明的 `Animal` 放行，编译器会在调用点插入运行时类型检查。例如通过父类引用传入 `Dog()`，运行时会抛出。
 
 ```text
 TypeError: type 'Dog' is not a subtype of type 'Cat' of 'cat'
 ```
 
-（规则出处：Dart 官方类型系统文档 [covariant 关键字](https://dart.dev/language/type-system#covariant-keyword) 一节）
+（规则出处，Dart 官方类型系统文档 [covariant 关键字](https://dart.dev/language/type-system#covariant-keyword) 一节）
 
-所以 `covariant` 的本质是：
+所以 `covariant` 的作用如下。
 
 ```text
 允许重写方法时收窄参数类型，并让运行时负责检查类型安全。
@@ -185,37 +181,37 @@ TypeError: type 'Dog' is not a subtype of type 'Cat' of 'cat'
 
 ## 4. 为什么 Flutter 的 `didUpdateWidget` 常写 `covariant MyWidget oldWidget`？
 
-假设你的 State 是：
+例如，State 关联的组件类型是 UserPanel。
 
 ```dart
 class _UserPanelState extends State<UserPanel>
 ```
 
-那么：
+在这个声明中，类型参数取的是 `UserPanel`：
 
 ```dart
 T == UserPanel
 ```
 
-所以在当前 State 里：
+对应的 State 属性是：
 
 ```dart
 widget
 ```
 
-的类型就是：
+这个属性的静态类型也是 `UserPanel`：
 
 ```dart
 UserPanel
 ```
 
-而 `oldWidget` 也应该是：
+`oldWidget` 也应该和这个具体类型一致：
 
 ```dart
 UserPanel
 ```
 
-所以可以写：
+因此可以用下面的签名：
 
 ```dart
 class UserPanel extends StatefulWidget {
@@ -247,13 +243,13 @@ class _UserPanelState extends State<UserPanel> {
 }
 ```
 
-这样就可以直接访问：
+这样就可以直接访问。
 
 ```dart
 oldWidget.userId
 ```
 
-而不需要强转：
+而不需要强转。
 
 ```dart
 (oldWidget as UserPanel).userId
@@ -263,7 +259,7 @@ oldWidget.userId
 
 ## 5. 不写 `covariant` 可以吗？
 
-很多 Flutter 代码里，你可能看到：
+运行后的结果如下。
 
 ```dart
 @override
@@ -272,7 +268,7 @@ void didUpdateWidget(UserPanel oldWidget) {
 }
 ```
 
-也可能看到：
+运行后的结果如下。
 
 ```dart
 @override
@@ -281,14 +277,14 @@ void didUpdateWidget(covariant UserPanel oldWidget) {
 }
 ```
 
-在日常 Flutter 开发中，更推荐保留：
+通常保留下面的覆写签名，就能继续使用具体的参数类型。
 
 ```dart
 @override
 void didUpdateWidget(covariant UserPanel oldWidget)
 ```
 
-原因有两个：
+原因有两个。
 
 ```text
 1. 它和基类声明 didUpdateWidget(covariant T oldWidget) 的风格保持一致。
@@ -299,7 +295,7 @@ void didUpdateWidget(covariant UserPanel oldWidget)
 
 ## 6. `covariant` 在这里解决的实际问题
 
-反过来，如果把参数类型声明得比实际可用的更宽（比如偷懒直接写 `StatefulWidget`），就只能手动强转：
+反过来，如果把参数类型声明得比实际可用的更宽（比如偷懒直接写 `StatefulWidget`），就只能手动强转。
 
 ```dart
 @override
@@ -316,14 +312,14 @@ void didUpdateWidget(covariant StatefulWidget oldWidget) {
 
 这样不优雅，而且需要手动强转。
 
-有了：
+有了。
 
 ```dart
 @override
 void didUpdateWidget(covariant UserPanel oldWidget)
 ```
 
-就可以直接写：
+就可以直接写。
 
 ```dart
 if (oldWidget.userId != widget.userId) {
@@ -337,19 +333,18 @@ if (oldWidget.userId != widget.userId) {
 
 ## 7. `covariant` 和泛型 `T` 的关系
 
-你的 State 是：
+你的 State 如下。
 
 ```dart
 class _UserPanelState extends State<UserPanel>
 ```
 
-这意味着：
 
 ```dart
 T == UserPanel
 ```
 
-父类方法：
+父类方法的实现如下。
 
 ```dart
 void didUpdateWidget(covariant T oldWidget)
@@ -361,23 +356,22 @@ void didUpdateWidget(covariant T oldWidget)
 void didUpdateWidget(covariant UserPanel oldWidget)
 ```
 
-这里要澄清一个容易误解的点：**让 `oldWidget` 类型变精确的，是泛型实例化本身**。`State<UserPanel>` 在继承 `didUpdateWidget` 时，参数类型就已经确定是 `UserPanel` 了，所以你重写时不写 `covariant` 也完全合法。
+这里要澄清一个容易误解的点。**让 `oldWidget` 类型变精确的，是泛型实例化本身**。`State<UserPanel>` 在继承 `didUpdateWidget` 时，参数类型就已经确定是 `UserPanel` 了，所以你重写时不写 `covariant` 也完全合法。
 
-`covariant` 真正发挥作用的时刻在框架一侧：`StatefulElement` 内部持有 State 的静态类型是 `State<StatefulWidget>`，它调用 `didUpdateWidget` 时，传入的 oldWidget 静态类型也只是 `StatefulWidget`。正因为基类把参数声明成了 `covariant T`，这个调用才能通过编译，并且由运行时类型检查兜底，保证实际传入的是当前 State 对应的具体 Widget 类型。
+`covariant` 真正发挥作用的时刻在框架一侧。`StatefulElement` 内部持有 State 的静态类型是 `State<StatefulWidget>`，它调用 `didUpdateWidget` 时，传入的 oldWidget 静态类型也只是 `StatefulWidget`。正因为基类把参数声明成了 `covariant T`，这个调用才能通过编译，并且由运行时类型检查兜底，保证实际传入的是当前 State 对应的具体 Widget 类型。
 
-还有一个语言规则值得知道：`covariant` 标在基类参数上后，这个语义会被所有子类重写**自动继承**——Dart 官方文档说明 `covariant` 可以标在父类或子类任意一侧，并且推荐标在父类。所以你在重写里写的 `covariant`，只是重复了 `State` 基类已经给出的标记，写不写行为完全一样。
+还有一个语言规则值得知道。`covariant` 标在基类参数上后，这个语义会被所有子类重写**自动继承**。Dart 官方文档说明 `covariant` 可以标在父类或子类任意一侧，并且推荐标在父类。所以你在重写里写的 `covariant`，只是重复了 `State` 基类已经给出的标记，写不写行为完全一样。
 
 ---
 
 ## 8. `covariant` 的直观理解
 
-你可以把：
+你可以把。
 
 ```dart
 void didUpdateWidget(covariant UserPanel oldWidget)
 ```
 
-理解成：
 
 ```text
 Flutter 框架会传给我一个 oldWidget。
@@ -385,7 +379,7 @@ Flutter 框架会传给我一个 oldWidget。
 如果运行时传错了类型，让 Dart 做类型检查。
 ```
 
-在正常 Flutter 生命周期中，只要你的 State 声明正确：
+在正常 Flutter 生命周期中，只要你的 State 声明正确。
 
 ```dart
 class _UserPanelState extends State<UserPanel>
@@ -473,7 +467,7 @@ class _CountPanelState extends State<CountPanel> {
 }
 ```
 
-点击按钮时，父组件重新构建，`CountPanel` 的新旧 `count` 发生变化，于是会打印：
+点击按钮时，父组件重新构建，`CountPanel` 的新旧 `count` 发生变化，于是会打印。
 
 ```text
 old count = 1, new count = 2
@@ -481,13 +475,13 @@ old count = 2, new count = 3
 old count = 3, new count = 4
 ```
 
-这里的：
+看一下示例中参数标记的写法。
 
 ```dart
 covariant CountPanel oldWidget
 ```
 
-让你可以直接访问：
+让你可以直接访问。
 
 ```dart
 oldWidget.count
@@ -511,7 +505,7 @@ Flutter 只是大量使用了它。
 
 不是。
 
-`covariant` 和：
+`covariant` 和。
 
 ```dart
 async
@@ -528,7 +522,7 @@ Stream
 协变
 ```
 
-在这里主要表示：
+这里的关键字限制了子类可以使用的参数类型。
 
 ```text
 允许子类方法参数类型更具体。
@@ -550,7 +544,7 @@ oldWidget.runtimeType == newWidget.runtimeType
 oldWidget.key == newWidget.key
 ```
 
-这正是 `Widget.canUpdate` 的实现（framework.dart）：
+这正是 `Widget.canUpdate` 的实现（framework.dart）。
 
 ```dart
 static bool canUpdate(Widget oldWidget, Widget newWidget) {
@@ -569,14 +563,14 @@ static bool canUpdate(Widget oldWidget, Widget newWidget) {
 covariant 允许子类在重写父类方法时，把参数类型收窄成更具体的类型，并由 Dart 在运行时做必要的类型检查。
 ```
 
-在 Flutter 中：
+回到 Flutter 中的用法。
 
 ```dart
 @override
 void didUpdateWidget(covariant MyWidget oldWidget)
 ```
 
-可以理解为：
+可以用下图表示。
 
 ```text
 oldWidget 是旧的 MyWidget 配置。
@@ -588,7 +582,7 @@ covariant 让 oldWidget 可以直接使用 MyWidget 的字段和方法。
 
 ## 12. 和 `didUpdateWidget` 合起来理解
 
-`didUpdateWidget` 和 `covariant` 可以分别这样理解：
+`didUpdateWidget` 和 `covariant` 可以分别这样理解。
 
 ```text
 didUpdateWidget：
@@ -598,7 +592,7 @@ covariant：
 允许 oldWidget 的参数类型写成当前具体 Widget 类型，方便你直接访问旧 Widget 的字段。
 ```
 
-最终写法：
+最终写法如下。
 
 ```dart
 @override

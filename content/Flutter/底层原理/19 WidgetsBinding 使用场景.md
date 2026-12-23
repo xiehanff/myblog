@@ -1,6 +1,6 @@
 # `WidgetsBinding` 使用场景
 
-`WidgetsBinding` 是 Flutter 启动后最先就位的"总管家"单例（`WidgetsBinding.instance`），它本身是一个 mixin，组合了 `ServicesBinding`、`SchedulerBinding`、`GestureBinding`、`RendererBinding`、`SemanticsBinding` 的能力。这意味着：帧调度、生命周期、手势竞技场、渲染树等入口都能从 `WidgetsBinding.instance` 一路访问到，但每个 API 真正的"归属类"不同——下面每节都会标注，便于查阅官方文档。
+`WidgetsBinding` 是 Flutter 启动后最先就位的"总管家"单例（`WidgetsBinding.instance`），它本身是一个 mixin，组合了 `ServicesBinding`、`SchedulerBinding`、`GestureBinding`、`RendererBinding`、`SemanticsBinding` 的能力。这意味着。帧调度、生命周期、手势竞技场、渲染树等入口都能从 `WidgetsBinding.instance` 一路访问到，但每个 API 真正的"归属类"不同。下面每节都会标注，便于查阅官方文档。
 
 ### 1. 帧相关（多数定义在 SchedulerBinding）
 ```dart
@@ -22,7 +22,7 @@ WidgetsBinding.instance.scheduleFrame();
 await WidgetsBinding.instance.endOfFrame;
 ```
 
-三类帧回调的区别值得记牢：
+三类帧回调的区别值得记牢。
 
 | 类型 | 注册 API | 移除方式 | 典型用途 |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ WidgetsBinding.instance.removeObserver(observer);
 
 `AppLifecycleState` 在 3.13 后新增了 `hidden`（介于 inactive 和 paused 之间，表示所有视图均不可见但仍在运行）。
 
-如果只想监听个别状态，3.13+ 提供了回调式的 [AppLifecycleListener](https://api.flutter.dev/flutter/widgets/AppLifecycleListener-class.html)，无需自己管理 observer 注册：
+如果只想监听个别状态，3.13+ 提供了回调式的 [AppLifecycleListener](https://api.flutter.dev/flutter/widgets/AppLifecycleListener-class.html)，无需自己管理 observer 注册。
 
 ```dart
 final listener = AppLifecycleListener(
@@ -83,7 +83,7 @@ WidgetsBinding.instance.deferFirstFrame();
 WidgetsBinding.instance.allowFirstFrame();
 ```
 
-`deferFirstFrame` 内部是计数器，可以嵌套多次调用，只有等 `allowFirstFrame` 把计数减到零才会真正放行首帧；且它只对**首帧**有效——首帧已经发送后再调用没有任何效果。
+`deferFirstFrame` 内部是计数器，可以嵌套多次调用，只有等 `allowFirstFrame` 把计数减到零才会真正放行首帧；且它只对**首帧**有效。首帧已经发送后再调用没有任何效果。
 
 ### 5. 渲染树相关（定义在 RendererBinding 上）
 ```dart
@@ -94,7 +94,7 @@ final renderViews = WidgetsBinding.instance.renderViews;
 final rootPipelineOwner = WidgetsBinding.instance.rootPipelineOwner;
 ```
 
-注意：旧代码里的 `renderView`（单数）、`pipelineOwner`、`renderViewElement` 从 3.10 起已陆续标记废弃，分别改用 `renderViews`、`rootPipelineOwner`、`rootElement`。
+旧代码里的 `renderView`（单数）、`pipelineOwner`、`renderViewElement` 从 3.10 起已陆续标记废弃，分别改用 `renderViews`、`rootPipelineOwner`、`rootElement`。
 
 ### 6. 手势相关（定义在 GestureBinding 上）
 ```dart
@@ -178,7 +178,7 @@ class _MyWidgetState extends State<MyWidget> with WidgetsBindingObserver {
 }
 ```
 
-这些方法在不同场景下都很有用：
+这些方法在不同场景下都很有用。
 1. 性能优化
 2. 生命周期管理
 3. 布局控制

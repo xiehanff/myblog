@@ -35,11 +35,11 @@
 
 在 Flutter 里，动画不是"让某个 Widget 自己动起来"。
 
-准确地说，Flutter 动画做的是这样一件事：
+准确地说，Flutter 动画做的是这样一件事。
 
-> **在一段时间内，按照屏幕刷新节奏不断计算一个变化的值，然后用这个值重新构建或绘制 UI。**
+> 在一段时间内，按照屏幕刷新节奏不断计算一个变化的值，然后用这个值重新构建或绘制 UI。
 
-拿一个按钮渐显来举例，它背后发生的是：
+以按钮渐显为例，亮度变化从控制器给出的进度开始。
 
 1. 一个控制器在 300ms 内让值从 `0.0` 变到 `1.0`。
 2. 每一帧产生一个新值。
@@ -47,13 +47,13 @@
 4. Flutter 重新绘制这块区域。
 5. 用户看到"渐显"效果。
 
-所以动画的本质是**值驱动 UI**，这和 Flutter 声明式 UI 的理念完全一致——你不需要命令式地操作 view，只需要让状态值变化，UI 自然跟着变。
+所以动画的本质是**值驱动 UI**，这和 Flutter 声明式 UI 的理念完全一致。你不需要命令式地操作 view，只需要让状态值变化，UI 自然跟着变。
 
 ---
 
 ## 2. 为什么不能直接用 Timer
 
-你可能会想：我自己写个定时器不就行了？
+你可能会想，我自己写个定时器不就行了？
 
 ```dart
 Timer.periodic(const Duration(milliseconds: 16), (timer) {
@@ -63,21 +63,21 @@ Timer.periodic(const Duration(milliseconds: 16), (timer) {
 });
 ```
 
-这确实能让东西动起来，但问题很快就会暴露：
+这确实能让东西动起来，但问题很快就会暴露。
 
-- **不跟随屏幕刷新率**：60Hz 和 120Hz 设备上表现完全不同。
-- **页面不可见时还在跑**：切到别的 tab、路由弹出、App 进后台，Timer 不会停。
-- **动画时间不精确**：容易丢帧、抖动，因为 Timer 的回调时机不保证和渲染帧对齐。
-- **无法统一暂停**：Flutter 有 `TickerMode` 机制可以一键关闭子树动画，Timer 不吃这套。
-- **不和 Flutter 帧管线协同**：即使你在 Timer 回调里 setState，也可能和 Flutter 自身的 build/layout/paint 时机错位。
+- 不跟随屏幕刷新率。60Hz 和 120Hz 设备上表现完全不同。
+- 页面不可见时还在跑。切到别的 tab、路由弹出、App 进后台，Timer 不会停。
+- 动画时间不精确。容易丢帧、抖动，因为 Timer 的回调时机不保证和渲染帧对齐。
+- 无法统一暂停。Flutter 有 `TickerMode` 机制可以一键关闭子树动画，Timer 不吃这套。
+- 不和 Flutter 帧管线协同。即使你在 Timer 回调里 setState，也可能和 Flutter 自身的 build/layout/paint 时机错位。
 
-所以 Flutter 提供了 `Ticker`——一个和帧调度系统绑定的回调机制。它是整个动画体系的基石。
+所以 Flutter 提供了 `Ticker`。一个和帧调度系统绑定的回调机制。它是整个动画体系的基石。
 
 ---
 
 ## 3. 整体架构：四个问题的回答
 
-Flutter 显式动画体系可以归纳为四个问题：
+Flutter 显式动画体系可以归纳为四个问题。
 
 | 问题 | 负责回答的角色 |
 |---|---|
@@ -86,7 +86,7 @@ Flutter 显式动画体系可以归纳为四个问题：
 | 值怎么映射到 UI 属性？ | `Tween` / `Curve` |
 | UI 怎么刷新？ | `AnimatedBuilder` / 各种 Transition |
 
-它们的关系是这样的：
+几个对象按下图的顺序发生联系。
 
 ```text
 TickerProvider（通常是 State）
@@ -101,7 +101,7 @@ Animation<T>（对外暴露当前值和状态）
 只重建局部 UI
 ```
 
-如果你理解了这条链路，后面所有的类就不再神秘——它们只是在链路的不同位置做自己的事。
+如果你理解了这条链路，后面所有的类就不再神秘。它们只是在链路的不同位置做自己的事。
 
 ---
 
@@ -109,7 +109,7 @@ Animation<T>（对外暴露当前值和状态）
 
 ### 4.1 Ticker 做了什么
 
-`Ticker` 的作用很简单：**在每一帧回调时告诉你"距离动画开始已经过去了多少时间"**。
+`Ticker` 的作用很简单。**在每一帧回调时告诉你"距离动画开始已经过去了多少时间"**。
 
 简化版伪代码长这样：
 
@@ -120,15 +120,15 @@ Ticker((Duration elapsed) {
 });
 ```
 
-它的回调频率取决于屏幕刷新率：60Hz 设备上大约每 16.67ms 一次，120Hz 上大约每 8.33ms 一次。掉帧时间隔也会变大。
+它的回调频率取决于屏幕刷新率。60Hz 设备上大约每 16.67ms 一次，120Hz 上大约每 8.33ms 一次。掉帧时间隔也会变大。
 
-所以动画不能假设"每帧固定增加某个值"，而应该根据真实的 elapsed 时间来计算进度——这正是 AnimationController 帮你做的事。
+所以动画不能假设"每帧固定增加某个值"，而应该根据真实的 elapsed 时间来计算进度。这正是 AnimationController 帮你做的事。
 
-> 官方文档：[Ticker class](https://api.flutter.dev/flutter/scheduler/Ticker-class.html)，其中明确了静音（muted）期间时间仍然流逝、回调不再触发的语义。
+> 官方文档，[Ticker class](https://api.flutter.dev/flutter/scheduler/Ticker-class.html)，其中明确了静音（muted）期间时间仍然流逝、回调不再触发的语义。
 
 ### 4.2 Ticker 不是渲染线程
 
-Ticker 运行在 Flutter framework 侧，它不是 GPU、不是 Skia、也不是独立线程。它只是在 Flutter 的帧管线里注册了一个回调：
+Ticker 运行在 Flutter framework 侧，它不是 GPU、不是 Skia、也不是独立线程。它只是在 Flutter 的帧管线里注册了一个回调。
 
 ```text
 handleBeginFrame（引擎通知 framework：新帧来了）
@@ -138,7 +138,7 @@ handleDrawFrame（同一帧的绘制阶段）
     ↓ rasterization（光栅化，由 raster 线程异步完成）
 ```
 
-Ticker 的角色是"提醒者"：下一帧来了，你的动画值该更新了。真正的渲染还是要走 Flutter 的完整管线。
+Ticker 的角色是"提醒者"。下一帧来了，你的动画值该更新了。真正的渲染还是要走 Flutter 的完整管线。
 
 ### 4.3 Ticker 和 Timer 的核心区别
 
@@ -151,7 +151,7 @@ Ticker 的角色是"提醒者"：下一帧来了，你的动画值该更新了�
 | 时间模型 | 基于 frame elapsed | 基于计时器回调 |
 | 适合业务倒计时 | 不推荐 | 可以 |
 
-简单记：**驱动 UI 动画用 Ticker，驱动业务逻辑用 Timer**。
+简单记，**驱动 UI 动画用 Ticker，驱动业务逻辑用 Timer**。
 
 ---
 
@@ -159,7 +159,7 @@ Ticker 的角色是"提醒者"：下一帧来了，你的动画值该更新了�
 
 ### 5.1 vsync 不是布尔值
 
-你写 AnimationController 时一定见过这个：
+你写 AnimationController 时一定见过这个。
 
 ```dart
 AnimationController(
@@ -168,18 +168,18 @@ AnimationController(
 );
 ```
 
-这里的 `vsync` 类型是 `TickerProvider`——一个能创建 Ticker 的对象，不是布尔值，也不是屏幕刷新率本身。
+这里的 `vsync` 类型是 `TickerProvider`。一个能创建 Ticker 的对象，不是布尔值，也不是屏幕刷新率本身。
 
-"vsync"这个名字来自图形领域的垂直同步（vertical synchronization），意思是让画面更新和屏幕刷新节奏对齐。在 Flutter 里，传入 vsync 的目的是：
+vsync 来自图形领域的垂直同步（vertical synchronization），用于让画面更新跟上屏幕刷新节奏。Flutter 通过 vsync 把动画接到帧调度上。
 
-1. 让动画由 Flutter 的帧调度驱动（而不是自己起 Timer）。
+1. 把动画交给 Flutter 的帧调度驱动，回调就能和刷新帧配合。
 2. 当页面不可见或 `TickerMode` 关闭时，ticker 可以自动暂停。
 3. 避免后台无意义消耗资源。
 4. 让调试工具能追踪 ticker 来源。
 
 ### 5.2 为什么不能直接 new 一个 Ticker
 
-理论上你可以 `Ticker(callback)` 直接创建，但不推荐。因为官方的 mixin 会把 Ticker 和当前 State 的生命周期、TickerMode、调试信息全部关联起来。绕开它们，你很容易遇到：
+理论上你可以 `Ticker(callback)` 直接创建，但不推荐。因为官方的 mixin 会把 Ticker 和当前 State 的生命周期、TickerMode、调试信息全部关联起来。绕开它们，你很容易遇到。
 
 - 页面不可见但动画还在跑
 - 路由切走后仍消耗资源
@@ -188,7 +188,7 @@ AnimationController(
 
 ### 5.3 两个 TickerProvider mixin
 
-**SingleTickerProviderStateMixin**——一个 State 只创建一个 AnimationController 时用：
+SingleTickerProviderStateMixin。一个 State 只创建一个 AnimationController 时用。
 
 ```dart
 class _MyPageState extends State<MyPage> with SingleTickerProviderStateMixin {
@@ -208,7 +208,7 @@ class _MyPageState extends State<MyPage> with SingleTickerProviderStateMixin {
 }
 ```
 
-**TickerProviderStateMixin**——一个 State 需要多个 AnimationController 时用：
+TickerProviderStateMixin。一个 State 需要多个 AnimationController 时用。
 
 ```dart
 class _MyPageState extends State<MyPage> with TickerProviderStateMixin {
@@ -231,13 +231,13 @@ class _MyPageState extends State<MyPage> with TickerProviderStateMixin {
 }
 ```
 
-选择原则很简单：**一个 controller 用 Single，多个用普通版**。Single 版会在 debug 模式下帮你发现意外创建多个 ticker 的问题。
+选择原则很简单，**一个 controller 用 Single，多个用普通版**。Single 版会在 debug 模式下帮你发现意外创建多个 ticker 的问题。
 
-> 官方文档：[SingleTickerProviderStateMixin](https://api.flutter.dev/flutter/widgets/SingleTickerProviderStateMixin-mixin.html)、[TickerProviderStateMixin](https://api.flutter.dev/flutter/widgets/TickerProviderStateMixin-mixin.html)。
+> 官方文档，[SingleTickerProviderStateMixin](https://api.flutter.dev/flutter/widgets/SingleTickerProviderStateMixin-mixin.html)、[TickerProviderStateMixin](https://api.flutter.dev/flutter/widgets/TickerProviderStateMixin-mixin.html)。
 
 ### 5.4 TickerMode 的作用
 
-`TickerMode` 可以控制子树内所有 ticker 是否启用：
+`TickerMode` 可以控制子树内所有 ticker 是否启用。
 
 ```dart
 TickerMode(
@@ -246,21 +246,21 @@ TickerMode(
 )
 ```
 
-注意：TickerMode 只是让 ticker 静音，并没有把 controller 暂停在原地。控制器的时间概念还在走，只是不再主动发帧回调。这就是为什么界面切到不可见区域后，动画不会继续吃 UI 刷新资源。
+TickerMode 只是让 ticker 静音，并没有把 controller 暂停在原地。控制器的时间概念还在走，只是不再主动发帧回调。这就是为什么界面切到不可见区域后，动画不会继续吃 UI 刷新资源。
 
-还要注意一个容易被忽略的后果：静音期间 Ticker 内部的起始时间戳不会被重置，所以恢复可见后，动画**不会从暂停处平滑继续**，而是直接跳到"当前时刻本应到达"的进度。官方文档的原话是："Animations driven by such tickers are not paused, they just don't call their callbacks. Time still elapses."
+还要注意一个容易被忽略的后果。静音期间 Ticker 内部的起始时间戳不会被重置，所以恢复可见后，动画**不会从暂停处平滑继续**，而是直接跳到"当前时刻本应到达"的进度。官方文档的原话是"Animations driven by such tickers are not paused, they just don't call their callbacks. Time still elapses."
 
-> 官方文档：[TickerMode class](https://api.flutter.dev/flutter/widgets/TickerMode-class.html)。
+> 官方文档，[TickerMode class](https://api.flutter.dev/flutter/widgets/TickerMode-class.html)。
 
 ---
 
 ## 6. AnimationController：时间轴控制器
 
-`AnimationController` 是显式动画的核心。它本身继承自 `Animation<double>`，所以它既是一个控制器，也是一个动画对象。（官方文档：[AnimationController class](https://api.flutter.dev/flutter/animation/AnimationController-class.html)）
+`AnimationController` 是显式动画的核心。它本身继承自 `Animation<double>`。需要控制动画时可直接调用 controller，需要监听值时也可以把它当作动画对象。（官方文档，[AnimationController class](https://api.flutter.dev/flutter/animation/AnimationController-class.html)）
 
 ### 6.1 它负责什么
 
-从使用者角度，AnimationController 负责：
+从使用者角度，AnimationController 负责。
 
 1. 定义动画时长
 2. 定义动画值范围（默认 0.0 ~ 1.0）
@@ -270,7 +270,7 @@ TickerMode(
 6. 通知监听者当前值变化
 7. 绑定 Ticker 来跟随每一帧更新
 
-它真正关心的是"值怎么走"，而不是"值本身"。它接收 vsync 后，内部会从 TickerProvider 那里拿到 ticker，再用每一帧的回调去推进当前值。
+它负责描述值如何随时间变化。它接收 vsync 后，内部会从 TickerProvider 那里拿到 ticker，再用每一帧的回调去推进当前值。
 
 ### 6.2 最常见的构造方式
 
@@ -283,7 +283,7 @@ AnimationController(
 
 默认值范围是 `lowerBound: 0.0`、`upperBound: 1.0`。`forward()` 会让 value 从 0.0 走到 1.0。
 
-你也可以自定义范围：
+你也可以自定义范围。
 
 ```dart
 controller = AnimationController(
@@ -294,11 +294,11 @@ controller = AnimationController(
 );
 ```
 
-但工程上更推荐保持 controller 为 0~1，然后用 Tween 做映射——这样职责更清晰：controller 管时间进度，Tween 管数值映射。
+但工程上更推荐保持 controller 为 0~1，然后用 Tween 做映射。这样职责更清晰。controller 管时间进度，Tween 管数值映射。
 
 ### 6.3 播放控制 API
 
-这些方法语义不同，用对场景很重要：
+这些方法语义不同，用对场景很重要。
 
 | 方法 | 语义 | 要点 |
 |---|---|---|
@@ -312,9 +312,9 @@ controller = AnimationController(
 | `fling()` | 物理惯性动画 | 适合手势释放后的惯性效果 |
 | `dispose()` | 释放资源 | 之后不可再使用 |
 
-**stop() 和 reset() 的区别经常被混淆**：stop 只是停住，reset 会回到起点并改变状态。
+stop() 和 reset() 的区别经常被混淆，stop 只是停住，reset 会回到起点并改变状态。
 
-**forward() 如果没有设 duration 会报错**——这说明控制器只负责执行，具体跑多久必须先定义清楚。
+forward() 如果没有设 duration 会报错。这说明控制器只负责执行，具体跑多久必须先定义清楚。
 
 ### 6.4 动画状态（AnimationStatus）
 
@@ -329,7 +329,7 @@ value 告诉你"现在是多少"，status 告诉你"走到哪一步了"。动画
 
 ### 6.5 reverseDuration
 
-如果正向和反向播放节奏不同，可以单独设置 `reverseDuration`：
+如果正向和反向播放节奏不同，可以单独设置 `reverseDuration`。
 
 ```dart
 AnimationController(
@@ -349,13 +349,13 @@ AnimationController(
 
 ## 7. Tween：把进度翻译成业务值
 
-AnimationController 默认只给你一个 double，通常是 0.0~1.0。但 UI 需要的值各种各样：
+AnimationController 默认只给你一个 double，通常是 0.0~1.0。但 UI 需要的值各种各样。
 
-- 宽度：100.0 ~ 300.0
-- 透明度：0.0 ~ 1.0
-- 颜色：Colors.red ~ Colors.blue
-- 偏移：Offset.zero ~ Offset(100, 0)
-- 圆角：0 ~ 20
+- 宽度，100.0 ~ 300.0
+- 透明度，0.0 ~ 1.0
+- 颜色，Colors.red ~ Colors.blue
+- 偏移，Offset.zero ~ Offset(100, 0)
+- 圆角，0 ~ 20
 
 这时候需要 `Tween`。
 
@@ -390,7 +390,7 @@ final animation = Tween<double>(begin: 100, end: 300).animate(controller);
 
 ### 7.3 TweenSequence：分段插值
 
-如果一个动画需要拆成多个阶段（比如先放大再缩小），用 `TweenSequence`：
+如果一个动画需要拆成多个阶段（比如先放大再缩小），用 `TweenSequence`。
 
 ```dart
 final scale = TweenSequence<double>([
@@ -413,13 +413,13 @@ final scale = TweenSequence<double>([
 
 线性动画看起来很机械。Curve 的作用是**不改变最终范围，只改变中间过程**。
 
-线性进度：`0.0 → 0.1 → 0.2 → 0.3 → ... → 1.0`
+线性进度，`0.0 → 0.1 → 0.2 → 0.3 → ... → 1.0`
 
-缓出进度：`0.0 → 0.19 → 0.36 → 0.51 → ... → 1.0`
+缓出进度，`0.0 → 0.19 → 0.36 → 0.51 → ... → 1.0`
 
 ### 8.1 两种写法
 
-**方式一：CurvedAnimation**——包装现成 Animation，还能分别设正向和反向曲线：
+方式一，CurvedAnimation。包装现成 Animation，还能分别设正向和反向曲线。
 
 ```dart
 final curved = CurvedAnimation(
@@ -431,7 +431,7 @@ final curved = CurvedAnimation(
 final width = Tween<double>(begin: 100, end: 300).animate(curved);
 ```
 
-**方式二：CurveTween + chain / drive**——适合链式组合：
+方式二，CurveTween + chain / drive。适合链式组合。
 
 ```dart
 final animation = Tween<double>(begin: 100, end: 300)
@@ -439,7 +439,7 @@ final animation = Tween<double>(begin: 100, end: 300)
     .animate(controller);
 ```
 
-或者用 `drive`：
+或者用 `drive`。
 
 ```dart
 final animation = controller
@@ -447,11 +447,11 @@ final animation = controller
     .drive(Tween<double>(begin: 0, end: 300));
 ```
 
-两种写法效果接近，区别在于 CurvedAnimation 更适合包装现成动画，CurveTween 更适合串在链路里。一般习惯：先把时间节奏调顺，再把进度翻译成目标值。
+两种写法效果接近，区别在于 CurvedAnimation 更适合包装现成动画，CurveTween 更适合串在链路里。一般习惯。先把时间节奏调顺，再把进度翻译成目标值。
 
 ### 8.2 Interval：时间切片
 
-`Interval(begin, end)` 是一种特殊的 Curve，表示只在整个动画的某个区间内生效：
+`Interval(begin, end)` 是一种特殊的 Curve，表示只在整个动画的某个区间内生效。
 
 ```dart
 CurvedAnimation(
@@ -460,13 +460,12 @@ CurvedAnimation(
 )
 ```
 
-意思是：
 
-- controller 进度 0.0~0.2：这个动画保持开始值
-- controller 进度 0.2~0.75：这个动画运行
-- controller 进度 0.75~1.0：这个动画保持结束值
+- controller 进度 0.0~0.2。这个动画保持开始值
+- controller 进度 0.2~0.75。这个动画运行
+- controller 进度 0.75~1.0。这个动画保持结束值
 
-适合做分段动画编排——用一个 controller 同时驱动多个错开时间的动画。
+适合做分段动画编排，用一个 controller 同时驱动多个错开时间的动画。
 
 ---
 
@@ -474,7 +473,7 @@ CurvedAnimation(
 
 `Animation<T>` 是整条链路对外的统一接口。
 
-它表示一个会随时间变化的值，提供：
+动画对象会随时间提供当前值和运行状态。
 
 - `value`：当前值
 - `status`：当前状态（dismissed / forward / reverse / completed）
@@ -491,7 +490,7 @@ CurvedAnimation(
 
 ### 9.2 Animation 不负责播放
 
-这是一个容易写偏的点：`Animation` 只是承载变化结果，真正决定怎么动的是 `AnimationController`。
+这是一个容易写偏的点。`Animation` 只是承载变化结果，真正决定怎么动的是 `AnimationController`。
 
 ### 9.3 两种监听的区别
 
@@ -501,7 +500,7 @@ CurvedAnimation(
 | 适合做 UI 刷新 | 可以，但推荐 AnimatedBuilder | 不适合 |
 | 适合做流程控制 | 不推荐 | 推荐（如完成后触发下一步） |
 
-典型的状态监听——动画完成后反向播放：
+典型的状态监听，动画完成后反向播放。
 
 ```dart
 controller.addStatusListener((status) {
@@ -515,7 +514,7 @@ controller.addStatusListener((status) {
 
 ## 10. AnimatedBuilder：只重建该重建的部分
 
-最原始的刷新 UI 写法：
+最原始的刷新 UI 写法如下。
 
 ```dart
 controller.addListener(() {
@@ -527,9 +526,9 @@ controller.addListener(() {
 
 ### 10.1 AnimatedBuilder 做了什么
 
-`AnimatedBuilder` 真正的价值在于：
+`AnimatedBuilder` 的用途是缩小动画每帧需要重建的范围。
 
-> **把动画监听和局部 rebuild 封装起来，并允许你把不变子树通过 child 缓存下来。**
+> 把动画监听和局部 rebuild 封装起来，并允许你把不变子树通过 child 缓存下来。
 
 ```dart
 AnimatedBuilder(
@@ -544,15 +543,15 @@ AnimatedBuilder(
 )
 ```
 
-`child` 参数不是装饰——只要 builder 里有一部分内容跟动画无关，就应该把它提到 child 里。这样 builder 里拿到的 child 可以直接复用，不会跟着每帧一起重建。
+`child` 参数不是装饰，只要 builder 里有一部分内容跟动画无关，就应该把它提到 child 里。这样 builder 里拿到的 child 可以直接复用，不会跟着每帧一起重建。
 
 ### 10.2 AnimatedBuilder 监听的是 Listenable
 
-名字虽然叫 AnimatedBuilder，但 `animation` 参数的类型是 `Listenable`。所以它也能监听 `ChangeNotifier`、`ValueNotifier`。如果你只是监听非动画类型的 Listenable，`ListenableBuilder` 在语义上更直观，能力上没区别。（官方文档：[AnimatedBuilder class](https://api.flutter.dev/flutter/widgets/AnimatedBuilder-class.html)）
+名字虽然叫 AnimatedBuilder，但 `animation` 参数的类型是 `Listenable`。所以它也能监听 `ChangeNotifier`、`ValueNotifier`。如果你只是监听非动画类型的 Listenable，`ListenableBuilder` 在语义上更直观，能力上没区别。（官方文档，[AnimatedBuilder class](https://api.flutter.dev/flutter/widgets/AnimatedBuilder-class.html)）
 
 ### 10.3 AnimatedWidget：封装可复用动画组件
 
-如果需要封装通用动画组件，可以用 `AnimatedWidget`：
+如果需要封装通用动画组件，可以用 `AnimatedWidget`。
 
 ```dart
 class FadeBox extends AnimatedWidget {
@@ -611,14 +610,14 @@ build / layout / paint
 
 ### AnimationController 如何计算 value？
 
-假设 duration = 300ms，lowerBound = 0.0，upperBound = 1.0，当 elapsed = 150ms：
+假设 duration = 300ms，lowerBound = 0.0，upperBound = 1.0，当 elapsed = 150ms。
 
 ```
 progress = elapsed / duration = 150 / 300 = 0.5
 value = lowerBound + (upperBound - lowerBound) * progress = 0.0 + 1.0 * 0.5 = 0.5
 ```
 
-一个容易误解的细节：源码里 `_animateToInternal` 会把动画时长乘以**剩余路程比例**——`simulationDuration = directionDuration * (target - value).abs() / (upperBound - lowerBound)`。也就是说，如果 value 已经在 0.5 时调用 `forward()`，实际只会跑 150ms 而不是完整的 300ms；上面的公式之所以成立，是因为从起点出发时剩余比例恰好是 1。反向播放时 `directionDuration` 会优先用 `reverseDuration`。
+一个容易误解的细节，源码里 `_animateToInternal` 会把动画时长乘以**剩余路程比例**。`simulationDuration = directionDuration * (target - value).abs() / (upperBound - lowerBound)`。如果在 value 已经达到 0.5 时调用 `forward()`，300ms 里只剩 150ms。上面的公式从起点开始算，剩余比例恰好是 1。反向播放时 `directionDuration` 会优先用 `reverseDuration`。
 
 实际源码里还会涉及 simulation、方向、bounded/unbounded、tolerance 等，但理解上可以先认为：**AnimationController 是一个基于 elapsed 时间计算当前 value 的控制器**。
 
@@ -626,7 +625,7 @@ value = lowerBound + (upperBound - lowerBound) * progress = 0.0 + 1.0 * 0.5 = 0.
 
 ## 12. 第一个完整示例：缩放淡入
 
-这是一个可以直接运行的最小示例，包含所有关键要素：
+这是一个可以直接运行的最小示例，包含所有关键要素。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -732,13 +731,13 @@ class _AnimationControllerBasicPageState
 7. **dispose** 释放 controller
 8. **status 检查** 控制正向/反向切换
 
-不要写成 `_controller.addListener(() { setState(() {}); })`——这会让整个页面每帧重建。
+不要写成 `_controller.addListener(() { setState(() {}); })`，这会让整个页面每帧重建。
 
 ---
 
 ## 13. 进阶实战一：点赞弹跳按钮
 
-业务中经常需要点击时做弹性缩放动画。这里用 `TweenSequence` 实现一个两阶段动效：先放大再缩回。
+业务中经常需要点击时做弹性缩放动画。这里用 `TweenSequence` 实现一个两阶段动效。先放大再缩回。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -849,8 +848,8 @@ class _LikeBounceButtonState extends State<LikeBounceButton>
 ### 设计要点
 
 - **TweenSequence** 把动画拆成两段，比简单 Tween 更符合点赞弹跳的自然手感
-- **onChanged 先执行**：UI 图标先切换成实心红色，然后执行弹跳。如果希望动画结束后再切换，把两行换位置即可
-- **组件封装**：LikeBounceButton 把动画逻辑完全封装，外部只需要传 `liked` 和 `onChanged`
+- onChanged 先执行。UI 图标先切换成实心红色，然后执行弹跳。如果希望动画结束后再切换，把两行换位置即可
+- 组件封装（LikeBounceButton 把动画逻辑完全封装，外部只需要传 `liked` 和 `onChanged`）
 
 ---
 
@@ -959,13 +958,13 @@ class _EntranceListItemState extends State<EntranceListItem>
 
 - `Future.delayed` 后**必须**检查 `mounted`，否则 item 在延迟期间被回收后再操作 controller 会出错
 - 几十个 item 的一次性入场动画通常可接受；如果是大量持续循环动画，要考虑只给可见区域做动画
-- 这里用了 `FadeTransition` 和 `SlideTransition` 而不是 AnimatedBuilder，它们是封装好的 Transition Widget，内部已经处理了动画监听
+- 这里用 `FadeTransition` 和 `SlideTransition`，因为这两个现成的 Transition Widget 已经处理了动画监听，无须再套 AnimatedBuilder
 
 ---
 
 ## 15. 进阶实战三：单 Controller 多阶段编排
 
-复杂页面经常需要一组动画按时间编排：标题先淡入，卡片跟着上滑，按钮最后出现。用一个 controller + 多个 Interval 就能实现。
+复杂页面经常需要一组动画按时间编排。标题先淡入，卡片跟着上滑，按钮最后出现。用一个 controller + 多个 Interval 就能实现。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -1235,7 +1234,7 @@ class RadarPainter extends CustomPainter {
 
 ### 为什么性能更好
 
-关键在构造函数里：
+关键在构造函数里。
 
 ```dart
 RadarPainter({required this.progress}) : super(repaint: progress);
@@ -1245,15 +1244,15 @@ RadarPainter({required this.progress}) : super(repaint: progress);
 
 如果你的动画主要是 Canvas 绘制，应该优先考虑这种方式。
 
-`RepaintBoundary` 把动画重绘区域隔离出来，减少对周围 UI 的影响。但不要滥用，它自身也有成本——适合动画区域独立、周围 UI 复杂但不变的场景。
+`RepaintBoundary` 把动画重绘区域隔离出来，减少对周围 UI 的影响。但不要滥用，它自身也有成本。适合动画区域独立、周围 UI 复杂但不变的场景。
 
 ---
 
 ## 17. 显式动画 vs 隐式动画：什么时候用哪个
 
-Flutter 动画分两大类：
+Flutter 动画分两大类。
 
-**隐式动画**：`AnimatedContainer`、`AnimatedOpacity`、`AnimatedPositioned`、`TweenAnimationBuilder` 等
+隐式动画，`AnimatedContainer`、`AnimatedOpacity`、`AnimatedPositioned`、`TweenAnimationBuilder` 等
 
 ```dart
 AnimatedContainer(
@@ -1263,13 +1262,13 @@ AnimatedContainer(
 )
 ```
 
-优点：简单、声明式、不需要手动 controller、生命周期由组件内部管理
-缺点：控制能力弱，不方便暂停/反向/串联，不适合手势驱动
+优点，简单、声明式、不需要手动 controller、生命周期由组件内部管理
+缺点，控制能力弱，不方便暂停/反向/串联，不适合手势驱动
 
-**显式动画**：`AnimationController` + `Animation` + `Tween`
+显式动画，`AnimationController` + `Animation` + `Tween`
 
-优点：可控性强，可暂停/反向/重复/跳转，可配合手势和物理模拟，可做复杂编排
-缺点：代码更多，必须管理生命周期，容易忘记 dispose
+优点，可控性强，可暂停/反向/重复/跳转，可配合手势和物理模拟，可做复杂编排
+缺点，代码更多，必须管理生命周期，容易忘记 dispose
 
 ### 选型原则
 
@@ -1309,7 +1308,7 @@ AnimationController 和 Widget tree、TickerMode、页面生命周期强相关�
 
 ### 推荐的做法
 
-业务状态和动画分离：
+业务状态和动画分离。
 
 ```dart
 // 业务状态层
@@ -1341,7 +1340,7 @@ class LikeViewState extends State<LikeView> with SingleTickerProviderStateMixin 
 
 ### 什么时候可以把 controller 放到外部
 
-可以，但要满足条件：
+可以，但要满足条件如下。
 1. 外部对象生命周期和页面严格绑定
 2. 能安全传入 TickerProvider
 3. 能保证 dispose 时机
@@ -1380,19 +1379,19 @@ dispose 顺序：先释放自己创建的 controller，再调用 `super.dispose(
 
 实际报错形如 `_MyPageState#00000(❤️) was disposed with an active Ticker.`，来自 TickerProviderStateMixin / SingleTickerProviderStateMixin 的 dispose 检查。
 
-原因：controller 没有 dispose / dispose 顺序错（super.dispose() 之后才释放 controller）/ 延迟任务触发动画但 State 已销毁
+原因是controller 没有 dispose / dispose 顺序错（super.dispose() 之后才释放 controller）/ 延迟任务触发动画但 State 已销毁
 
-解决：确保在 `super.dispose()` 之前释放 controller，异步回调前检查 `mounted`
+解决，确保在 `super.dispose()` 之前释放 controller，异步回调前检查 `mounted`
 
 **② SingleTickerProviderStateMixin can only be used as a TickerProvider once**
 
-原因：用了 Single mixin 却创建了多个 controller
+原因是用了 Single mixin 却创建了多个 controller
 
-解决：换成 `TickerProviderStateMixin`
+解决，换成 `TickerProviderStateMixin`
 
 **③ setState() called after dispose()**
 
-原因：异步延迟动画没检查 mounted
+原因是异步延迟动画没检查 mounted
 
 ```dart
 // 错误
@@ -1409,24 +1408,24 @@ Future.delayed(const Duration(seconds: 1), () {
 
 **④ AnimationController.forward() called after dispose()**
 
-原因：controller 已释放后又被调用（网络请求回来、Stream 回调、页面 pop 后事件仍传回）
+原因是controller 已释放后又被调用（网络请求回来、Stream 回调、页面 pop 后事件仍传回）
 
-解决：异步回调前检查 `mounted`，并在 dispose 中取消外部订阅
+解决，异步回调前检查 `mounted`，并在 dispose 中取消外部订阅
 
 **⑤ 动画不动**
 
-排查顺序：
+排查顺序如下。
 1. 有没有调用 `forward()`
 2. duration 是否为 null
 3. controller value 是不是已经在 upperBound
 4. TickerMode 是否 disabled
 5. UI 是否在监听 animation（AnimatedBuilder 的 animation 参数有没有传）
 
-调试方法：`print(_controller.value)` 和 `print(_controller.status)`
+调试方法，`print(_controller.value)` 和 `print(_controller.status)`
 
 ### didUpdateWidget 里处理动画参数更新
 
-当动画参数来自父组件、父组件可能更新参数时，需要在 didUpdateWidget 里同步 controller：
+当动画参数来自父组件、父组件可能更新参数时，需要在 didUpdateWidget 里同步 controller。
 
 ```dart
 @override
@@ -1442,13 +1441,13 @@ void didUpdateWidget(covariant ProgressBar oldWidget) {
 }
 ```
 
-关键：controller 只创建一次，Tween 可以在参数变化时重建。
+关键，controller 只创建一次，Tween 可以在参数变化时重建。
 
 ---
 
 ## 20. 性能优化要点
 
-动画性能问题通常不在 AnimationController 本身，而在每帧触发后你做了什么。
+排查动画性能，通常要看 AnimationController 更新后每一帧触发了多少重建、布局和绘制。
 
 ### 避免每帧重建大子树
 
@@ -1470,7 +1469,7 @@ FadeTransition、ScaleTransition、SlideTransition、RotationTransition 等已�
 
 ### 注意 Opacity 的成本
 
-Opacity 某些情况会触发离屏缓冲（saveLayer）。简单组件可以接受，大面积复杂透明动画要注意。替代思路：FadeTransition、缩小透明动画区域、加 RepaintBoundary。
+Opacity 某些情况会触发离屏缓冲（saveLayer）。简单组件可以接受，大面积复杂透明动画要注意。替代思路。FadeTransition、缩小透明动画区域、加 RepaintBoundary。
 
 ### 动画期间不做重计算
 
@@ -1495,7 +1494,7 @@ TickerMode(
 )
 ```
 
-列表里很多 item 都有循环动画时，要考虑：
+列表里有很多循环动画时，可以检查屏幕外还有多少动画在运行。
 - 滑出屏幕后是否暂停
 - 页面切后台是否暂停
 - 是否可以合并为一个全局 controller
@@ -1504,7 +1503,7 @@ TickerMode(
 
 ## 21. 源码阅读路线
 
-如果想深入源码，建议按这个顺序：
+如果想深入源码，建议按这个顺序如下。
 
 ### 第一层：Animation 抽象
 
@@ -1526,7 +1525,7 @@ TickerMode(
 
 看 `scheduleFrameCallback`、`handleBeginFrame`、`handleDrawFrame`。理解 Flutter 如何接收 engine 的 frame 信号、transient callback 是什么、animation tick 在 frame pipeline 的哪个阶段执行。
 
-源码位置（也可在 [flutter/flutter 仓库](https://github.com/flutter/flutter/tree/main/packages/flutter/lib/src/animation) 在线阅读）：
+源码位置（也可在 [flutter/flutter 仓库](https://github.com/flutter/flutter/tree/main/packages/flutter/lib/src/animation) 在线阅读）。
 ```
 packages/flutter/lib/src/animation/
 packages/flutter/lib/src/scheduler/ticker.dart
@@ -1537,6 +1536,6 @@ packages/flutter/lib/src/widgets/ticker_provider.dart
 
 ## 22. 一句话记忆
 
-> **Ticker 跟着帧走，AnimationController 跟着时间算值，Curve 调整节奏，Tween 把进度翻译成业务值，AnimatedBuilder 只重建该重建的部分。**
+> Ticker 跟着帧走，AnimationController 跟着时间算值，Curve 调整节奏，Tween 把进度翻译成业务值，AnimatedBuilder 只重建该重建的部分。
 
 如果你记住了这条链路和每个角色的分工，Flutter 显式动画就不再神秘。

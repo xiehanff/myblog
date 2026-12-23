@@ -1,25 +1,23 @@
 # 07 BindingBase 与平台常量：框架认为自己在哪运行
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2)
+> Flutter 3.44.8 (058e0af2c2)
 > 源码路径 `foundation/binding.dart`（993 行）、`foundation/platform.dart`（114 行）、`foundation/constants.dart`（96 行）
 
 ## 一、问题
 
-`dart:ui` 给出的接口有一个共同特征：**很多能力只有一个回调槽位**。
+`dart:ui` 的不少接口只有一个回调槽位。帧耗时就是其中一个例子。
 
 ```dart
 platformDispatcher.onReportTimings = ...;   // 只能有一个
 ```
 
-而框架里有多个模块都想听帧耗时：性能面板要听、`SchedulerBinding` 要听、业务埋点也想听。一个槽位显然不够。
+性能面板、`SchedulerBinding` 和业务埋点都可能需要帧耗时。进程里唯一的 binding 负责接入这个回调，再分发给各个监听者。
 
-于是需要有人做**多路复用**，并且这个"人"必须是全进程唯一的。这就是 binding。
-
-错误直觉是：`WidgetsFlutterBinding.ensureInitialized()` 是一句"初始化 Flutter"的仪式性代码，可有可无。实际上它决定了整个框架能不能工作——本文讲清 binding 的约定、启动顺序，以及框架是如何知道自己"跑在什么平台、什么构建模式"的。
+`WidgetsFlutterBinding.ensureInitialized()` 建立这类接线，让框架能够正常工作。下面从 binding 的初始化顺序讲起，再看框架怎样识别平台和构建模式。
 
 ## 二、最小 Demo
 
-按 `binding.dart:92-146` 文档给出的官方写法，自己写一个 binding mixin 和对应的 binding 类：
+按 `binding.dart:92-146` 文档给出的官方写法，自己写一个 binding mixin 和对应的 binding 类。
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -57,7 +55,7 @@ void main() {
 }
 ```
 
-注意第 3 步：如果先 `runApp()` 再调 `ensureInitialized()`，`WidgetsBinding._instance` 已经非空，你的 `LoggingFlutterBinding` 永远不会被构造——`LoggingBinding.instance` 随后会抛错。
+注意第 3 步，如果先 `runApp()` 再调 `ensureInitialized()`，`WidgetsBinding._instance` 已经非空，你的 `LoggingFlutterBinding` 永远不会被构造。`LoggingBinding.instance` 随后会抛错。
 
 ## 三、入口锚点
 
@@ -108,7 +106,7 @@ BindingBase() {
 }
 ```
 
-四个断言各自守卫一件事：
+四个断言各自守卫一件事。
 
 | 断言 | 守卫什么 |
 |---|---|
@@ -117,9 +115,9 @@ BindingBase() {
 | `!_debugServiceExtensionsRegistered` | 不能重复注册 service extension |
 | `_debugServiceExtensionsRegistered` | 子类必须调用 `super.initServiceExtensions()` |
 
-中间两个是最有价值的设计：**它把"你忘了调 super"从一个难以定位的运行时问题，变成了一条明确的断言失败消息。**
+中间两个是最有价值的设计。**它把"你忘了调 super"从一个难以定位的运行时问题，变成了一条明确的断言失败消息。**
 
-所有 binding mixin 的 `initInstances` 都必须 `super.initInstances()` 打头。mixin 组合链正是靠这一步串起来的——少了它，链上后面的 mixin 的 `initInstances` 全部不会执行，而失败现象会出现在很远的地方。
+所有 binding mixin 的 `initInstances` 都必须 `super.initInstances()` 打头。mixin 组合链正是靠这一步串起来的。少了它，链上后面的 mixin 的 `initInstances` 全部不会执行，而失败现象会出现在很远的地方。
 
 ### 4.2 mixin 链：`WidgetsFlutterBinding` 的组装方式
 
@@ -136,7 +134,7 @@ class WidgetsFlutterBinding extends BindingBase
         WidgetsBinding {
 ```
 
-**这个 `with` 顺序不是随意的**。每个 mixin 都声明了 `on` 约束，比如：
+这个 `with` 顺序不是随意的。每个 mixin 都声明了 `on` 约束，比如：
 
 ```dart
 mixin SchedulerBinding on BindingBase                                    // scheduler/binding.dart:250
@@ -148,18 +146,18 @@ mixin RendererBinding on ...                                            // rende
 
 `on` 约束要求"混入这个 mixin 的类必须已经实现了那些能力"，所以顺序必须满足依赖。而 `initInstances` 的执行顺序由链式 `super` 决定，大致对应"从底层能力到上层能力"。
 
-**`BindingBase.platformDispatcher` 这个间接层的意义**：
+`BindingBase.platformDispatcher` 这个间接层的意义
 
 ```dart
 // binding.dart:249
 ui.PlatformDispatcher get platformDispatcher => ui.PlatformDispatcher.instance;
 ```
 
-实现体只是转手，看起来毫无价值。但文档解释了它的用途：`TestWidgetsFlutterBinding` 可以**重写这个 getter** 返回一个假的 `PlatformDispatcher`。所有 binding 都通过这里拿 dispatcher，于是测试可以替换掉整个平台层。这是一处典型的"为可测试性预留的接缝"。
+实现体只是转手，看起来毫无价值。但文档解释了它的用途。`TestWidgetsFlutterBinding` 可以**重写这个 getter** 返回一个假的 `PlatformDispatcher`。所有 binding 都通过这里拿 dispatcher，于是测试可以替换掉整个平台层。这是一处典型的"为可测试性预留的接缝"。
 
 ### 4.3 `checkInstance`：把错误信息写成文档
 
-这是 foundation 里最值得读的一段错误处理代码。它按四种失败形态分别给出指引（`binding.dart:312-404`）：
+这是 foundation 里最值得读的一段错误处理代码。它按四种失败形态分别给出指引（`binding.dart:312-404`）。
 
 | 失败形态 | 错误摘要 | 提示的根因 |
 |---|---|---|
@@ -179,7 +177,7 @@ ErrorHint(
 ),
 ```
 
-**错误信息是框架里最容易被忽略、但信息密度最高的文档。** 它回答的是"这个 API 的契约是什么"，而不是"哪里出错了"。第七节的实验会给出一个反例：这段精心写的文案，在 debug 模式下其实走不到。
+框架的错误信息常会直接写出 API 的使用条件。第七节的实验可以用来看看这段信息何时出现。这段精心写的文案，在 debug 模式下其实走不到。
 
 ### 4.4 平台常量：全部是编译期常量
 
@@ -193,7 +191,7 @@ const bool kIsWeb = bool.fromEnvironment('dart.library.js_interop');
 const bool kIsWasm = bool.fromEnvironment('dart.tool.dart2wasm');
 ```
 
-全部是 `const`，而且是 `bool.fromEnvironment` 这种**编译期可求值**的形式。这一点很关键：
+全部是 `const`，而且是 `bool.fromEnvironment` 这种**编译期可求值**的形式。这一点很关键。
 
 ```dart
 // 这类写法在 release 构建里整块被 tree shake 掉
@@ -202,9 +200,9 @@ if (!kReleaseMode) {
 }
 ```
 
-`binding.dart` 里的 `initServiceExtensions` 正是这么用的，所以源码注释反复强调："要保证 tree shaker 能删掉这段代码"。
+`binding.dart` 里的 `initServiceExtensions` 正是这么用的，所以源码注释反复强调。"要保证 tree shaker 能删掉这段代码"。
 
-`kDebugMode` 的定义方式也不一样：它由另外两个标志推导而来，而不是从环境读第三个标志：
+`kDebugMode` 的定义方式也不一样。框架用另外两个标志推导它的值，环境中没有第三个对应的标志。
 
 ```dart
 const bool kDebugMode = !kReleaseMode && !kProfileMode;
@@ -212,14 +210,14 @@ const bool kDebugMode = !kReleaseMode && !kProfileMode;
 
 这样三个值永远自洽，不可能出现"debug 和 release 同时为真"的矛盾状态。
 
-`precisionErrorTolerance = 1e-10` 是另一个高频常量。浮点比较用它：
+`precisionErrorTolerance = 1e-10` 是另一个高频常量。浮点比较用它。
 
 ```dart
 // 框架内到处可见的写法
 if ((a - b).abs() < precisionErrorTolerance) { ... }
 ```
 
-**这提醒你：框架内部比较浮点尺寸时用的是"接近"而不是"相等"。** 自己写 RenderObject 或做布局计算时应该沿用这个约定。
+框架比较浮点尺寸时，允许数值有一段很小的偏差。 自己写 RenderObject 或做布局计算时应该沿用这个约定。
 
 ### 4.5 `defaultTargetPlatform` 与它的调试覆盖
 
@@ -244,13 +242,13 @@ set debugDefaultTargetPlatformOverride(TargetPlatform? value) {
 TargetPlatform? _debugDefaultTargetPlatformOverride;
 ```
 
-三个细节：
+下面三个细节会影响实际行为。
 
 1. **取值走条件导入**（`platform.dart:9` 的 `if (dart.library.js_interop)`），原生用 `dart:io Platform`，Web 用浏览器信息。
-2. **setter 的守卫写在 `assert` 里**，所以 release 构建下整个检查会被删除，写入操作变成空操作——但 `_debugDefaultTargetPlatformOverride` 已经没人在乎了，因为 `defaultTargetPlatform` 在 release 下走的是 `vm:platform-const-if` 的编译期常量路径。
+2. **setter 的守卫写在 `assert` 里**，所以 release 构建下整个检查会被删除，写入操作变成空操作，但 `_debugDefaultTargetPlatformOverride` 已经没人在乎了，因为 `defaultTargetPlatform` 在 release 下走的是 `vm:platform-const-if` 的编译期常量路径。
 3. **测试环境固定返回 `TargetPlatform.android`**，与宿主平台无关。这条在 `platform.dart:22-28` 的文档里写明，理由是"测试最初是按 Android 行为写的，后来才加的 iOS 适配"。
 
-所以"想让测试跑 iOS 行为"必须显式覆盖：
+所以"想让测试跑 iOS 行为"必须显式覆盖以下几项。
 
 ```dart
 debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
@@ -285,9 +283,9 @@ void registerServiceExtension({required String name, required ServiceExtensionCa
 }
 ```
 
-`await Future.delayed(Duration.zero)` 那一步的源码注释解释得很清楚：VM service 的扩展消息是"带外"处理的（out of band），**可能在 microtask 循环中间、甚至在一帧的中间被执行**，这会打断框架的许多断言。所以这里刻意把回调推到外层事件循环，等当前帧/当前 microtask 批次结束再执行。
+`await Future.delayed(Duration.zero)` 那一步的源码注释解释得很清楚。VM service 的扩展消息是"带外"处理的（out of band），**可能在 microtask 循环中间、甚至在一帧的中间被执行**，这会打断框架的许多断言。所以这里刻意把回调推到外层事件循环，等当前帧/当前 microtask 批次结束再执行。
 
-框架连"什么时候执行调试命令"都要管。这是一个很好的例子——**框架里几乎没有一个 `await` 是随手写的**，每一个延迟调度都有它要避开的时序问题。
+框架连"什么时候执行调试命令"都要管。这是一个很好的例子。**框架里几乎没有一个 `await` 是随手写的**，每一个延迟调度都有它要避开的时序问题。
 
 ### 4.7 事件锁
 
@@ -310,7 +308,7 @@ Future<void> lockEvents(Future<void> Function() callback) {
 }
 ```
 
-`lockEvents` 用计数器而不是布尔值，因为可能嵌套。它有两个使用者：`reassembleApplication()`（热重载）和 `SchedulerBinding.scheduleWarmUpFrame()`（首帧预热）：
+事件锁可以嵌套，因此 `lockEvents` 用计数器记录加锁次数，单个布尔值无法表示嵌套深度。目前有两处调用。`reassembleApplication()`（热重载）和 `SchedulerBinding.scheduleWarmUpFrame()`（首帧预热）。
 
 ```text
 reassembleApplication()                  // binding.dart:719
@@ -328,11 +326,11 @@ scheduleWarmUpFrame()                    // scheduler/binding.dart:1037
 lockEvents(() async { await endOfFrame; })   // :1074，首帧完成前不接受输入事件
 ```
 
-`GestureBinding` 会检查 `locked`，锁期间把指针事件排队；`SchedulerBinding.scheduleTask` 也会等 `locked` 为假才启动任务。**这就是热重载时（以及首帧预热期间）界面短暂不响应触摸的原因**：锁是有意为之，跟界面卡住无关。
+`GestureBinding` 会检查 `locked`，锁期间把指针事件排队；`SchedulerBinding.scheduleTask` 也会等 `locked` 为假才启动任务。**这就是热重载时（以及首帧预热期间）界面短暂不响应触摸的原因**。锁是有意为之，跟界面卡住无关。
 
 ## 五、核心对象：常量 vs 运行期值
 
-这一层里最需要分清的是"哪些是编译期就定死的，哪些运行期可改"：
+这里的字段有些在编译期就确定，有些能在运行时修改。
 
 | 值 | 性质 | 能否在运行期改变 |
 |---|---|---|
@@ -343,7 +341,7 @@ lockEvents(() async { await endOfFrame; })   // :1074，首帧完成前不接受
 | `BindingBase.debugBindingType()` | debug 专用 | release 下恒返回 `null` |
 | `TargetPlatform` 枚举值 | 编译期常量 | 新增平台需要在 `_platform_io` / `_platform_web` 里加判定规则 |
 
-`platform.dart:39-45` 有一段注释说明新增平台时**必须**同时改两个实现文件，并且不允许让新平台"默认退化成其它平台的行为"——理由是那样会永远困在模拟里，以后想给它做专属行为就变成破坏性变更。
+`platform.dart:39-45` 有一段注释说明新增平台时**必须**同时改两个实现文件，并且不允许让新平台"默认退化成其它平台的行为"。理由是那样会永远困在模拟里，以后想给它做专属行为就变成破坏性变更。
 
 ## 六、源码实验
 
@@ -372,7 +370,7 @@ kDebugMode=true kProfileMode=false kReleaseMode=false
 precisionErrorTolerance = 1e-10
 ```
 
-**说明**：`bindingType` 是 `TestWidgetsFlutterBinding` 而不是 `WidgetsFlutterBinding`——`WidgetsFlutterBinding.ensureInitialized` 的文档专门提醒了这一点（`widgets/binding.dart:2143-2148`）。默认平台是 `android` 而非宿主平台，也是文档写明的前提。
+测试中的 `bindingType` 是 `TestWidgetsFlutterBinding`，应用正常运行时才用 `WidgetsFlutterBinding`。`WidgetsFlutterBinding.ensureInitialized` 的文档专门提醒了这一点（`widgets/binding.dart:2143-2148`）。文档也写明了测试环境默认以 `android` 作为平台，与测试所在的宿主平台无关。
 
 ### 实验 2：覆盖目标平台
 
@@ -386,7 +384,7 @@ debugDefaultTargetPlatformOverride = previous;
 debugPrint('$defaultTargetPlatform');                    // TargetPlatform.android
 ```
 
-**说明**：这个开关的实际用途是让同一套测试代码能跑多平台行为（配合 `TargetPlatformVariant`）。注意必须在 `finally` 里还原，否则会污染同一进程里后续的测试。
+这个开关的实际用途是让同一套测试代码能跑多平台行为（配合 `TargetPlatformVariant`）。注意必须在 `finally` 里还原，否则会污染同一进程里后续的测试。
 
 ### 实验 3：binding 只能构造一次
 
@@ -401,9 +399,9 @@ void main() {
 }
 ```
 
-**实际现象**：抛出 `AssertionError`，消息形如 `Binding is already initialized to TestWidgetsFlutterBinding`。
+实际现象，抛出 `AssertionError`，消息形如 `Binding is already initialized to TestWidgetsFlutterBinding`。
 
-**说明**：这个断言是 binding 的"单例"语义的直接体现。它同时解释了为什么自定义 binding **必须**在 `runApp()` 之前构造（第二节 Demo 的第 3 步）。
+这个断言是 binding 的"单例"语义的直接体现。它同时解释了为什么自定义 binding **必须**在 `runApp()` 之前构造（第二节 Demo 的第 3 步）。
 
 ### 实验 4：那段精心写的错误文案，在 debug 下走不到
 
@@ -417,16 +415,16 @@ try {
 }
 ```
 
-**预测**：会抛出 `FlutterError`，消息里包含 `Binding mixin instance is null but bindings are already initialized.`
+预计会抛出 `FlutterError`，消息里包含 `Binding mixin instance is null but bindings are already initialized.`
 
-**实际**（输出）：
+运行后的输出如下。
 
 ```text
 _AssertionError
 'package:flutter/src/foundation/binding.dart': Failed assertion: line 337 pos 16: '_debugInitializedType == null': is not true.
 ```
 
-**说明**：`checkInstance` 在 `instance == null` 分支里，第一句就是：
+`checkInstance` 在 `instance == null` 分支里，第一句就是下面这样。
 
 ```dart
 // binding.dart:336-338
@@ -435,9 +433,9 @@ if (instance == null) {
   throw FlutterError.fromParts(<DiagnosticsNode>[ ... ]);
 ```
 
-在测试（binding 已初始化）环境下，`_debugInitializedType` 非空，于是**断言先于那条 `throw` 触发**。也就是说：这段为"bindings 已初始化但 instance 为 null"准备的详细指引，在 debug 构建下不可达，只在 release（断言被剥除）时才会输出。
+在测试（binding 已初始化）环境下，`_debugInitializedType` 非空，于是**断言先于那条 `throw` 触发**。这段为"bindings 已初始化但 instance 为 null"准备的详细指引，在 debug 构建下不可达，只在 release（断言被剥除）时才会输出。
 
-**这不算 bug，但足够说明一件事**：读错误处理代码时必须区分"debug 下会发生什么"和"release 下会发生什么"。`assert` 会在 debug 下改变控制流——这是读 Flutter 源码时最容易被误导的一类地方。
+这不算 bug，但足够说明一件事，读错误处理代码时必须区分"debug 下会发生什么"和"release 下会发生什么"。`assert` 会在 debug 下改变控制流。这是读 Flutter 源码时最容易被误导的一类地方。
 
 ### 实验 5：确认平台常量是编译期常量
 
@@ -445,17 +443,17 @@ if (instance == null) {
 grep -n "bool.fromEnvironment" packages/flutter/lib/src/foundation/constants.dart
 ```
 
-**实际输出**：`kReleaseMode`、`kProfileMode`、`kIsWeb`、`kIsWasm` 四项都是 `bool.fromEnvironment(...)`，`kDebugMode` 则由前两者推导。
+实际输出为 `kReleaseMode`、`kProfileMode`、`kIsWeb`、`kIsWasm` 四项都是 `bool.fromEnvironment(...)`，`kDebugMode` 则由前两者推导。
 
-**说明**：`bool.fromEnvironment` 是编译期常量，所以 `if (!kReleaseMode)` 这类分支能在编译时被消除。这解释了为什么框架里大量代码用 `assert(() { ... }())` 而不是 `if (kDebugMode)` **或者** 反过来用 `if (!kReleaseMode)`——两者的删除时机不同：`assert` 在 release 下整体消失，`!kReleaseMode` 在 release 下被判定为真而保留代码。想同时保留给 profile 模式用的代码，必须用后者。
+`bool.fromEnvironment` 是编译期常量，所以 `if (!kReleaseMode)` 这类分支能在编译时被消除。框架因此可以按需要选择 `assert(() { ... }())`、`if (kDebugMode)` 或 `if (!kReleaseMode)`。两者的删除时机不同，`assert` 在 release 下整体消失，`!kReleaseMode` 在 release 下被判定为真而保留代码。想同时保留给 profile 模式用的代码，必须用后者。
 
 ## 七、结论
 
-1. binding 的契约是"全进程唯一 + mixin 链式初始化"：构造函数用四个断言把"忘了调 super""重复初始化""用错继承方式"这几类错误变成明确的失败信息，所有 mixin 的 `initInstances` 必须 `super.initInstances()` 打头。
+1. binding 的契约是"全进程唯一 + mixin 链式初始化"。构造函数用四个断言把"忘了调 super""重复初始化""用错继承方式"这几类错误变成明确的失败信息，所有 mixin 的 `initInstances` 必须 `super.initInstances()` 打头。
 2. `BindingBase.platformDispatcher` 这样的"零逻辑转发"是为了给测试留替换点；`WidgetsFlutterBinding` 的 `with` 顺序受各 mixin 的 `on` 约束限制，不能随意调换。
-3. 平台与构建模式全部是编译期常量（`kIsWeb` / `kReleaseMode` / ...），`defaultTargetPlatform` 在 release 下走编译期常量路径、在 debug 下可被 `debugDefaultTargetPlatformOverride` 覆盖，测试环境固定为 `android`。读错误处理分支时必须区分 debug 与 release——`assert` 会改变控制流。
+3. 平台与构建模式全部是编译期常量（`kIsWeb` / `kReleaseMode` / ...），`defaultTargetPlatform` 在 release 下走编译期常量路径、在 debug 下可被 `debugDefaultTargetPlatformOverride` 覆盖，测试环境固定为 `android`。读错误处理分支时必须区分 debug 与 release。`assert` 会改变控制流。
 
-**binding 就是"把 dart:ui 的单槽位接口变成多监听者服务"的那个全进程唯一对象。**
+binding 就是"把 dart:ui 的单槽位接口变成多监听者服务"的那个全进程唯一对象。
 
 ## 八、边界声明
 

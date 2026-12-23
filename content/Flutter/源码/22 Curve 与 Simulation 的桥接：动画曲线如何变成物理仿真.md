@@ -1,10 +1,10 @@
 # 22 Curve 与 Simulation 的桥接：动画曲线如何变成物理仿真
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `animation/animation_controller.dart`（973–1001 行）、`animation/curves.dart`、`animation/tween.dart`、`physics/simulation.dart`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `animation/animation_controller.dart`（973–1001 行）、`animation/curves.dart`、`animation/tween.dart`、`physics/simulation.dart`
 
 ## 一、问题
 
-两个接口看起来毫无关系：
+曲线接口把输入映射成一个值，仿真接口按时间给出位置、速度和结束状态。
 
 ```dart
 // animation/curves.dart:26 附近
@@ -20,11 +20,7 @@ abstract class Simulation {
 }
 ```
 
-一个是"把 `t` 映射成值"，一个是"给定时间给出位置/速度"。那么问题就是：**`AnimationController.animateTo(1.0, curve: Curves.easeIn)` 这一行里，`Curves.easeIn` 是怎么跑到 `Simulation` 里去的？**
-
-常见错误直觉是：**"`CurveTween` 是把 `Curve` 送进 `AnimationController` 的通道。"**
-
-源码给出的答案是：**这里根本没有 `CurveTween`。**
+`AnimationController.animateTo(1.0, curve: Curves.easeIn)` 会把 `Curves.easeIn` 作为 `Curve` 直接交给 `Simulation` 的实现。下面的命令可以核对控制器文件中的引用，`CurveTween` 用于另一条映射路径。
 
 ```bash
 cd packages/flutter/lib/src/animation
@@ -32,9 +28,9 @@ grep -c "CurveTween" animation_controller.dart    # → 0
 grep -n "Curve" animation_controller.dart | grep -v "///"
 ```
 
-实际只有四处：`export 'curves.dart' show Curve;`（`:24`）、两个方法的 `Curve curve = Curves.linear` 默认参数（`:582`、`:619`）、`_animateToInternal` 的同名参数（`:643`），以及 simulation 的字段 `final Curve _curve;`（`:981`）。
+实际只有四处，`export 'curves.dart' show Curve;`（`:24`）、两个方法的 `Curve curve = Curves.linear` 默认参数（`:582`、`:619`）、`_animateToInternal` 的同名参数（`:643`），以及 simulation 的字段 `final Curve _curve;`（`:981`）。
 
-Flutter 里有**两条互不相干**的路径，它们只是数值上等价：
+Flutter 里有**两条互不相干**的路径，它们只是数值上等价。
 
 | | 路径 A：进 Simulation | 路径 B：纯映射 |
 |---|---|---|
@@ -45,11 +41,11 @@ Flutter 里有**两条互不相干**的路径，它们只是数值上等价：
 | 结果 | `controller.value` 本身 | 一个新的 `Animation<double>` |
 | 走过的接口 | `Simulation.x/dx/isDone` | `Animatable.transform/evaluate` |
 
-`CurveTween` 是**路径 B 的适配器**：它把 `Curve` 这个"不是 `Animatable` 的类"包装成 `Animatable<double>`，好让它能参与 `chain` 和 `drive`。而 `animateTo(curve:)` 走的是路径 A，根本不需要这个适配器——`_InterpolationSimulation` 直接接受一个 `Curve` 参数。
+`CurveTween` 是**路径 B 的适配器**。它把 `Curve` 这个"不是 `Animatable` 的类"包装成 `Animatable<double>`，好让它能参与 `chain` 和 `drive`。而 `animateTo(curve:)` 走的是路径 A，根本不需要这个适配器。`_InterpolationSimulation` 直接接受一个 `Curve` 参数。
 
 ## 二、最小 Demo
 
-同一个 controller，两条路径各算一次，再和曲线本身对撞：
+同一个 controller，两条路径各算一次，再和曲线本身对撞。
 
 ```dart
 import 'package:flutter/animation.dart';
@@ -79,9 +75,9 @@ void main() {
 }
 ```
 
-注意 `c.value = 0.5` 这一行是**手动设值**，它会把当前动画 `stop()` 掉。此时路径 A 的曲线已经失效（`_simulation` 被清空），但路径 B 的 `driven` 依然给出正确的曲线值——因为它只依赖 `parent.value`。
+注意 `c.value = 0.5` 这一行是**手动设值**，它会把当前动画 `stop()` 掉。此时路径 A 的曲线已经失效（`_simulation` 被清空），但路径 B 的 `driven` 依然给出正确的曲线值，因为它只依赖 `parent.value`。
 
-**这正好说明两条路径的本质差别**：路径 A 把曲线"烧"进了一个只会被时间驱动的对象里；路径 B 把曲线留在外面，随时可读。
+这正好说明两条路径的本质差别，路径 A 把曲线"烧"进了一个只会被时间驱动的对象里；路径 B 把曲线留在外面，随时可读。
 
 ## 三、入口锚点
 
@@ -118,9 +114,9 @@ T transformInternal(double t) {
 }
 ```
 
-`transform` 是**公开入口 + 校验**，`transformInternal` 是**子类实现**。这个两段式设计的作用是：校验逻辑（区间断言）写一次，所有子类白拿；而子类只需要关心数学本身。文档把这条约定写得很直白（`animation/curves.dart:37-40`）："It is recommended that subclasses override `transformInternal` instead of this function"。
+`transform` 是**公开入口 + 校验**，`transformInternal` 是**子类实现**。这个两段式设计的作用是校验逻辑（区间断言）写一次，所有子类白拿；而子类只需要关心数学本身。文档把这条约定写得很直白（`animation/curves.dart:37-40`）。"It is recommended that subclasses override `transformInternal` instead of this function"。
 
-`Curve` 再覆写一次 `transform`，钉死端点：
+`Curve` 再覆写一次 `transform`，钉死端点。
 
 ```dart
 // animation/curves.dart:92-97
@@ -132,7 +128,7 @@ double transform(double t) {
 }
 ```
 
-`Curve` 的端点契约（0→0、1→1）是**在这里强制**的，不是靠子类自觉。这也是为什么 `Curves.bounceOut.transform(0.0)` 不会因为 `_BounceOutCurve` 的公式而算出别的值。类文档（`animation/curves.dart:64`）把它写成硬性要求："A `Curve` must map t=0.0 to 0.0 and t=1.0 to 1.0."
+`Curve` 的端点契约（0→0、1→1）是**在这里强制**的，不是靠子类自觉。这也是为什么 `Curves.bounceOut.transform(0.0)` 不会因为 `_BounceOutCurve` 的公式而算出别的值。类文档（`animation/curves.dart:64`）把它写成硬性要求，"A `Curve` must map t=0.0 to 0.0 and t=1.0 to 1.0."
 
 ### 4.2 `Curve.flipped` 与 `Curves.easeOut` 的巧合
 
@@ -144,9 +140,9 @@ Curve get flipped => FlippedCurve(this);
 double transformInternal(double t) => 1.0 - curve.transform(1.0 - t);
 ```
 
-`flipped` 不是新曲线，是一个**包装**：`FlippedCurve` 的 `transformInternal` 把 `t` 折回来、把值折回去。
+`flipped` 不是新曲线，是一个**包装**。`FlippedCurve` 的 `transformInternal` 把 `t` 折回来、把值折回去。
 
-而 `CurveTween` 的适配器实现只有 7 行：
+而 `CurveTween` 的适配器实现只有 7 行。
 
 ```dart
 // animation/tween.dart:561-568
@@ -160,7 +156,7 @@ double transform(double t) {
 }
 ```
 
-这里的 `assert(curve.transform(t).round() == t)` 是**对曲线端点契约的运行时检查**：如果你自定义的曲线在 0/1 处返回了 0.3，`CurveTween` 会直接炸（而直接用 `curve:` 参数的路径 A 不会检查这个）。**这是两条路径行为差异的一个真实例子。**
+这里的 `assert(curve.transform(t).round() == t)` 是**对曲线端点契约的运行时检查**。如果你自定义的曲线在 0/1 处返回了 0.3，`CurveTween` 会直接炸（而直接用 `curve:` 参数的路径 A 不会检查这个）。**这是两条路径行为差异的一个真实例子。**
 
 ### 4.3 路径 A：`curve` 怎么一路走到 `_InterpolationSimulation`
 
@@ -173,7 +169,7 @@ TickerFuture animateTo(double target, {Duration? duration, Curve curve = Curves.
 }
 ```
 
-`_animateToInternal` 里，`curve` 被原样传给 simulation 的构造：
+`_animateToInternal` 里，`curve` 被原样传给 simulation 的构造。
 
 ```dart
 // animation/animation_controller.dart:685-690
@@ -184,7 +180,7 @@ TickerFuture animateTo(double target, {Duration? duration, Curve curve = Curves.
     );
 ```
 
-然后 `_startSimulation` 只做三件事（`:861-872`）：把 simulation 存进 `_simulation`、取 `x(0.0)` 作为当前值、启动 ticker。**从这里开始，`curve` 的唯一去处就是 `_InterpolationSimulation._curve`。**
+然后 `_startSimulation` 只做三件事（`:861-872`）。把 simulation 存进 `_simulation`、取 `x(0.0)` 作为当前值、启动 ticker。**从这里开始，`curve` 的唯一去处就是 `_InterpolationSimulation._curve`。**
 
 ### 4.4 `_InterpolationSimulation`：曲线与物理接口的接缝
 
@@ -221,7 +217,7 @@ class _InterpolationSimulation extends Simulation {
 }
 ```
 
-**这 29 行就是本文要讲的全部内容。** 三件事值得逐个拆开：
+**这 29 行就是本文要讲的全部内容。** 三件事值得逐个拆开。
 
 | 行 | 做的事 |
 |---|---|
@@ -229,19 +225,19 @@ class _InterpolationSimulation extends Simulation {
 | `_begin + (_end - _begin) * _curve.transform(t)` | **线性插值，但插值参数是曲线化之后的 `t`**。这就是"曲线怎么变成值"的那一行 |
 | `0.0 => _begin, 1.0 => _end` | 端点短路：`t` 正好是 0 或 1 时直接返回端点。**这保证了 `value` 不会被曲线的小数误差污染**（例如 `Curves.bounceOut` 在 t=1 附近的值并不精确等于 1） |
 
-`dx` 用**中心差分**（`tolerance.time` 是 `Tolerance` 的时间步长）而不是解析导数——因为 `Curve` 只承诺"给我 `t` 返回值"，没有承诺导数存在。用差分可以在不增加 `Curve` 接口的前提下拿到速度。
+`Curve` 只规定给定 `t` 后如何取值，导数未必存在。因此 `dx` 用中心差分求斜率，差分步长取 `Tolerance` 的 `tolerance.time`。用差分可以在不增加 `Curve` 接口的前提下拿到速度。
 
-`isDone` 用的是 `>` 而**不是** `>=`：
+`isDone` 用的是 `>` 而**不是** `>=`。
 
 ```dart
 bool isDone(double timeInSeconds) => timeInSeconds > _durationInSeconds;
 ```
 
-这一点在第 21 篇的 `repeat(count:)` 实验里能看到实际后果：`elapsed` 正好落在边界时 `isDone` 为 false，动画会多跑一帧。
+这一点在第 21 篇的 `repeat(count:)` 实验里能看到实际后果。`elapsed` 正好落在边界时 `isDone` 为 false，动画会多跑一帧。
 
 ### 4.5 为什么这算"接缝"：三种 Simulation 共用一个接口
 
-`_InterpolationSimulation` 不是特例。`physics` 层的四个 simulation 实现的是**完全相同的接口**：
+`_InterpolationSimulation` 不是特例。`physics` 层的四个 simulation 实现的是**完全相同的接口**。
 
 | Simulation | `x(t)` 是什么 | `dx(t)` 是什么 | `isDone(t)` 判据 |
 |---|---|---|---|
@@ -251,7 +247,7 @@ bool isDone(double timeInSeconds) => timeInSeconds > _durationInSeconds;
 | `FrictionSimulation`（`friction_simulation.dart:35`） | 指数衰减 | 指数衰减的导数 | 容差判定 |
 | `GravitySimulation`（`gravity_simulation.dart:56`） | `x₀ + v₀t + ½at²` | `v₀ + at` | `|x(t)| >= end` |
 
-`AnimationController` 对它们**一视同仁**：
+`AnimationController` 对它们**一视同仁**。
 
 ```dart
 // animation/animation_controller.dart:946-947（_tick 里）
@@ -259,11 +255,11 @@ bool isDone(double timeInSeconds) => timeInSeconds > _durationInSeconds;
     if (_simulation!.isDone(elapsedInSeconds)) {
 ```
 
-这就是 animation 与 physics 两层之间唯一真实的接缝——不是"曲线被转换成物理参数"，而是**"曲线被包装成一个实现了 `x`/`dx`/`isDone` 的对象，从而和弹簧、摩擦、重力挤进同一个插槽"**。`AnimationController` 从头到尾不知道它驱动的是曲线还是弹簧。
+这就是 animation 与 physics 两层之间唯一真实的接缝。曲线被封装到一个实现了 `x`/`dx`/`isDone` 的对象里。这样曲线和弹簧、摩擦、重力就能共用同一套调用接口。`AnimationController` 从头到尾不知道它驱动的是曲线还是弹簧。
 
 ### 4.6 一个必须澄清的点：这不是"数值积分"
 
-`AnimationController._tick` 收到的是 **Ticker 传来的累积 `elapsed`**（第 19 篇），然后调用 `_simulation!.x(elapsedInSeconds)`——**每帧都用"从起点算起的总时长"重新求一次闭式解，而不是把上一帧的值加上增量**。
+`AnimationController._tick` 收到的是 **Ticker 传来的累积 `elapsed`**（第 19 篇），然后调用 `_simulation!.x(elapsedInSeconds)`。每帧都用从起点累计的总时长求闭式解，无需读取上一帧的值。
 
 ```text
 第 1 帧：value = x(0.016)
@@ -273,16 +269,16 @@ bool isDone(double timeInSeconds) => timeInSeconds > _durationInSeconds;
 第 60 帧：value = x(1.000)     ← 无论中间掉了多少帧
 ```
 
-这个性质带来两个后果：
+这个性质带来两个后果。
 
-1. **帧率无关**：掉帧不会让动画"变慢"或累积误差，只会让轨迹采样变稀。第 3 帧用 `x(0.048)` 而不是"上一帧值 + 增量"，所以从第 1 帧直接跳到第 3 帧得到的结果和逐帧走完全一致。
-2. **它是有代价的**：曲线求值每帧都要重做一次。`Cubic.transformInternal`（`animation/curves.dart:403`）是一个最多 10 次迭代的二分查找，每帧都要跑；`dx` 是中心差分，等于一帧内求两次 `x`。
+1. 帧率无关。掉帧不会让动画"变慢"或累积误差，只会让轨迹采样变稀。第 3 帧直接求 `x(0.048)`，不依赖上一帧。从第 1 帧跳到第 3 帧和逐帧计算的结果一致。
+2. 它是有代价的。曲线求值每帧都要重做一次。`Cubic.transformInternal`（`animation/curves.dart:403`）是一个最多 10 次迭代的二分查找，每帧都要跑；`dx` 是中心差分，等于一帧内求两次 `x`。
 
 `Simulation` 的文档把这件事说得很中性（`physics/simulation.dart:23-31`）：
 
 > In principle, simulations can be stateless, and thus can be queried with arbitrary times. In practice, however, some simulations are not, and calling any of these functions will advance the simulation to the given time. As a general rule, therefore, a simulation should only be queried using times that are equal to or greater than all times previously used for that simulation.
 
-**"有些 simulation 不是无状态的，查询会推进它自身"**——这句话是给 `Simulation` 这个接口的契约留的余地，也说明了为什么 `AnimationController` 必须**单调递增**地喂时间（`_tick` 里的 `assert(elapsedInSeconds >= 0.0)`，`animation_controller.dart:945`）。**这层接口是"闭式求解"与"状态推进"两种实现的共同超集，`_InterpolationSimulation` 只是选了前者。**
+"有些 simulation 不是无状态的，查询会推进它自身"。这句话是给 `Simulation` 这个接口的契约留的余地，也说明了为什么 `AnimationController` 必须**单调递增**地喂时间（`_tick` 里的 `assert(elapsedInSeconds >= 0.0)`，`animation_controller.dart:945`）。**这层接口是"闭式求解"与"状态推进"两种实现的共同超集，`_InterpolationSimulation` 只是选了前者。**
 
 ## 五、核心对象：四方职责对比
 
@@ -297,7 +293,7 @@ bool isDone(double timeInSeconds) => timeInSeconds > _durationInSeconds;
 | 能独立使用吗 | 能（纯函数） | 只能通过 `animate`/`drive`/`chain` | 不能（私有类） | — |
 | 参与 `_tick` | 否 | **否** | 是 | 是（被 controller 调用） |
 
-再把两条路径并排：
+再把两条路径并排。
 
 | | 路径 A（`animateTo(curve:)`） | 路径 B（`drive(CurveTween(...))`） |
 |---|---|---|
@@ -310,7 +306,7 @@ bool isDone(double timeInSeconds) => timeInSeconds > _durationInSeconds;
 | 手动设 `value` 之后 | 曲线失效（simulation 被 `stop()` 清空） | 依然有效（只依赖 parent） |
 | 框架内使用量 | 只有 `animateTo`/`animateBack` 的两个默认参数 | `grep -rn "CurveTween(" packages/flutter/lib/src` 共 86 处 |
 
-最后一行说明了为什么很多人会误以为 `CurveTween` 是"给 controller 用的"——**它在 widgets 层的使用次数远多于 `animateTo(curve:)`**，但那是路径 B（`AnimatedBuilder`、隐式动画、`Transition` 系列的惯用手法），跟 controller 内部的时钟没有任何关系。
+最后一行说明了为什么很多人会误以为 `CurveTween` 是"给 controller 用的"。**它在 widgets 层的使用次数远多于 `animateTo(curve:)`**，但那是路径 B（`AnimatedBuilder`、隐式动画、`Transition` 系列的惯用手法），跟 controller 内部的时钟没有任何关系。
 
 ## 六、源码实验
 
@@ -324,16 +320,16 @@ await tester.pump(const Duration(milliseconds: 50));  // elapsed = 50ms → t = 
 debugPrint('value=${c.value}  curve(0.5)=${Curves.easeIn.transform(0.5)}');
 ```
 
-**预测**：如果曲线在 simulation 内部，两者应完全相等；如果是线性动画，`value` 应是 `0.5`。
+如果曲线在 simulation 内部，两者应完全相等；如果是线性动画，`value` 应是 `0.5`。
 
-**实际**（输出）：
+运行后的输出如下。
 
 ```text
 after +50ms: value=0.31640625 lastElapsed=0:00:00.050000
       Curves.easeIn.transform(0.5)=0.31640625
 ```
 
-**说明**：`0.31640625` 逐位相等。`_InterpolationSimulation` 的公式 `_begin + (_end - _begin) * _curve.transform(t)`（`:989`）里 `_begin=0`、`_end=1`，于是 `value == curve.transform(0.5)`。**这就是"曲线变成仿真"的确切位置。**
+`0.31640625` 逐位相等。`_InterpolationSimulation` 的公式 `_begin + (_end - _begin) * _curve.transform(t)`（`:989`）里 `_begin=0`、`_end=1`，于是 `value == curve.transform(0.5)`。**这就是"曲线变成仿真"的确切位置。**
 
 ### 实验 2：`CurveTween` 没有出现在 `animation_controller.dart` 里
 
@@ -343,7 +339,7 @@ grep -c "CurveTween" animation_controller.dart              # → 0
 grep -n "Curve" animation_controller.dart | grep -v "///"
 ```
 
-**实际**：
+运行后的输出如下。
 
 ```text
 24:export 'curves.dart' show Curve;
@@ -353,7 +349,7 @@ grep -n "Curve" animation_controller.dart | grep -v "///"
 981:  final Curve _curve;
 ```
 
-**说明**：控制器的代码里只有 `Curve` 这个类型，没有 `CurveTween`。`CurveTween` 是**给"想在 controller 外面造一个新 Animation"的人用的**适配器。把这两者混为一谈，是理解动画分层时最常见的一个偏差。
+控制器的代码里只有 `Curve` 这个类型，没有 `CurveTween`。`CurveTween` 是**给"想在 controller 外面造一个新 Animation"的人用的**适配器。把这两者混为一谈，是理解动画分层时最常见的一个偏差。
 
 ### 实验 3：两条路径数值相同
 
@@ -363,13 +359,13 @@ final Animation<double> driven = c.drive(CurveTween(curve: Curves.easeIn));
 debugPrint('${driven.value} ${Curves.easeIn.transform(c.value)}');
 ```
 
-**实际**（输出）：
+运行后的输出如下。
 
 ```text
 0.31640625 0.31640625
 ```
 
-**说明**：数值相同，但机制不同。注意这里 `c` 已经被手动设值（`stop()` 被调用，`_simulation` 为 null），`driven` 依然工作——因为路径 B 的实现是 `_evaluatable.evaluate(parent)` → `CurveTween.transform(parent.value)`（`tween.dart:71`），它只读 `parent.value`，不碰任何 simulation。
+数值相同，但机制不同。注意这里 `c` 已经被手动设值（`stop()` 被调用，`_simulation` 为 null），`driven` 依然工作，因为路径 B 的实现是 `_evaluatable.evaluate(parent)` → `CurveTween.transform(parent.value)`（`tween.dart:71`），它只读 `parent.value`，不碰任何 simulation。
 
 ### 实验 4：`Curves.easeOut` 就是 `Curves.easeIn.flipped` 的数值镜像
 
@@ -377,13 +373,13 @@ debugPrint('${driven.value} ${Curves.easeIn.transform(c.value)}');
 debugPrint('${Curves.easeIn.transform(0.5)} ${Curves.easeIn.flipped.transform(0.5)} ${Curves.easeOut.transform(0.5)}');
 ```
 
-**实际**（输出）：
+运行后的输出如下。
 
 ```text
 0.31640625 0.68359375 0.68359375
 ```
 
-**说明**：`flipped(0.5) == easeOut(0.5)` 不是巧合，可以在常数表里对上：
+`flipped(0.5) == easeOut(0.5)` 不是巧合，可以在常数表里对上。
 
 ```dart
 // animation/curves.dart:1520
@@ -392,9 +388,9 @@ static const Cubic easeIn  = Cubic(0.42, 0.0, 1.0, 1.0);
 static const Cubic easeOut = Cubic(0.0, 0.0, 0.58, 1.0);
 ```
 
-`FlippedCurve` 的公式是 `1 - curve.transform(1 - t)`（`animation/curves.dart:1238`），对应到三次贝塞尔控制点的镜像变换是 `Cubic(a,b,c,d) → Cubic(1-c, 1-d, 1-a, 1-b)`。代入 `easeIn` 得 `(1-1.0, 1-1.0, 1-0.42, 1-0.0) = (0.0, 0.0, 0.58, 1.0)`，**与 `easeOut` 的常数逐位相同**。所以 `Curves.easeOut` 就是 `Curves.easeIn.flipped`（`flipped` 的 `runtimeType` 是 `FlippedCurve`，`toString` 会显示它是包装而非 `Cubic`）。
+`FlippedCurve` 的公式是 `1 - curve.transform(1 - t)`（`animation/curves.dart:1238`），对应到三次贝塞尔控制点的镜像变换是 `Cubic(a,b,c,d) → Cubic(1-c, 1-d, 1-a, 1-b)`。代入 `easeIn` 得 `(1-1.0, 1-1.0, 1-0.42, 1-0.0) = (0.0, 0.0, 0.58, 1.0)`，**与 `easeOut` 的常数逐位相同**。所以 `Curves.easeOut` 就是 `Curves.easeIn.flipped`（`flipped` 的 `runtimeType` 是 `FlippedCurve`，从 `toString` 里能看到它包装了 `Cubic`）。
 
-`Curves.linear` 也可以顺手验证：`transform(0.0)=0.0`、`transform(1.0)=1.0`、`transform(0.5)=0.5`（`_Linear.transformInternal` 就是 `return t;`，`animation/curves.dart:121`）。
+`Curves.linear` 也可以顺手验证。`transform(0.0)=0.0`、`transform(1.0)=1.0`、`transform(0.5)=0.5`（`_Linear.transformInternal` 就是 `return t;`，`animation/curves.dart:121`）。
 
 ### 实验 5：`_InterpolationSimulation` 与 `SpringSimulation` 的接口完全一致
 
@@ -405,23 +401,23 @@ grep -n "double x(double time\|double dx(double time\|bool isDone(double time" \
 
 （注意模式末尾不闭合括号，这样 `x(double timeInSeconds)` 也能命中。）
 
-**预测**：曲线仿真可能是"特殊的一个"，接口与物理仿真不同。
+预计曲线仿真可能是"特殊的一个"，接口与物理仿真不同。
 
-**实际**：`simulation.dart:41/44/47` 定义接口；`clamped_simulation.dart:59/62/65`、`gravity_simulation.dart:84/87/90`、`spring_simulation.dart:241/250/259`、`friction_simulation.dart:118/129/158` 与同文件的 `BoundedFrictionSimulation`（`:187`/`:192`），以及 `animation_controller.dart:984/994/1000`（插值）与 `1036/1053/1056`（重复）—— **每一个都是同一组三个签名**。
+实际运行时，`simulation.dart:41/44/47` 定义接口；`clamped_simulation.dart:59/62/65`、`gravity_simulation.dart:84/87/90`、`spring_simulation.dart:241/250/259`、`friction_simulation.dart:118/129/158` 与同文件的 `BoundedFrictionSimulation`（`:187`/`:192`），以及 `animation_controller.dart:984/994/1000`（插值）与 `1036/1053/1056`（重复）。**每一个都是同一组三个签名**。
 
-**说明**：`ClampedSimulation` 这类"装饰器仿真"的存在进一步说明这个接口是可组合的。`AnimationController` 只认识这三个方法名，因此"曲线动画"和"弹簧动画"在它眼里没有区别——**这就是接缝的位置，也是它唯一需要的位置。**
+`ClampedSimulation` 这类"装饰器仿真"的存在进一步说明这个接口是可组合的。`AnimationController` 只认识这三个方法名，因此"曲线动画"和"弹簧动画"在它眼里没有区别。**这就是接缝的位置，也是它唯一需要的位置。**
 
 ### 实验 6：`CurveTween` 的端点断言会拦住不合规的曲线
 
-`CurveTween.transform`（`animation/tween.dart:562-568`）在 `t` 为 0/1 时执行 `assert(curve.transform(t).round() == t)`。`Curves.bounceOut.transform(0.0)` 返回 0.0，断言通过——因为 `Curve.transform`（`animation/curves.dart:92-94`）在端点上直接短路返回 `t`，让绝大多数曲线"自动合规"。**断言真正拦的是绕过 `transform` 直接重写它的子类**（`Split` 就自己重写了 `transform`，见 `:238`）。这也解释了为什么 `Curve` 的端点契约写得那么强硬——它是 `CurveTween` 这个适配器的前置条件。
+`CurveTween.transform`（`animation/tween.dart:562-568`）在 `t` 为 0/1 时执行 `assert(curve.transform(t).round() == t)`。`Curves.bounceOut.transform(0.0)` 返回 0.0，断言通过，因为 `Curve.transform`（`animation/curves.dart:92-94`）在端点上直接短路返回 `t`，让绝大多数曲线"自动合规"。**断言真正拦的是绕过 `transform` 直接重写它的子类**（`Split` 就自己重写了 `transform`，见 `:238`）。这也解释了为什么 `Curve` 的端点契约写得那么强硬。它是 `CurveTween` 这个适配器的前置条件。
 
 ## 七、结论
 
 1. `Curve` 进入 `AnimationController` 的路径是 `animateTo(curve:)` → `_animateToInternal` → `_InterpolationSimulation(_curve: curve)`，**全程没有 `CurveTween`**（`grep -c "CurveTween" animation_controller.dart` 为 0）。曲线在 `x(t)` 里被调用（`animation_controller.dart:989`），`animateTo(1.0, curve: Curves.easeIn)` 走 50/100ms 时 `controller.value == Curves.easeIn.transform(0.5) == 0.31640625`。
-2. `CurveTween` 服务的是另一条路径：把 `Curve` 适配成 `Animatable<double>`，从而能 `chain` 到 `Tween` 上、能被 `drive` 成一个新的 `Animation`。它只在读 `.value` 时求值，与时钟和 simulation 都无关；框架里有 86 处使用，全在 widgets/cupertino 的派生动画里。
-3. 两个层的真实接缝是 `Simulation` 的三个方法（`x`/`dx`/`isDone`）。`_InterpolationSimulation` 与 `SpringSimulation`、`FrictionSimulation`、`GravitySimulation`、`ClampedSimulation` 实现同一组签名，`AnimationController._tick` 对它们一视同仁。**这不是"曲线被翻译成物理参数"，而是"曲线被包装成物理仿真的形状"**。另外要澄清：这里没有数值积分——`_tick` 每帧用累积的 `elapsed` 重新求闭式解，所以掉帧不累积误差。
+2. `CurveTween` 服务的是另一条路径。把 `Curve` 适配成 `Animatable<double>`，从而能 `chain` 到 `Tween` 上、能被 `drive` 成一个新的 `Animation`。它只在读 `.value` 时求值，与时钟和 simulation 都无关；框架里有 86 处使用，全在 widgets/cupertino 的派生动画里。
+3. 两个层的真实接缝是 `Simulation` 的三个方法（`x`/`dx`/`isDone`）。`_InterpolationSimulation` 与 `SpringSimulation`、`FrictionSimulation`、`GravitySimulation`、`ClampedSimulation` 实现同一组签名，`AnimationController._tick` 对它们一视同仁。框架用仿真接口包装曲线，曲线仍按原来的函数求值。另外要澄清。这里没有数值积分。`_tick` 每帧用累积的 `elapsed` 重新求闭式解，所以掉帧不累积误差。
 
-**曲线不是被"转换"成仿真的，是被 `_InterpolationSimulation` 包成了仿真的形状——`x(t)` 里那一行 `_curve.transform(t)` 就是两层的接缝。**
+曲线不是被"转换"成仿真的，是被 `_InterpolationSimulation` 包成了仿真的形状。`x(t)` 里那一行 `_curve.transform(t)` 就是两层的接缝。
 
 ## 八、边界声明
 

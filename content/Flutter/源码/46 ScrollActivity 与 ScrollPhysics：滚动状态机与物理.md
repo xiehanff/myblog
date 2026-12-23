@@ -1,12 +1,12 @@
 # 46 ScrollActivity 与 ScrollPhysics：滚动状态机与物理
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `packages/flutter/lib/src/widgets/scroll_activity.dart`（810 行）、`scroll_physics.dart`（983 行）、`scroll_simulation.dart`、`scroll_position_with_single_context.dart`（293 行）
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `packages/flutter/lib/src/widgets/scroll_activity.dart`（810 行）、`scroll_physics.dart`（983 行）、`scroll_simulation.dart`、`scroll_position_with_single_context.dart`（293 行）
 
 ## 一、问题
 
-观测一次滚动，会看到一个说不通的现象：手指抬起之后，列表还会继续滑一段并慢慢停住。**这段时间没有人在调 `jumpTo`**。
+观测一次滚动，会看到一个说不通的现象。手指抬起之后，列表还会继续滑一段并慢慢停住。**这段时间没有人在调 `jumpTo`**。
 
-第一次读源码时的直觉是"physics 就是驱动者"：既然是物理决定滑多远，那大概是 physics 每一帧算出一个新位置。顺着这个直觉去读 `ScrollPhysics`，会发现它根本没有"帧"的概念——没有 `tick`、没有 `Timer`、没有 `AnimationController`：
+第一次读源码时的直觉是"physics 就是驱动者"。既然是物理决定滑多远，那大概是 physics 每一帧算出一个新位置。顺着这个直觉去读 `ScrollPhysics`，会发现它根本没有"帧"的概念。没有 `tick`、没有 `Timer`、没有 `AnimationController`。
 
 ```dart
 // scroll_physics.dart:88-89
@@ -14,7 +14,7 @@ class ScrollPhysics {
   const ScrollPhysics({this.parent});
 ```
 
-它的方法全是**纯函数**，吃进状态、吐出参数：
+它的方法全是**纯函数**，吃进状态、吐出参数。
 
 ```dart
 Simulation? createBallisticSimulation(ScrollMetrics position, double velocity); // :407
@@ -22,7 +22,7 @@ double applyBoundaryConditions(ScrollMetrics position, double value);           
 double applyPhysicsToUserOffset(ScrollMetrics position, double offset);          // :204
 ```
 
-真正"逐帧驱动"的是另一个东西——`ScrollActivity`。它持有 `AnimationController`：
+真正"逐帧驱动"的是另一个东西。`ScrollActivity`。它持有 `AnimationController`。
 
 ```dart
 // scroll_activity.dart:584-603（节选）
@@ -76,7 +76,7 @@ class FastFrictionScrollPhysics extends ScrollPhysics {
 // ListView.builder(physics: const FastFrictionScrollPhysics(), ...)
 ```
 
-`FrictionSimulation` 来自 `physics/friction_simulation.dart:35`。注意这段代码里**没有一个地方需要"每帧调用"**——它只是把"初速度"映射成"一条可求值的曲线"，逐帧求值由 `BallisticScrollActivity` 做。
+`FrictionSimulation` 来自 `physics/friction_simulation.dart:35`。注意这段代码里**没有一个地方需要"每帧调用"**。它只是把"初速度"映射成"一条可求值的曲线"，逐帧求值由 `BallisticScrollActivity` 做。
 
 ### 2.2 观察 activity 的运行时类型
 
@@ -126,16 +126,16 @@ abstract class ScrollActivityDelegate {
 }
 ```
 
-这 5 个方法就是"滚动状态机"的全部能力边界。注意**这里没有 `physics`、没有 `AnimationController`、没有 `TickerProvider`**——activity 完全不知道物理是什么，它只会在需要时喊一声 `goBallistic(velocity)`。反过来，`ScrollPosition` 也不需要知道 activity 内部用什么驱动。
+这 5 个方法就是"滚动状态机"的全部能力边界。注意**这里没有 `physics`、没有 `AnimationController`、没有 `TickerProvider`**。activity 完全不知道物理是什么，它只会在需要时喊一声 `goBallistic(velocity)`。反过来，`ScrollPosition` 也不需要知道 activity 内部用什么驱动。
 
-实现这个接口的是 `ScrollPositionWithSingleContext`：
+实现这个接口的是 `ScrollPositionWithSingleContext`。
 
 ```dart
 // scroll_position_with_single_context.dart:46
 class ScrollPositionWithSingleContext extends ScrollPosition implements ScrollActivityDelegate {
 ```
 
-`ScrollActivityDelegate` 的存在让"状态机"和"位置存储"解耦。第 45 篇里 `ScrollableState._position` 的类型是 `ScrollPosition`，但手势回调打到的 `hold` / `drag` 只在 `ScrollPositionWithSingleContext` 上有实现——这也是为什么实际被创建的类永远是它。
+`ScrollActivityDelegate` 的存在让"状态机"和"位置存储"解耦。第 45 篇里 `ScrollableState._position` 的类型是 `ScrollPosition`，但手势回调打到的 `hold` / `drag` 只在 `ScrollPositionWithSingleContext` 上有实现。这也是为什么实际被创建的类永远是它。
 
 ### 4.2 状态机的六个状态与切换条件
 
@@ -148,7 +148,7 @@ class ScrollPositionWithSingleContext extends ScrollPosition implements ScrollAc
 | `DrivenScrollActivity` | `animateTo` | true | 由 `Curve` + duration 派生 |
 | （`ScrollDragController`） | 不是 `ScrollActivity`，是 `Drag` 实现，被 `DragScrollActivity` 持有 | — | — |
 
-状态的切换**只发生在一个方法里**：
+状态的切换**只发生在一个方法里**。
 
 ```dart
 // scroll_position.dart:1011-1037（节选）
@@ -172,12 +172,12 @@ void beginActivity(ScrollActivity? newActivity) {
 }
 ```
 
-四个要点：
+四个要点如下。
 
 1. **`ScrollStartNotification` / `ScrollEndNotification` 不是按状态发的，是按 `isScrolling` 的边沿发的。** `Idle → Hold` 不会发 start（两个都是 `isScrolling = false`），`Hold → Drag` 才会发。
 2. `shouldIgnorePointer` 决定要不要给滚动内容套一层 `IgnorePointer`。`BallisticScrollActivity` 的构造参数就是它（`scroll_activity.dart:594`），`IdleScrollActivity` 和 `HoldScrollActivity` 都返回 false（`:191`、`:230`）。
 3. 旧 activity **无条件 `dispose`**。所以自定义 activity 一定要实现 `dispose` 并在里面释放自己持有的 `AnimationController`。
-4. 注释里那句"If the argument is null, this method has no effect"很关键——**`goIdle()` 不是 `beginActivity(null)`**，它是一个显式构造：
+4. 注释里那句"If the argument is null, this method has no effect"很关键。**`goIdle()` 不是 `beginActivity(null)`**，它是一个显式构造。
 
 ```dart
 // scroll_position_with_single_context.dart:135-137
@@ -216,7 +216,7 @@ void goIdle() {
                └─ simulation == null → goIdle()
 ```
 
-第 ③ 步有一个容易读错的地方：
+第 ③ 步有一个容易读错的地方。
 
 ```dart
 // scroll_position_with_single_context.dart:129-132
@@ -226,7 +226,7 @@ void applyUserOffset(double delta) {
 }
 ```
 
-注意是 `pixels - ...`：手势的 `delta` 与滚动偏移量的方向**相反**（往下拖，内容往下走，偏移量减小）。`applyPhysicsToUserOffset` 的默认实现还会在越界时压缩位移（往下拖过头时越拖越"硬"），这是"橡皮筋阻尼"的来源之一：
+注意是 `pixels - ...`，手势的 `delta` 与滚动偏移量的方向**相反**（往下拖，内容往下走，偏移量减小）。`applyPhysicsToUserOffset` 的默认实现还会在越界时压缩位移（往下拖过头时越拖越"硬"），这是"橡皮筋阻尼"的来源之一。
 
 ```dart
 // scroll_physics.dart:204-216（节选）
@@ -253,13 +253,13 @@ void goBallistic(double velocity) {
 }
 ```
 
-这一共 8 行是整篇的核心。它把三件事按顺序串起来：
+这一共 8 行是整篇的核心。它把三件事按顺序串起来。
 
-1. **问 physics 要轨迹**：`createBallisticSimulation(this, velocity)`。`this` 是 `ScrollPosition`，它 `with ScrollMetrics`，所以 physics 能读到 `pixels` / `minScrollExtent` / `maxScrollExtent` / `outOfRange`。**physics 是只读的**，它改不了位置。
-2. **把轨迹交给 activity 执行**：`BallisticScrollActivity(this, simulation, context.vsync, ...)`。`context.vsync` 来自 `ScrollableState`（它 `with TickerProviderStateMixin`），`AnimationController.unbounded` 用它申请帧。
-3. **null 表示"立刻静止"**（physics 的显式结论，而非"没算出来"）：速度低于 `tolerance.velocity`、或者已经贴边且朝边外滑，都返回 null（`scroll_physics.dart:911`、`:914`、`:917`）。基类 `ScrollPhysics.createBallisticSimulation`（`:407-409`）本身只做一件事：`return parent?.createBallisticSimulation(position, velocity);`——**链尾没有 parent 时它自然返回 null**。返回 null 就走 `goIdle()`，状态直接收敛。
+1. 问 physics 要轨迹。`createBallisticSimulation(this, velocity)`。`this` 是 `ScrollPosition`，它 `with ScrollMetrics`，所以 physics 能读到 `pixels` / `minScrollExtent` / `maxScrollExtent` / `outOfRange`。**physics 是只读的**，它改不了位置。
+2. 把轨迹交给 activity 执行。`BallisticScrollActivity(this, simulation, context.vsync, ...)`。`context.vsync` 来自 `ScrollableState`（它 `with TickerProviderStateMixin`），`AnimationController.unbounded` 用它申请帧。
+3. null 是 physics 明确给出的立刻停止信号，速度低于 `tolerance.velocity`、或者已经贴边且朝边外滑，都返回 null（`scroll_physics.dart:911`、`:914`、`:917`）。基类 `ScrollPhysics.createBallisticSimulation`（`:407-409`）本身只做一件事。`return parent?.createBallisticSimulation(position, velocity);`。**链尾没有 parent 时它自然返回 null**。返回 null 就走 `goIdle()`，状态直接收敛。
 
-`BallisticScrollActivity` 的每帧只做一件事：
+`BallisticScrollActivity` 的每帧只做一件事。
 
 ```dart
 // scroll_activity.dart:619-641（节选）
@@ -278,7 +278,7 @@ void _end() {
 }
 ```
 
-`_end()` 里的 `goBallistic(0.0)` 是一个**闭环**：动画跑完 → 以速度 0 再问一次 physics → 如果还在越界位置，physics 会返回一个弹回边界的 `ScrollSpringSimulation` → 又产生一个新的 `BallisticScrollActivity`。这就是"越界后弹回来"不需要任何专门代码的原因。
+`_end()` 里的 `goBallistic(0.0)` 是一个**闭环**。动画跑完 → 以速度 0 再问一次 physics → 如果还在越界位置，physics 会返回一个弹回边界的 `ScrollSpringSimulation` → 又产生一个新的 `BallisticScrollActivity`。这就是"越界后弹回来"不需要任何专门代码的原因。
 
 ### 4.5 `applyBoundaryConditions`：越界量到底怎么算
 
@@ -301,18 +301,18 @@ double applyBoundaryConditions(ScrollMetrics position, double value) {
 }
 ```
 
-返回值是"必须被丢掉的那部分位移"。回到第 45 篇那行 `_pixels = newPixels - overscroll`（`scroll_position.dart:387`），就能算出 Clamping 的语义：**`applyBoundaryConditions` 返回的正好是越界的全部量，所以 `_pixels` 被钉在边界上，一点都动不了**。
+返回值是"必须被丢掉的那部分位移"。回到第 45 篇那行 `_pixels = newPixels - overscroll`（`scroll_position.dart:387`），就能算出 Clamping 的语义。**`applyBoundaryConditions` 返回的正好是越界的全部量，所以 `_pixels` 被钉在边界上，一点都动不了**。
 
-Bouncing 覆盖了它：
+Bouncing 覆盖了它。
 
 ```dart
 // scroll_physics.dart:751
 double applyBoundaryConditions(ScrollMetrics position, double value) => 0.0;
 ```
 
-返回恒为 0，等于"从不丢弃位移"——**越界量被完整写进 `_pixels`**。这是 iOS 越界回弹的全部秘密：不是靠额外的状态，只是把边界检查关掉，然后让 `createBallisticSimulation` 在 `position.outOfRange` 时返回弹簧。
+返回恒为 0，等于"从不丢弃位移"。**越界量被完整写进 `_pixels`**。这是 iOS 越界回弹的全部秘密。不是靠额外的状态，只是把边界检查关掉，然后让 `createBallisticSimulation` 在 `position.outOfRange` 时返回弹簧。
 
-`applyBoundaryConditions` 的返回值有两个含义，名称上是"越界量"，实际用法上是"需要忽略的位移量"。两种物理的差异全在这一处：Clamping 返回真实越界量（吞掉），Bouncing 返回 0（不吞）。
+`applyBoundaryConditions` 的返回值有两个含义，名称上是"越界量"，实际用法上是"需要忽略的位移量"。两种物理的差异全在这一处。Clamping 返回真实越界量（吞掉），Bouncing 返回 0（不吞）。
 
 ### 4.6 physics 的组合：`parent` 是一条链，不是一棵树
 
@@ -321,7 +321,7 @@ double applyBoundaryConditions(ScrollMetrics position, double value) => 0.0;
 ScrollPhysics? buildParent(ScrollPhysics? ancestor) => parent?.applyTo(ancestor) ?? ancestor;
 ```
 
-每个子类的 `applyTo` 都长一个样：
+每个子类的 `applyTo` 都长一个样。
 
 ```dart
 // scroll_physics.dart:842-845
@@ -330,20 +330,20 @@ ClampingScrollPhysics applyTo(ScrollPhysics? ancestor) {
 }
 ```
 
-于是"平台默认 + widget 覆写"是这样叠起来的（对应 `scrollable.dart:619-623`）：
+于是"平台默认 + widget 覆写"是这样叠起来的（对应 `scrollable.dart:619-623`）。
 
 ```text
 widget.physics.applyTo( 平台默认 )
   → 例：FastFrictionScrollPhysics(parent: ClampingScrollPhysics(parent: RangeMaintainingScrollPhysics()))
 ```
 
-查找规则是**外层优先、逐级下探**：每个方法的默认实现末尾都写
+查找规则是**外层优先、逐级下探**。每个方法的默认实现末尾都写
 
 ```dart
 return parent!.xxx(...);   // 自己没有定制时，交给 parent
 ```
 
-平台默认值在 `ScrollConfiguration.getScrollPhysics`：
+平台默认值在 `ScrollConfiguration.getScrollPhysics`。
 
 ```dart
 // scroll_configuration.dart:243-256（节选）
@@ -359,7 +359,7 @@ ScrollPhysics getScrollPhysics(BuildContext context) {
 }
 ```
 
-三个常量都是"Bouncing/Clamping 包一层 RangeMaintaining"：
+三个常量都是"Bouncing/Clamping 包一层 RangeMaintaining"。
 
 ```dart
 // scroll_configuration.dart:227-236
@@ -375,7 +375,7 @@ static const ScrollPhysics _clampingPhysics = ClampingScrollPhysics(
 );
 ```
 
-`RangeMaintainingScrollPhysics`（`:567`）是那个"内容变长时把偏移量顶住"的角色：它覆写 `adjustPositionForNewDimensions`（`:577`），在 `applyContentDimensions` 期间决定要不要调用 `correctPixels`。
+`RangeMaintainingScrollPhysics`（`:567`）是那个"内容变长时把偏移量顶住"的角色。它覆写 `adjustPositionForNewDimensions`（`:577`），在 `applyContentDimensions` 期间决定要不要调用 `correctPixels`。
 
 ## 五、核心对象：`ScrollActivity` vs `ScrollPhysics`
 
@@ -391,7 +391,7 @@ static const ScrollPhysics _clampingPhysics = ClampingScrollPhysics(
 | 生命周期 | 每次状态切换都换新并 `dispose` | 随 widget 配置存在，长期复用（`const` 实例） |
 | 数量关系 | 任一时刻恰好 1 个 | 一条 `parent` 链，链上每个节点都可能被问一次 |
 
-选择标准：**要"滚动过程本身的行为"改 `ScrollActivity`（少见）；要"松手后怎么衰减、越界怎么处理"改 `ScrollPhysics`（常见）。**
+选择标准，**要"滚动过程本身的行为"改 `ScrollActivity`（少见）；要"松手后怎么衰减、越界怎么处理"改 `ScrollPhysics`（常见）。**
 
 ### Clamping vs Bouncing 的行为对照
 
@@ -410,7 +410,7 @@ static const ScrollPhysics _clampingPhysics = ClampingScrollPhysics(
 
 在临时工程里对 `ScrollableState.position.activity` 取 `runtimeType`（`activity` 是 `@visibleForTesting`，测试里可直接访问）。
 
-**实际**：
+运行后的输出如下。
 
 ```text
 LAB9 idle=IdleScrollActivity isScrolling=false dir=ScrollDirection.idle
@@ -420,11 +420,11 @@ LAB9 afterUp=IdleScrollActivity
 LAB9 settled=IdleScrollActivity pixels=60.0
 ```
 
-**说明**：两点与预测不同。
+两点与预测不同。
 
-第一，`afterDown` 不是 `HoldScrollActivity` 而是 `DragScrollActivity`。原因是手势竞技场：测试里只有一个拖拽识别器，没有竞争者，指针按下时竞技场立刻裁决并通过，`onStart` 与 `onDown` 几乎同时发出，`_handleDragStart` 里的 `_disposeHold()`（`scrollable.dart:877`）把刚建立的 Hold 顶掉了。真实 App 里如果有横向 `PageView` 或 `TabBarView` 在竞争，Hold 状态会持续几帧直到裁决完成——**Hold 是"还没决定要不要滚"，不是"按住不动"**。
+第一，`afterDown` 已进入 `DragScrollActivity`，运行结果里没有停在 `HoldScrollActivity`。原因是手势竞技场。测试里只有一个拖拽识别器，没有竞争者，指针按下时竞技场立刻裁决并通过，`onStart` 与 `onDown` 几乎同时发出，`_handleDragStart` 里的 `_disposeHold()`（`scrollable.dart:877`）把刚建立的 Hold 顶掉了。真实 App 里如果有横向 `PageView` 或 `TabBarView` 在竞争，Hold 状态会持续几帧直到裁决完成。**Hold 是"还没决定要不要滚"，不是"按住不动"**。
 
-第二，`afterUp` 直接是 `IdleScrollActivity` 而不是 `BallisticScrollActivity`。因为这是 `moveBy` 的慢速拖动，松手速度低于 `tolerance.velocity`，`createBallisticSimulation` 返回 null（`scroll_physics.dart:911-912`），于是 `goBallistic` 走了 `goIdle()` 分支。**"松手即停"和"松手后滑一段"是同一个方法的两条分支，差别只在 velocity。**
+第二，`afterUp` 直接进入 `IdleScrollActivity`，跳过了 `BallisticScrollActivity`。因为这是 `moveBy` 的慢速拖动，松手速度低于 `tolerance.velocity`，`createBallisticSimulation` 返回 null（`scroll_physics.dart:911-912`），于是 `goBallistic` 走了 `goIdle()` 分支。**"松手即停"和"松手后滑一段"是同一个方法的两条分支，差别只在 velocity。**
 
 ### 实验 2：`jumpTo` 与 `animateTo` 落到的状态
 
@@ -434,7 +434,7 @@ LAB10 animating=DrivenScrollActivity
 LAB10 afterAnim=IdleScrollActivity pixels=900.0
 ```
 
-**说明**：`jumpTo` 的实现（`scroll_position_with_single_context.dart:197`）是 `goIdle()` → `forcePixels` → `goBallistic(0.0)`，所以状态上它是"idle → idle"，**不产生 `BallisticScrollActivity`**。`animateTo`（`scroll_position_with_single_context.dart:177`）建成 `DrivenScrollActivity`，动画结束后 `_end()` 里的 `goBallistic(0.0)` 同样返回 null 而落到 idle。
+`jumpTo` 的实现（`scroll_position_with_single_context.dart:197`）是 `goIdle()` → `forcePixels` → `goBallistic(0.0)`，所以状态上它是"idle → idle"，**不产生 `BallisticScrollActivity`**。`animateTo`（`scroll_position_with_single_context.dart:177`）建成 `DrivenScrollActivity`，动画结束后 `_end()` 里的 `goBallistic(0.0)` 同样返回 null 而落到 idle。
 
 源码里还有一条与直觉冲突的注释（`scroll_activity.dart:688-690`）：
 
@@ -444,7 +444,7 @@ LAB10 afterAnim=IdleScrollActivity pixels=900.0
 
 ### 实验 3：同一段越界手势，两种物理的数字
 
-在列表顶部往下拖 120 像素：
+在列表顶部往下拖 120 像素。
 
 ```text
 LAB11 ClampingScrollPhysics physicsType=ClampingScrollPhysics
@@ -455,12 +455,12 @@ LAB11 BouncingScrollPhysics overPixels=-120.0
 LAB11 BouncingScrollPhysics afterUp=BallisticScrollActivity
 ```
 
-**说明**：这一组数字把 4.5 节的两行源码坐实了。
+这一组数字把 4.5 节的两行源码坐实了。
 
-- Clamping：`pixels` 停在 **0.0**——120 像素位移被 `applyBoundaryConditions` 全额返回、被 `setPixels` 全额扣掉。松手后甚至没有进入 ballistic，因为位置没有越界、速度又低。
-- Bouncing：`pixels = -120.0`——负号是因为"往下拖 = 偏移量减小"，且 120 像素**一点没丢**（`applyBoundaryConditions` 恒返回 0）。松手后立刻是 `BallisticScrollActivity`，由 `BouncingScrollSimulation` 弹回 0。
+- Clamping，`pixels` 停在 **0.0**。120 像素位移被 `applyBoundaryConditions` 全额返回、被 `setPixels` 全额扣掉。松手后甚至没有进入 ballistic，因为位置没有越界、速度又低。
+- Bouncing，`pixels = -120.0`。负号是因为"往下拖 = 偏移量减小"，且 120 像素**一点没丢**（`applyBoundaryConditions` 恒返回 0）。松手后立刻是 `BallisticScrollActivity`，由 `BouncingScrollSimulation` 弹回 0。
 
-**代价与收益**：Clamping 的代价是"边界处手感和物理世界不一致"（位移被吃掉，手指在动但内容不动），收益是永不需要弹簧、永不会停在越界位置。Bouncing 反过来——内容忠实跟随手指，代价是引入了"可能长期停留在越界位置"这个状态，所有下游（`outOfRange`、`extentBefore/After` 可能为负、`cacheOrigin`）都必须容忍它。
+代价与收益，Clamping 的代价是"边界处手感和物理世界不一致"（位移被吃掉，手指在动但内容不动），收益是永不需要弹簧、永不会停在越界位置。Bouncing 反过来。内容忠实跟随手指，代价是引入了"可能长期停留在越界位置"这个状态，所有下游（`outOfRange`、`extentBefore/After` 可能为负、`cacheOrigin`）都必须容忍它。
 
 ### 实验 4：确认 physics 家族在源码里的分布
 
@@ -469,17 +469,17 @@ cd /Users/hax/fvm/default/packages/flutter/lib/src
 grep -rn "extends ScrollPhysics\b" --include="*.dart" .
 ```
 
-**实际**：`widgets/scroll_physics.dart` 里有 5 个公开子类（`RangeMaintainingScrollPhysics:567`、`BouncingScrollPhysics:678`、`ClampingScrollPhysics:836`、`AlwaysScrollableScrollPhysics:946`、`NeverScrollableScrollPhysics:969`），另有 4 个散落在别处：`FixedExtentScrollPhysics`（`list_wheel_scroll_view.dart:479`）、`PageScrollPhysics`（`page_view.dart:564`）、`CarouselScrollPhysics`（`material/carousel.dart:1501`）、`_NeverUserScrollableScrollPhysics`（`editable_text.dart:6174`）。
+实际运行时，`widgets/scroll_physics.dart` 里有 5 个公开子类（`RangeMaintainingScrollPhysics:567`、`BouncingScrollPhysics:678`、`ClampingScrollPhysics:836`、`AlwaysScrollableScrollPhysics:946`、`NeverScrollableScrollPhysics:969`），另有 4 个散落在别处。`FixedExtentScrollPhysics`（`list_wheel_scroll_view.dart:479`）、`PageScrollPhysics`（`page_view.dart:564`）、`CarouselScrollPhysics`（`material/carousel.dart:1501`）、`_NeverUserScrollableScrollPhysics`（`editable_text.dart:6174`）。
 
-**说明**：`PageScrollPhysics` 与 `CarouselScrollPhysics` 正是 4.6 节那条 `parent` 链的实际使用者——它们把"翻页吸附"这个行为插在平台物理**之前**，平台的越界行为仍然生效。这也是为什么 `parent` 链要按"外层优先、逐级下探"来设计，而不是做成一个可替换的单值。
+`PageScrollPhysics` 与 `CarouselScrollPhysics` 正是 4.6 节那条 `parent` 链的实际使用者。它们把"翻页吸附"这个行为插在平台物理**之前**，平台的越界行为仍然生效。这也是为什么 `parent` 链先查询外层，再逐级查找。总是替换成单个值就丢掉了这层组合关系。
 
 ## 七、结论
 
-1. `ScrollActivity` 是**有状态、需要 vsync、逐帧驱动**的那一层；`ScrollPhysics` 是**无状态纯函数**，只把"位置 + 速度"映射成 `Simulation` 或一个数值。逐帧驱动的 activity 有两个：`BallisticScrollActivity`（`scroll_activity.dart:584`，由 `goBallistic(v)` 且 physics 返回非 null `Simulation` 时进入——松手惯性、越界弹回走它）和 `DrivenScrollActivity`（`:695`，由 `animateTo` 进入）；两者内部都是 `AnimationController.unbounded` + ticker 逐帧求值（`:597`、`:708`）。其余 activity 不自驱逐帧：Idle/Hold 静止，DragScrollActivity 由指针事件驱动。
-2. 状态切换只有一个入口：`ScrollPosition.beginActivity`（`scroll_position.dart:1011`）。`ScrollStartNotification` / `ScrollEndNotification` 按 `isScrolling` 的**边沿**发出，不按具体状态发；传 `null` 是"什么都不做"，`goIdle()` 才是"变成 idle"。
-3. 两种平台物理的差异集中在 `applyBoundaryConditions` 的一处返回值：Clamping 返回真实越界量（`scroll_physics.dart:847`，位移被吞掉，`pixels` 被钉在边界），Bouncing 恒返回 0（`:751`，位移全进 `pixels`，靠 `outOfRange` 时的弹簧 Simulation 收回）。
+1. `ScrollActivity` 是**有状态、需要 vsync、逐帧驱动**的那一层。`ScrollPhysics` 是**无状态纯函数**，只把"位置 + 速度"映射成 `Simulation` 或一个数值。逐帧驱动的 activity 有两个。`BallisticScrollActivity`（`scroll_activity.dart:584`，由 `goBallistic(v)` 且 physics 返回非 null `Simulation` 时进入。松手惯性、越界弹回走它）和 `DrivenScrollActivity`（`:695`，由 `animateTo` 进入）。两者内部都是 `AnimationController.unbounded` + ticker 逐帧求值（`:597`、`:708`）。其余 activity 不自驱逐帧。Idle/Hold 静止，DragScrollActivity 由指针事件驱动。
+2. 状态切换只有一个入口。`ScrollPosition.beginActivity`（`scroll_position.dart:1011`）。`ScrollStartNotification` / `ScrollEndNotification` 按 `isScrolling` 的**边沿**发出，不按具体状态发；传 `null` 是"什么都不做"，`goIdle()` 才是"变成 idle"。
+3. 两种平台物理的差异集中在 `applyBoundaryConditions` 的一处返回值。Clamping 返回真实越界量（`scroll_physics.dart:847`，位移被吞掉，`pixels` 被钉在边界），Bouncing 恒返回 0（`:751`，位移全进 `pixels`，靠 `outOfRange` 时的弹簧 Simulation 收回）。
 
-**Activity 管"现在在做什么"，Physics 管"松手后该往哪走"；前者要帧，后者只要一次调用。**
+Activity 管"现在在做什么"，Physics 管"松手后该往哪走"；前者要帧，后者只要一次调用。
 
 ## 八、边界声明
 

@@ -6,30 +6,30 @@ Flutter 的热重载（Hot Reload）和热重启（Hot Restart）能显著提升
 
 ### 1. 核心工作流程
 
-当开发者触发 Hot Reload 时，以下步骤会依次执行：
+当开发者触发 Hot Reload 时，依次执行下列步骤。
 
-1. **代码增量编译**：
+1. 代码增量编译
    - Flutter 编译器只编译自上次编译后发生变化的 Dart 代码
    - 生成更新后的内核二进制文件（kernel binary file）
 
-2. **发送更新代码**：
+2. 发送更新代码如下。
    - 更新的代码通过 VM Service 协议发送到正在运行的 Dart VM
 
-3. **代码重新加载**：
+3. 代码重新加载
    - Dart VM 重新加载更新后的类定义
    - 原有类被新的类定义替换，但类实例保持不变
 
-4. **重建界面**：
+4. 重建界面
    - Flutter 框架调用所有 Element/State 的 `reassemble()` 方法
    - 随后触发 Widget 树的重建
    - 状态（State）对象保持不变，其数据被保留
 
 ### Hot Reload 的运行时行为
 
-- **增量编译技术**：利用 Dart VM 的 JIT（即时编译）能力
-- **类型复用**：保留已有对象，仅替换类定义
-- **无需重启 VM**：整个过程在相同的 Dart VM 实例中完成
-- **原子性操作**：代码更新是原子性的，要么全部成功，要么全部失败
+- 增量编译技术（利用 Dart VM 的 JIT（即时编译）能力）
+- 类型复用（保留已有对象，仅替换类定义）
+- 无需重启 VM（整个过程在相同的 Dart VM 实例中完成）
+- 原子性操作（代码更新是原子性的，要么全部成功，要么全部失败）
 
 ## Hot Reload 的 Engine 层实现
 
@@ -37,18 +37,18 @@ Flutter 的热重载（Hot Reload）和热重启（Hot Restart）能显著提升
 
 下面这段是为了帮助理解而整理的源码层流程；官方公开文档更高层的描述是：更新后的 Dart 代码会被加载进 VM 或浏览器运行时，随后 Flutter 重建 widget tree。
 
-从源码层视角看，整个流程可以概括为：
+从 Flutter 工具到 VM，调用顺序如下。
 
-1. **VM Service RPC 调用**：Flutter 工具通过 WebSocket 协议向 VM Service 发送 `reloadSources` RPC 请求。VM Service 是 Dart VM 内置的调试服务，主服务 WebSocket 地址形如 `ws://127.0.0.1:<port>/ws`（也可以连接到某个 Isolate 专属的 `ws://127.0.0.1:<port>/<isolate-id>/ws`）。
+1. VM Service RPC 调用。Flutter 工具通过 WebSocket 协议向 VM Service 发送 `reloadSources` RPC 请求。VM Service 是 Dart VM 内置的调试服务，主服务 WebSocket 地址形如 `ws://127.0.0.1:<port>/ws`（也可以连接到某个 Isolate 专属的 `ws://127.0.0.1:<port>/<isolate-id>/ws`）。
 
-2. **Dart VM 解析增量编译产物**：VM Service 收到 `reloadSources` 请求后，将增量编译产物（`.dill` 格式的 Kernel Snapshot）传递给 Dart VM。Dart VM 解析 `.dill` 文件，提取其中包含的变更类定义。
+2. Dart VM 解析增量编译产物。VM Service 收到 `reloadSources` 请求后，将增量编译产物（`.dill` 格式的 Kernel Snapshot）传递给 Dart VM。Dart VM 解析 `.dill` 文件，提取其中包含的变更类定义。
 
-3. **Isolate 中替换类定义**：Dart VM 在目标 Isolate 中执行类定义替换。替换内容包括：
+3. Isolate 中替换类定义。Dart VM 在目标 Isolate 中执行类定义替换。替换内容包括以下几项。
    - 字段布局（field layout）
    - 方法体（method body）
    - 常量（constants）
 
-4. **原子性保证**：替换是原子操作——要么全部类定义替换成功，要么全部回滚。如果任何一个类的替换失败，整个 Reload 操作回滚，Isolate 保持原状。
+4. 原子性保证。替换是原子操作，要么全部类定义替换成功，要么全部回滚。如果任何一个类的替换失败，整个 Reload 操作回滚，Isolate 保持原状。
 
 ```
 // VM Service 协议层面的调用示例（简化）
@@ -79,13 +79,13 @@ Flutter 的热重载（Hot Reload）和热重启（Hot Restart）能显著提升
 
 `frontend_server` 是 Dart SDK 中的编译前端，负责将 Dart 源码编译为 Kernel IR（中间表示）。在 Hot Reload 场景下，它的工作模式如下：
 
-1. **以持久进程运行，通过 stdin 接收编译指令**：`flutter run` 启动时，`frontend_server` 作为持久进程运行。注意它**不自己监听文件系统**——文件变更是由 Flutter 工具（终端中按 `r` 键、IDE 保存触发等）感知的，随后 Flutter 工具把 `recompile <入口> <key>` 这样的编译指令写入 `frontend_server` 进程的 stdin。
+1. 以持久进程运行，通过 stdin 接收编译指令，`flutter run` 启动时，`frontend_server` 作为持久进程运行。注意它**不自己监听文件系统**。文件变更是由 Flutter 工具（终端中按 `r` 键、IDE 保存触发等）感知的，随后 Flutter 工具把 `recompile <入口> <key>` 这样的编译指令写入 `frontend_server` 进程的 stdin。
 
-2. **增量编译**：收到 `recompile` 指令后，`frontend_server` 只重新编译受影响的库（library），而非全量编译。编译器内部维护着完整的编译状态（import/export 依赖关系），可以精确判断哪些库需要重新编译。
+2. 增量编译。收到 `recompile` 指令后，`frontend_server` 只重新编译受影响的库（library），其余编译结果可以继续使用。编译器内部维护着完整的编译状态（import/export 依赖关系），可以精确判断哪些库需要重新编译。
 
-3. **输出增量 .dill**：编译完成后，`frontend_server` 生成增量 `.dill` 文件（增量 Kernel Snapshot），只包含变更的部分，体积远小于全量编译产物。Flutter 工具还会通过 `accept`/`reject` 指令告诉它这次编译结果是否被 VM 接受——被 `reject` 时（如 reload 失败），下次会基于旧状态重编。
+3. 输出增量 .dill。编译完成后，`frontend_server` 生成增量 `.dill` 文件（增量 Kernel Snapshot），只包含变更的部分，体积远小于全量编译产物。Flutter 工具还会通过 `accept`/`reject` 指令告诉它这次编译结果是否被 VM 接受。被 `reject` 时（如 reload 失败），下次会基于旧状态重编。
 
-4. **通过 VM Service 发送**：Flutter CLI 工具将增量 `.dill` 通过 VM Service 的 `reloadSources` RPC 发送给目标 Isolate。
+4. 通过 VM Service 发送。Flutter CLI 工具将增量 `.dill` 通过 VM Service 的 `reloadSources` RPC 发送给目标 Isolate。
 
 ```
 文件变更 → frontend_server 感知 → 增量编译 → 增量 .dill
@@ -95,15 +95,15 @@ Flutter 的热重载（Hot Reload）和热重启（Hot Restart）能显著提升
 
 ### 类定义替换的规则
 
-Dart VM 的 isolate reload 遵循明确的规则，变更要么整体生效、要么整体拒绝（原子性）。以下结论依据 Dart SDK 官方文档 [Hot reload（VM 层规范）](https://github.com/dart-lang/sdk/blob/main/runtime/docs/hot-reload.md)：
+Dart VM 的 isolate reload 遵循明确的规则，变更要么整体生效、要么整体拒绝（原子性）。以下结论依据 Dart SDK 官方文档 [Hot reload（VM 层规范）](https://github.com/dart-lang/sdk/blob/main/runtime/docs/hot-reload.md)。
 
-**可以被接受的变更：**
+**可以被接受的变更。**
 
 - 修改方法体（最常用的场景，如修改 `build()` 中的 UI 代码）
 - 添加新的方法、新的类
-- 添加或删除实例字段：VM 会按**字段名**把旧实例的值迁移到新布局上（类型不匹配时值会装箱迁移），新增字段如果没有初始化器则为 `null`/零值，**有初始化器则会针对存量实例重新运行初始化器**
-- 修改已有字段的类型：VM 并不直接拒绝（字段按名字迁移、忽略类型），但旧值与新类型不匹配时后续行为可能不一致
-- 修改类的继承关系（`extends`/`with`）：VM 支持并会更新类型层次，但已有的 `is` 判断结果、被缓存的旧实例可能出现前后不一致
+- 添加或删除实例字段，VM 会按**字段名**把旧实例的值迁移到新布局上（类型不匹配时值会装箱迁移），新增字段如果没有初始化器则为 `null`/零值，**有初始化器则会针对存量实例重新运行初始化器**
+- 修改已有字段的类型，VM 并不直接拒绝（字段按名字迁移、忽略类型），但旧值与新类型不匹配时后续行为可能不一致
+- 修改类的继承关系（`extends`/`with`）。VM 支持并会更新类型层次，但已有的 `is` 判断结果、被缓存的旧实例可能出现前后不一致
 
 **会被 VM 拒绝的变更（ReloadReport 返回失败，改动完全不生效）：**
 
@@ -112,17 +112,17 @@ Dart VM 的 isolate reload 遵循明确的规则，变更要么整体生效、�
 - 修改带有 `deferred as` 延迟导入的库（此场景在 VM 中尚未实现）
 - 修改 native 字段包装类的字段数量（如 `NativeFieldWrapperClass1` 改为 `Class2`）
 
-官方拒绝清单只有上面这几类。很多资料声称"修改字段类型、删除字段、修改继承关系会导致 reload 失败"，这与当前 Dart VM 的实际实现不符——这些变更会被接受，只是**可能带来新旧状态不一致**。工程实践中如果改动了类结构（字段类型、继承关系），仍然建议 Hot Restart，理由是保证行为确定性，而不是 reload 会报错。
+官方拒绝清单只有上面这几类。很多资料声称"修改字段类型、删除字段、修改继承关系会导致 reload 失败"，这与当前 Dart VM 的实际实现不符。这些变更会被接受，只是**可能带来新旧状态不一致**。工程实践中如果改动了类结构（字段类型、继承关系），仍然建议 Hot Restart，这可以避免状态不一致，热重载本身未必会报错。
 
-> **关于字段重命名**：VM 无法把"重命名"识别为"同一个字段"，它只会看到"删了一个字段、加了一个无关字段"，因此重命名后旧值不会被迁移到新名字上。
+> 关于字段重命名。VM 无法把"重命名"识别为"同一个字段"，它只会看到"删了一个字段、加了一个无关字段"，因此重命名后旧值不会被迁移到新名字上。
 
 ### const 与 final 的处理
 
-这是最容易记反的一组规则。Flutter 官方文档的结论是：**对 `const` 字段值的修改总是会被热重载**——Dart VM 在概念上把 `const` 当作"别名"而不是状态；而 `final`/普通全局变量被当作状态，初始化器不会重跑：
+这是最容易记反的一组规则。Flutter 官方文档的结论是**对 `const` 字段值的修改总是会被热重载**。Dart VM 会按常量别名处理 `const`。`final` 和普通全局变量带有运行时状态，热重载时初始化器不会重跑。
 
-- **`const` 变量**：修改值（如 `const foo = 1` 改为 `const foo = 2`）后，新代码中引用 `foo` 会取到新值。`const` 对象在 VM 中是规范化的（canonicalized）——相同参数的 `const` 构造只产生一个实例，reload 后新的常量值会被正确建立。
-- **`final` 变量（含 top-level/static `final`）**：作为状态保留当前值，初始化器不会重新执行。典型坑：`const foo = 1; final bar = foo;` 修改 `foo` 后，`bar` 仍保留旧的 `1`。
-- **已经捕获的旧实例**：如果旧 `const`/`final` 实例被保存进了其他状态（局部变量、字段、集合），这些引用不会自动替换。
+- `const` 变量。修改值（如 `const foo = 1` 改为 `const foo = 2`）后，新代码中引用 `foo` 会取到新值。`const` 对象在 VM 中是规范化的（canonicalized）。相同参数的 `const` 构造只产生一个实例，reload 后新的常量值会被正确建立。
+- `final` 变量（含 top-level/static `final`），作为状态保留当前值，初始化器不会重新执行。典型坑。`const foo = 1; final bar = foo;` 修改 `foo` 后，`bar` 仍保留旧的 `1`。
+- 已经捕获的旧实例。如果旧 `const`/`final` 实例被保存进了其他状态（局部变量、字段、集合），这些引用不会自动替换。
 
 ```dart
 const foo = 1;
@@ -143,13 +143,13 @@ int get bar => foo; // 方式二：改成 getter，每次取值时求值
 
 ### static field 在 Hot Reload 时的行为
 
-理解 static field 在 Hot Reload 中的行为，能避免不少开发中的困惑：
+理解 static field 在 Hot Reload 中的行为，能避免不少开发中的困惑。
 
-1. **类定义被替换，static field 的值保留**：Hot Reload 替换的是类的定义（方法体、字段布局等），但不会重置 static field 的值。类定义和 static field 的存储是分离的——类定义存在 VM 的类表中，static field 的值存在 Isolate 的堆上。
+1. 类定义被替换，static field 的值保留，Hot Reload 替换的是类的定义（方法体、字段布局等），但不会重置 static field 的值。类定义和 static field 的存储是分离的。类定义存在 VM 的类表中，static field 的值存在 Isolate 的堆上。
 
-2. **static 计数器不会归零**：这是最常见的现象。例如一个记录点击次数的 `static int count`，Hot Reload 后 `count` 的当前值被完整保留。
+2. static 计数器不会归零。这是最常见的现象。例如一个记录点击次数的 `static int count`，Hot Reload 后 `count` 的当前值被完整保留。
 
-3. **static const 会被重新编译**：`static const` 是编译时常量，存储在 Kernel Snapshot 的常量表中。Hot Reload 时新的常量值会被写入常量表，后续代码引用会获取到新值。但**已存在**的引用（如之前捕获到局部变量中的值）不会自动更新。
+3. static const 会被重新编译，`static const` 是编译时常量，存储在 Kernel Snapshot 的常量表中。Hot Reload 时新的常量值会被写入常量表，后续代码引用会获取到新值。但**已存在**的引用（如之前捕获到局部变量中的值）不会自动更新。
 
 ```dart
 class Counter {
@@ -168,15 +168,15 @@ class Counter {
 
 ### 全局变量的处理
 
-1. **全局函数可以修改**：top-level function 的方法体会被替换，行为与实例方法一致。
+1. 全局函数可以修改。top-level function 的方法体会被替换，行为与实例方法一致。
 
-2. **全局变量的值保留**：top-level variable 的当前值在 Hot Reload 后保持不变，行为与 static field 一致。
+2. 全局变量的值保留。top-level variable 的当前值在 Hot Reload 后保持不变，行为与 static field 一致。
 
-3. **全局 const 变量可能不被更新**：与 `static const` 类似，已存在引用保持旧值，新引用获取新值。
+3. 全局 const 变量可能不被更新。与 `static const` 类似，已存在引用保持旧值，新引用获取新值。
 
 ### reassemble() 的作用
 
-Hot Reload 触发 `reassemble()` 的调用链如下（依据 Flutter 3.41 framework 源码）：
+Hot Reload 触发 `reassemble()` 的调用链如下（依据 Flutter 3.41 framework 源码）。
 
 ```
 热重载成功后
@@ -191,7 +191,7 @@ Hot Reload 触发 `reassemble()` 的调用链如下（依据 Flutter 3.41 framew
                   → StatefulElement.reassemble() 调用 State.reassemble()
 ```
 
-关键细节：
+关键细节。
 - `State.reassemble()` 的**默认实现为空**（不做任何事），开发者可以重写它来响应 Hot Reload。
 - `Element.reassemble()` 会先 `markNeedsBuild()` 再递归子元素，因此 **reassemble 的直接后果就是整棵 Element 树被标记重建**，随后在下一帧全部重新 build。
 - `reassemble()` 不会影响 static field 或全局变量的值，它只是一个通知机制。
@@ -219,7 +219,7 @@ class MyState extends State<MyWidget> {
 
 ### Web 平台
 
-Flutter 官方文档目前明确说明：Flutter Web 已支持 hot reload 和 hot restart。
+Flutter 官方文档说明，Flutter Web 已支持 hot reload 和 hot restart。
 
 - 热重载会把改动后的 Dart 代码加载到 VM 或浏览器运行时里，并重新构建 widget tree。
 - 热重启会重新启动应用，但不一定需要完整页面刷新。
@@ -246,12 +246,12 @@ Hot Reload 和 Hot Restart 只在 debug mode 下可用。
 
 ### 官方排查顺序
 
-遇到 Hot Reload 没生效时，优先按官方文档的几个典型场景判断：
+Hot Reload 没有生效时，可以按文档里的这些情况排查。
 
-1. **先看代码变更类型**：如果改的是 `main()`、`initState()`、枚举和普通类互换、泛型声明，通常就不是 hot reload 能覆盖的范围。
-2. **再看运行模式**：确保是在 debug mode 下运行。release mode 不支持 hot reload，也不支持 hot restart。
-3. **再看原生代码**：如果改到了 Kotlin、Java、Swift 或 Objective-C，必须 full restart。
-4. **最后看控制台输出**：如果是编译错误，Flutter CLI / IDE 会直接提示对应的 Dart 语法或类型问题。
+1. 先看代码变更类型。如果改的是 `main()`、`initState()`、枚举和普通类互换、泛型声明，通常就不是 hot reload 能覆盖的范围。
+2. 再看运行模式。确保是在 debug mode 下运行。release mode 不支持 hot reload，也不支持 hot restart。
+3. 再看原生代码。如果改到了 Kotlin、Java、Swift 或 Objective-C，必须 full restart。
+4. 最后看控制台输出。如果是编译错误，Flutter CLI / IDE 会直接提示对应的 Dart 语法或类型问题。
 
 ### 常见无效场景
 
@@ -266,7 +266,7 @@ Hot Reload 和 Hot Restart 只在 debug mode 下可用。
 
 ### Hot Reload 后"UI 没更新"的排查
 
-即使 Hot Reload 报告成功，UI 也可能"看起来没变化"。常见原因：
+即使 Hot Reload 报告成功，UI 也可能"看起来没变化"。常见原因。
 
 | 现象 | 原因 | 解决方案 |
 |------|------|---------|
@@ -385,15 +385,15 @@ class _HotReloadDemoState extends State<HotReloadDemo> {
 
 Hot Restart 的执行过程比 Hot Reload 更重量级，但**它并不重置增量编译器**。依据 Flutter 3.41 的 `flutter_tools` 源码（`run_hot.dart` 的 `_restartFromSources`），具体步骤如下：
 
-1. **同步代码**：如果有未编译的改动，先做一次增量编译并更新主 `.dill`（kernel）文件；随后调用 `generator.accept()` 让 `frontend_server` 的编译状态继续保留——**不是从头全量编译**。
+1. 同步代码。如果有未编译的改动，先做一次增量编译并更新主 `.dill`（kernel）文件；随后调用 `generator.accept()` 让 `frontend_server` 的编译状态继续保留。**不是从头全量编译**。
 
-2. **清理调试状态**：移除所有断点、恢复 Isolate 运行，避免重启过程被暂停卡住。
+2. 清理调试状态。移除所有断点、恢复 Isolate 运行，避免重启过程被暂停卡住。
 
-3. **重建 Isolate**：Flutter 工具通过 VM Service 的私有 RPC `_flutter.runInView` 通知引擎——由引擎负责销毁并重建它管理的 UI Isolate（应用自己 `spawn` 的子 Isolate 则被直接 kill）。旧 Isolate 中的所有 Dart 对象（State、static field、全局变量、framework 层的 `ImageCache`）随之清空。
+3. 重建 Isolate。Flutter 工具通过 VM Service 的私有 RPC `_flutter.runInView` 通知引擎，由引擎负责销毁并重建它管理的 UI Isolate（应用自己 `spawn` 的子 Isolate 则被直接 kill）。旧 Isolate 中的所有 Dart 对象（State、static field、全局变量、framework 层的 `ImageCache`）随之清空。
 
-4. **重跑 main()**：新 Isolate 从主 `.dill` 重新执行 `main()`，整个应用重新初始化。注意这个过程**不会调用任何 `dispose()`**——Isolate 是直接重建的，不走正常的 Element unmount 流程。
+4. 重跑 main()。新 Isolate 从主 `.dill` 重新执行 `main()`，整个应用重新初始化。注意这个过程**不会调用任何 `dispose()`**。Isolate 是直接重建的，不走正常的 Element unmount 流程。
 
-5. **引擎实例保留**：关键点——Flutter Engine 实例（C++ 层）**不会**被销毁和重建。这意味着：
+5. 引擎实例保留。关键点，Flutter Engine 实例（C++ 层）**不会**被销毁和重建。这意味着。
        - 渲染引擎保持运行，无需重新初始化。
    - 引擎层字体缓存（字形缓存等）保留，无需重新解析字体文件。
    - GPU 上下文保留，无需重新分配 GPU 资源。
@@ -413,37 +413,37 @@ Hot Restart 流程图：
 
 ### Engine 实例保留的意义
 
-Engine 实例保留是 Hot Restart 能在几秒内完成（而非几十秒）的关键：
+Hot Restart 复用 Engine，省去几十秒级别的完整启动耗时，通常几秒就能完成。
 
-- **避免重新初始化渲染引擎**：渲染引擎的初始化涉及 GPU 上下文创建、Shader 编译等耗时操作，保留引擎可以跳过这些步骤。
-- **引擎层字体缓存**：字形缓存等位于引擎侧的数据被保留，减少了重启后的文本渲染开销（注意 framework 层与资源加载相关的缓存仍会随 Isolate 重建而清空）。
-- **原生桥接**：Platform Channel 的 Method Channel、Event Channel 的原生端实现无需重新加载。
+- 避免重新初始化渲染引擎。渲染引擎的初始化涉及 GPU 上下文创建、Shader 编译等耗时操作，保留引擎可以跳过这些步骤。
+- 引擎层字体缓存。字形缓存等位于引擎侧的数据被保留，减少了重启后的文本渲染开销（注意 framework 层与资源加载相关的缓存仍会随 Isolate 重建而清空）。
+- 原生桥接。Platform Channel 的 Method Channel、Event Channel 的原生端实现无需重新加载。
 
-这也是为什么 Hot Restart 比"Stop & Re-run"快得多——后者需要重新启动整个 Flutter 引擎进程。
+这也是为什么 Hot Restart 比"Stop & Re-run"快得多。后者需要重新启动整个 Flutter 引擎进程。
 
 ## Hot Restart 底层原理
 
 ### 1. 工作流程
 
-Hot Restart 的执行步骤：
+Hot Restart 的执行步骤如下。
 
-1. **同步最新代码**：
+1. 同步最新代码如下。
    - 如有未编译的改动，先增量编译并更新主代码包
    - 仍复用 `frontend_server` 的增量编译状态，不做全量重编
 
-2. **重置运行时**：
+2. 重置运行时
    - Flutter 引擎实例不重启，但 Dart VM Isolate 被重建
    - 清空应用内存中的状态与单例
 
-3. **重新运行应用**：
+3. 重新运行应用
    - 以全新状态重新执行 `main()` 函数
    - 从头构建整个 Widget 树
 
 ### 2. 技术实现细节
 
-- **状态重置**：应用的所有状态都被重置
-- **复用 Flutter 引擎**：不需要重启设备或模拟器
-- **重的是运行时而非编译**：耗时主要在 Isolate 重建与重跑 `main()`，而不是重新编译全部源码
+- 状态重置（应用的所有状态都被重置）
+- 复用 Flutter 引擎（不需要重启设备或模拟器）
+- 主要耗时来自重建 Isolate 和重新执行 `main()`，编译器可以继续使用增量结果
 
 ## 两者关键区别
 | 特性     | Hot Reload         | Hot Restart              |
@@ -456,7 +456,7 @@ Hot Restart 的执行步骤：
 
 ## 技术限制
 
-**Hot Reload 的局限性**：
+Hot Reload 的局限性
 - 不能处理全局变量和静态字段的初始化变更（static field 值保留，initializer 不会重跑）
 - 普通类/枚举/typedef 互转、泛型参数数量变化会被 VM 直接拒绝（详见"类定义替换的规则"）
 - 改动类结构（字段类型、继承关系）虽不会被 VM 拒绝，但可能造成新旧状态不一致，建议改用 Hot Restart
@@ -464,7 +464,7 @@ Hot Restart 的执行步骤：
 - `main()` 和 `initState()` 中的代码不会因 Hot Reload 重新执行
 - 某些代码变更可能导致状态不一致（如 static field 保存了旧类实例的引用）
 
-**两者共有的限制**：
+两者共有的限制
 - 无法处理原生代码（Android/iOS）的变更
 - 插件代码变更需要完全重启应用
 - 仅在 Debug 模式下可用，Release 模式不支持
@@ -473,22 +473,22 @@ Hot Restart 的执行步骤：
 
 > 详细的错误排查流程和代码示例请参考上方"Hot Reload 失败的排查"章节。
 
-1. **UI 不更新**：检查是否为 `const` Widget（const 对象不重建）、或未触发 `build`
-2. **状态异常**：热重载保留 `State`，需要手动重置或改为热重启
-3. **静态字段不变**：静态初始化不会重跑，需热重启（这是 `static field` 值保留的预期行为）
-4. **debug-only**：热重载/热重启仅在 Debug 环境可用，Release 不支持
-5. **修改了类结构导致失败**：检查是否修改了字段类型、删除了字段、或修改了继承关系
-6. **Web 平台**：Web 端也支持 hot reload / hot restart，但具体表现以当前 Flutter 官方文档和所用版本为准
+1. UI 不更新（检查是否为 `const` Widget（const 对象不重建）、或未触发 `build`）
+2. 状态异常（热重载保留 `State`，需要手动重置或改为热重启）
+3. 静态字段不变（静态初始化不会重跑，需热重启（这是 `static field` 值保留的预期行为））
+4. debug-only（热重载/热重启仅在 Debug 环境可用，Release 不支持）
+5. 修改了类结构导致失败（检查是否修改了字段类型、删除了字段、或修改了继承关系）
+6. Web 平台（Web 端也支持 hot reload / hot restart，但具体表现以当前 Flutter 官方文档和所用版本为准）
 
 Flutter 团队通过不断优化这两种机制，使开发者能在保持应用状态的同时快速迭代，或在需要时完全重置应用状态，大大提高了开发效率。从 Engine 层面看，Hot Reload 的增量编译 + 原子性类替换 + `reassemble()` 通知机制构成了一个高效的开发闭环，而 Hot Restart 的 Isolate 重建 + Engine 实例保留则平衡了状态重置的需求和重启速度。
 
 ## 附录：VM Service 协议中的 Hot Reload 相关 RPC
 
-了解 VM Service 协议有助于深入理解 Hot Reload 的底层通信机制。以下是与热重载相关的核心 RPC：
+了解 VM Service 协议有助于深入理解 Hot Reload 的底层通信机制。以下是与热重载相关的核心 RPC。
 
 ### reloadSources
 
-Hot Reload 的核心 RPC，用于将增量编译产物发送给目标 Isolate。它的参数只有三个（`isolateId`、`force`、`pause`），增量 `.dill` 的内容由 Flutter 工具通过 DevFS 上传后在 `entryPath` 中指定：
+Hot Reload 的核心 RPC，用于将增量编译产物发送给目标 Isolate。它的参数只有三个（`isolateId`、`force`、`pause`），增量 `.dill` 的内容由 Flutter 工具通过 DevFS 上传后在 `entryPath` 中指定。
 
 ```json
 // 请求参数（依据 flutter_tools 中对该 RPC 的实际封装）
@@ -532,7 +532,7 @@ Hot Reload 的核心 RPC，用于将增量编译产物发送给目标 Isolate。
 
 ### ext.flutter.reassemble
 
-Flutter 框架自定义的服务扩展，用于通知所有 Element 执行 `reassemble()`：
+Flutter 框架自定义的服务扩展，用于通知所有 Element 执行 `reassemble()`。
 
 ```json
 {
@@ -541,11 +541,11 @@ Flutter 框架自定义的服务扩展，用于通知所有 Element 执行 `reas
 }
 ```
 
-该扩展由 Dart 侧 framework 注册，与引擎 C++ 无关：`BindingBase.initServiceExtensions()` 在初始化服务扩展时注册 `ext.flutter.reassemble`，回调最终走到 `reassembleApplication()` → `WidgetsBinding.performReassemble()`，再由 `BuildOwner.reassemble()` 从根 Element 递归触发整棵树的 `reassemble()`（详见前文"reassemble() 的作用"一节）。
+该扩展由 Dart 侧 framework 注册，与引擎 C++ 无关。`BindingBase.initServiceExtensions()` 在初始化服务扩展时注册 `ext.flutter.reassemble`，回调最终走到 `reassembleApplication()` → `WidgetsBinding.performReassemble()`，再由 `BuildOwner.reassemble()` 从根 Element 递归触发整棵树的 `reassemble()`（详见前文"reassemble() 的作用"一节）。
 
 ### _flutter.runInView（Hot Restart 的实际入口）
 
-Hot Restart 的底层实现是"销毁旧 Isolate、创建新 Isolate"。在 Flutter 3.41 的 `flutter_tools` 源码中，这是通过 VM Service 的私有 RPC `_flutter.runInView` 完成的——它通知引擎销毁并重建 UI Isolate，然后从指定的主 `.dill` 重新执行入口函数：
+Hot Restart 的底层实现是"销毁旧 Isolate、创建新 Isolate"。在 Flutter 3.41 的 `flutter_tools` 源码中，这是通过 VM Service 的私有 RPC `_flutter.runInView` 完成的。它通知引擎销毁并重建 UI Isolate，然后从指定的主 `.dill` 重新执行入口函数。
 
 ```json
 {
@@ -578,7 +578,7 @@ Hot Restart 的底层实现是"销毁旧 Isolate、创建新 Isolate"。在 Flut
 
 ### 利用 reassemble() 优化开发体验
 
-对于需要在 Hot Reload 后重新初始化资源的场景，重写 `reassemble()` 是推荐做法：
+对于需要在 Hot Reload 后重新初始化资源的场景，重写 `reassemble()` 是推荐做法。
 
 ```dart
 class MyListState extends State<MyList> {
@@ -617,7 +617,7 @@ class MyListState extends State<MyList> {
 
 ### Hot Reload 的性能监控
 
-在大型项目中，可以监控 Hot Reload 的耗时来定位性能瓶颈：
+在大型项目中，可以监控 Hot Reload 的耗时来定位性能瓶颈。
 
 ```dart
 // 在 reassemble() 中记录时间
@@ -630,16 +630,16 @@ void reassemble() {
 }
 ```
 
-Flutter CLI 也会输出 Hot Reload 的耗时信息：
+Flutter CLI 也会输出 Hot Reload 的耗时信息。
 ```
 Reloaded x of y libraries in xxxms
 ```
 
-其中各阶段耗时含义：
-- **编译时间**：`frontend_server` 增量编译耗时
-- **传输时间**：增量 `.dill` 通过 WebSocket 发送到设备的时间
-- **VM Reload 时间**：Dart VM 重新加载代码的耗时
-- **UI 重建时间**：`reassemble()` + Widget 树重建的时间
+其中各阶段耗时含义。
+- 编译时间（`frontend_server` 增量编译耗时）
+- 传输时间（增量 `.dill` 通过 WebSocket 发送到设备的时间）
+- VM Reload 时间（Dart VM 重新加载代码的耗时）
+- UI 重建时间（`reassemble()` + Widget 树重建的时间）
 
 ## 参考
 

@@ -38,9 +38,9 @@
 
 > 一段时间内，可能连续产生多个异步事件的数据源。
 
-它适合处理“不是一次性返回，而是持续产生”的数据。
+它适合随时间持续产生的数据。
 
-典型场景包括：
+典型场景包括以下几项。
 
 1. 用户输入框内容持续变化；
 2. WebSocket 持续接收消息；
@@ -51,13 +51,13 @@
 7. Flutter 页面状态随事件驱动更新；
 8. BLoC 架构中的事件流与状态流。
 
-如果说 `Future` 描述的是：
+`Future` 描述一次最终会完成的操作。
 
 ```dart
 未来某一刻给我一个结果。
 ```
 
-那么 `Stream` 描述的是：
+那么 `Stream` 描述的如下。
 
 ```dart
 未来一段时间内，不断给我多个结果。
@@ -76,7 +76,7 @@ Future<String> fetchUserName() async {
 }
 ```
 
-`Future` 只能完成一次：
+`Future` 只能完成一次。
 
 - 成功一次；
 - 或失败一次；
@@ -93,7 +93,7 @@ Stream<int> countStream() async* {
 }
 ```
 
-这个 `Stream` 会依次产生：
+这个 `Stream` 会依次产生。
 
 ```text
 0
@@ -132,9 +132,9 @@ Stream<int> countStream() async* {
 
 ## 3.2 Stream：事件管道
 
-`Stream<T>` 本身不是数据，而是“数据流的抽象”。
+`Stream<T>` 描述数据何时送达以及订阅者如何消费数据。
 
-它像一根管道：
+它像一根管道。
 
 ```text
 事件源 ---> Stream ---> listener
@@ -142,7 +142,7 @@ Stream<int> countStream() async* {
 
 Stream 的泛型 `T` 表示每个事件的数据类型。
 
-例如：
+看一个例子。
 
 ```dart
 Stream<int>
@@ -165,11 +165,11 @@ final subscription = stream.listen((event) {
 
 `listen()` 返回的是 `StreamSubscription<T>`。
 
-它代表：
+这个对象会持有某个监听者与事件流之间的订阅关系。
 
 > 某个监听者和某条 Stream 之间的订阅关系。
 
-可以用它来：
+可以用它来。
 
 ```dart
 subscription.pause();
@@ -205,7 +205,7 @@ await subscription.cancel();
 释放资源
 ```
 
-示例：
+下面是一个例子。
 
 ```dart
 void main() {
@@ -229,7 +229,7 @@ void main() {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 data: 0
@@ -244,7 +244,7 @@ done
 
 ## 5.1 Stream 不是“集合”，而是“异步事件序列”
 
-很多人初学时会把 Stream 理解成 List：
+很多人初学时会把 Stream 理解成 List。
 
 ```dart
 Stream<int> ≈ List<int>
@@ -252,19 +252,18 @@ Stream<int> ≈ List<int>
 
 这是不准确的。
 
-更准确的理解是：
+更准确的理解如下。
 
 ```dart
 Stream<int> ≈ Future<int> + Future<int> + Future<int> + ... + done
 ```
 
-也可以理解为：
 
 ```text
 时间轴上的多个事件
 ```
 
-例如：
+看一个例子。
 
 ```text
 0s      1s      2s      3s
@@ -272,7 +271,7 @@ Stream<int> ≈ Future<int> + Future<int> + Future<int> + ... + done
         A       B       C
 ```
 
-Stream 关心的不只是“有哪些值”，还关心：
+Stream 关心的不只是“有哪些值”，还关心。
 
 1. 什么时候产生；
 2. 以什么顺序产生；
@@ -284,7 +283,7 @@ Stream 关心的不只是“有哪些值”，还关心：
 
 ## 5.2 Stream 的三类事件
 
-Stream 只能发送三类事件：
+Stream 只能发送三类事件。
 
 ```text
 Data Event
@@ -292,7 +291,7 @@ Error Event
 Done Event
 ```
 
-对应到 API：
+对应到 API。
 
 ```dart
 controller.add(data);
@@ -300,7 +299,6 @@ controller.addError(error, stackTrace);
 controller.close();
 ```
 
-其中：
 
 - `add`：发送普通数据；
 - `addError`：发送错误事件；
@@ -317,7 +315,7 @@ stream.listen(
 );
 ```
 
-三类事件分别对应：
+三类事件会触发不同的回调。
 
 | Stream 事件 | listen 回调 |
 |---|---|
@@ -327,7 +325,7 @@ stream.listen(
 
 ## 5.4 底层分发模型
 
-抽象地看，Stream 内部类似下面这种结构：
+抽象地看，Stream 内部类似下面这种结构。
 
 ```dart
 class ConceptualStream<T> {
@@ -345,7 +343,7 @@ class ConceptualStream<T> {
 }
 ```
 
-真实的 Dart Stream 实现比这个复杂得多，因为它还需要处理：
+真实的 Dart Stream 实现比这个复杂得多，因为它还需要处理。
 
 1. 单订阅限制；
 2. 广播订阅；
@@ -358,7 +356,7 @@ class ConceptualStream<T> {
 9. 事件缓冲；
 10. 关闭状态。
 
-但从工程理解角度，可以先记住一句话：
+但从工程理解角度，可以先记住一句话。
 
 > Stream 的核心，是把事件源产生的 data / error / done 按规则分发给订阅者。
 
@@ -372,7 +370,7 @@ Stream<int> createStream() async* {
 }
 ```
 
-`async*` 本质上是 Dart 提供的语法糖。它帮助你创建一个 Stream，并在函数内部用 `yield` 发送数据。官方对 Stream 用法的系统介绍见 [dart.dev：Using streams](https://dart.dev/libraries/async/using-streams)。
+`async*` 是 Dart 提供的语法糖。它帮助你创建一个 Stream，并在函数内部用 `yield` 发送数据。官方对 Stream 用法的系统介绍见 [dart.dev：Using streams](https://dart.dev/libraries/async/using-streams)。
 
 可以粗略理解为：
 
@@ -391,14 +389,14 @@ Stream<int> createStream() {
 }
 ```
 
-当然，真实实现会比这个模拟严格得多，有四个关键差异必须记住：
+当然，真实实现会比这个模拟严格得多，有四个关键差异必须记住。
 
-1. **惰性启动**：调用 `async*` 函数本身不会执行函数体，只是返回一个 Stream；直到有人 `listen`，函数体才开始执行。上面的模拟代码用了 `Future(...)`，即使没人监听也会执行，这是它失真的地方；
-2. **单订阅**：`async*` 返回的 Stream 只能被 listen 一次，第二次 listen 抛 `Bad state: Stream has already been listened to.`；
-3. **暂停即挂起**：消费者暂停订阅时，生成器会停在 `yield` 处不再往下执行，`resume` 后才继续——这是 `async*` 天然支持背压的原因；
-4. **取消即停止**：订阅被 cancel 后，生成器函数体会在下一个挂起点终止，不再产出事件。
+1. 惰性启动。调用 `async*` 函数本身不会执行函数体，只是返回一个 Stream。直到有人 `listen`，函数体才开始执行。上面的模拟代码用了 `Future(...)`，即使没人监听也会执行，这是它失真的地方。
+2. 单订阅。`async*` 返回的 Stream 只能被 listen 一次，第二次 listen 抛 `Bad state: Stream has already been listened to.`；
+3. 暂停即挂起。消费者暂停订阅时，生成器会停在 `yield` 处不再往下执行，`resume` 后才继续。这是 `async*` 天然支持背压的原因；
+4. 取消即停止。订阅被 cancel 后，生成器函数体会在下一个挂起点终止，不再产出事件。
 
-其中第 2 点常被拿来和 `Stream.fromIterable` 对比：`fromIterable` 创建的流**可以**被多次 listen，每次 listen 都会从头迭代一遍源集合。所以"单订阅"描述的是"同一时刻只允许一个订阅者"，而 `async*` 更进一步——它连"先取消再重新 listen"都不支持，事件序列本身是一次性的。
+其中第 2 点常被拿来和 `Stream.fromIterable` 对比。`fromIterable` 创建的流**可以**被多次 listen，每次 listen 都会从头迭代一遍源集合。所以"单订阅"描述的是"同一时刻只允许一个订阅者"，而 `async*` 更进一步。它连"先取消再重新 listen"都不支持，事件序列本身是一次性的。
 
 ## 5.6 await for 的底层语义
 
@@ -418,11 +416,11 @@ final subscription = stream.listen((event) {
 await subscription.asFuture<void>();
 ```
 
-更准确地说，`await for` 会按顺序等待 Stream 的事件，一直到 Stream 关闭。如果循环中 `break`，会取消订阅。
+`await for` 会按顺序等待 Stream 的事件，一直到 Stream 关闭。如果循环中 `break`，会取消订阅。
 
-顺带提醒：`asFuture` 会**覆盖**订阅上已有的 `onError` / `onDone` 回调，把错误转成 Future 的异常抛出。它是"等流结束"的接口，不是 `await for` 的等价替代，混用容易出现"明明写了 onError 却没生效"的疑惑。
+顺带提醒，`asFuture` 会**覆盖**订阅上已有的 `onError` / `onDone` 回调，把错误转成 Future 的异常抛出。它是"等流结束"的接口，不是 `await for` 的等价替代，混用容易出现"明明写了 onError 却没生效"的疑惑。
 
-示例：
+下面是一个例子。
 
 ```dart
 Future<void> main() async {
@@ -443,7 +441,7 @@ Future<void> main() async {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 0
@@ -454,10 +452,10 @@ loop finished
 
 `break` 之后，该订阅会被取消。
 
-`await for` 和 `listen` 还有一个容易被忽略的调度差异，它直接决定了两者对背压的支持程度：
+`await for` 和 `listen` 还有一个容易被忽略的调度差异，它直接决定了两者对背压的支持程度。
 
-- **`await for`**：循环体执行期间，底层订阅处于暂停状态。要等本次循环体跑完、进入下一轮等待时，订阅才恢复接收。所以消费者处理慢，生产者（比如 `async*` 生成器）就会跟着慢——事件不会在中间堆积；
-- **`listen`**：`onData` 回调一返回，订阅立刻可以接收下一个事件。即使 `onData` 里写了 `await`（把回调写成异步函数），也只代表回调函数自身还没跑完，事件仍会继续分发进来——`listen` + 异步回调没有背压能力，处理慢时事件会在订阅内部排队。
+- `await for`，循环体执行期间，底层订阅处于暂停状态。要等本次循环体跑完、进入下一轮等待时，订阅才恢复接收。所以消费者处理慢，生产者（比如 `async*` 生成器）就会跟着慢。事件不会在中间堆积；
+- `listen`，`onData` 回调一返回，订阅立刻可以接收下一个事件。即使 `onData` 里写了 `await`（把回调写成异步函数），也只代表回调函数自身还没跑完，事件仍会继续分发进来。`listen` + 异步回调没有背压能力，处理慢时事件会在订阅内部排队。
 
 `await for` 是"处理完一个再要下一个"，`listen` 是"来一个处理一个、处理不过来就排队"。
 
@@ -467,9 +465,9 @@ loop finished
 
 `StreamController<T>` 是 Dart 提供的手动控制 Stream 的工具。
 
-> 官方 API 文档：[api.dart.dev/dart-async/StreamController-class.html](https://api.dart.dev/dart-async/StreamController-class.html)
+> 官方 API 文档，[api.dart.dev/dart-async/StreamController-class.html](https://api.dart.dev/dart-async/StreamController-class.html)
 
-它负责：
+它负责以下工作。
 
 1. 创建一条 Stream；
 2. 往 Stream 中添加数据；
@@ -477,14 +475,14 @@ loop finished
 4. 关闭 Stream；
 5. 监听订阅、暂停、恢复、取消等生命周期钩子。
 
-简单理解：
+简单理解。
 
 ```text
 StreamController = Stream 的生产端控制器
 Stream = 暴露给外部的消费端管道
 ```
 
-典型写法：
+典型写法如下。
 
 ```dart
 final controller = StreamController<int>();
@@ -500,7 +498,7 @@ controller.add(3);
 await controller.close();
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 收到: 1
@@ -512,7 +510,7 @@ await controller.close();
 
 在工程中，不推荐把 `StreamController` 直接暴露给外部。
 
-错误写法：
+下面的写法有问题。
 
 ```dart
 class CounterBloc {
@@ -520,7 +518,7 @@ class CounterBloc {
 }
 ```
 
-这样外部可以随意调用：
+如果公开 controller，外部就能绕过业务接口直接添加事件。
 
 ```dart
 bloc.counterController.add(999);
@@ -529,7 +527,7 @@ bloc.counterController.close();
 
 这会破坏封装。
 
-推荐写法：
+可以这样写。
 
 ```dart
 class CounterBloc {
@@ -549,7 +547,7 @@ class CounterBloc {
 
 对外只暴露 `Stream<int>`，不暴露 `StreamController<int>`。
 
-这符合“读写分离”：
+这符合“读写分离”。
 
 ```text
 外部只能 listen
@@ -566,7 +564,7 @@ class CounterBloc {
 final controller = StreamController<int>();
 ```
 
-默认创建的是：
+默认创建的如下。
 
 ```text
 单订阅、异步分发 StreamController
@@ -601,7 +599,7 @@ await controller.close();
 
 关闭后不能再 add。
 
-错误示例：
+下面这个例子有问题。
 
 ```dart
 await controller.close();
@@ -645,14 +643,14 @@ final controller = StreamController<int>(
 
 这些钩子非常适合做资源管理。
 
-例如：
+看一个例子。
 
 - 有人监听时才开启 Socket；
 - 暂停时暂停读取；
 - 取消时关闭连接；
 - 没有订阅者时释放资源。
 
-两个必须知道的细节：
+两个必须知道的细节。
 
 1. `onPause` / `onResume` 只在**单订阅** controller 上存在。`StreamController.broadcast()` 的构造函数只接受 `onListen` / `onCancel` / `sync` 三个参数，广播订阅的暂停不会通知到 controller（暂停的订阅各自缓冲事件）；
 2. 广播 controller 的 `onListen` 在**第一个**监听者订阅时调用，`onCancel` 在**最后一个**监听者取消时调用；之后如果又有新的监听者订阅，`onListen` 会再次触发。所以"连接→复用→断开"的资源管理可以完全建立在这对钩子上。
@@ -665,13 +663,13 @@ await controller.addStream(otherStream);
 
 `addStream` 会把 `otherStream` 的所有事件转发进当前 controller，直到它结束。返回的 Future 完成后，才能继续手动 `add`。
 
-约束：**`addStream` 进行期间不能再调用 `add` / `addError` / `close`**，否则抛出：
+约束，**`addStream` 进行期间不能再调用 `add` / `addError` / `close`**，否则抛出。
 
 ```text
 Bad state: Cannot add event while adding a stream
 ```
 
-这个约束在"复用 controller 转发多个来源"时很容易踩到——如果两个地方同时 `addStream` 到同一个 controller，第二个会直接抛错。
+这个约束在"复用 controller 转发多个来源"时很容易踩到，如果两个地方同时 `addStream` 到同一个 controller，第二个会直接抛错。
 
 ---
 
@@ -679,7 +677,7 @@ Bad state: Cannot add event while adding a stream
 
 这是 Stream 中最容易踩坑的地方。
 
-Dart Stream 分为两类：
+Dart 提供单订阅和广播两种 Stream。
 
 ```text
 Single-subscription Stream
@@ -710,13 +708,13 @@ stream.listen((value) {
 Bad state: Stream has already been listened to.
 ```
 
-原因：默认 Stream 只允许被监听一次。
+原因是默认 Stream 只允许被监听一次。
 
 ## 8.2 为什么默认是单订阅？
 
 因为很多异步资源天然只能被消费一次。
 
-例如：
+看一个例子。
 
 1. 文件读取流；
 2. HTTP response body；
@@ -728,13 +726,13 @@ Bad state: Stream has already been listened to.
 
 ## 8.3 广播 Stream
 
-如果你需要多个监听者，应该使用：
+如果你需要多个监听者，应该使用，相关代码如下。
 
 ```dart
 final controller = StreamController<int>.broadcast();
 ```
 
-示例：
+下面是一个例子。
 
 ```dart
 final controller = StreamController<int>.broadcast();
@@ -751,7 +749,7 @@ controller.add(100);
 await controller.close();
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 listener 1: 100
@@ -762,15 +760,15 @@ listener 2: 100
 
 广播 Stream 更像事件总线。
 
-特点：
+广播流面向可能同时存在的多个订阅者。
 
 1. 允许多个 listener；
 2. 新 listener 收不到过去已经发出的事件；
-3. 没有监听者时，`add` / `addError` 的事件会被直接丢弃（SDK 文档明确：广播 controller 没有内部事件队列，add 时刻没有订阅者就丢弃）；
+3. 没有监听者时，`add` / `addError` 的事件会被直接丢弃（SDK 文档明确，广播 controller 没有内部事件队列，add 时刻没有订阅者就丢弃）；
 4. 更适合 UI 事件、全局通知、状态广播；
 5. 不适合必须可靠消费的任务队列。
 
-示例：
+下面是一个例子。
 
 ```dart
 final controller = StreamController<int>.broadcast();
@@ -785,7 +783,7 @@ controller.add(2);
 await controller.close();
 ```
 
-只会输出：
+只会输出如下。
 
 ```text
 listener: 2
@@ -793,11 +791,11 @@ listener: 2
 
 `1` 在监听者出现之前发出，已经被丢弃了。
 
-这与单订阅 controller 形成关键对比：**单订阅 controller 在 `listen` 之前 `add` 的事件不会丢弃，而是全部缓冲（包括 close 产生的 done 事件），等第一个监听者到来后依次补发**。所以单订阅流"先 add 后 listen"不丢数据，广播流"先 add 后 listen"丢数据。
+这与单订阅 controller 形成关键对比。**单订阅 controller 在 `listen` 之前 `add` 的事件不会丢弃，而是全部缓冲（包括 close 产生的 done 事件），等第一个监听者到来后依次补发**。所以单订阅流"先 add 后 listen"不丢数据，广播流"先 add 后 listen"丢数据。
 
 ## 8.5 asBroadcastStream
 
-你也可以把一个单订阅 Stream 转成广播 Stream：
+你也可以把一个单订阅 Stream 转成广播 Stream。
 
 ```dart
 final source = Stream<int>.periodic(
@@ -808,22 +806,21 @@ final source = Stream<int>.periodic(
 final broadcast = source.asBroadcastStream();
 ```
 
-注意：
 
 ```dart
 asBroadcastStream()
 ```
 
-不是简单复制数据源，而是在内部管理对原始 Stream 的订阅。它适合多个 UI 层 listener 共享同一个源。
+包装后仍用原来的数据源，内部会管理对原始 Stream 的订阅。它适合多个 UI 层 listener 共享同一个源。
 
-它的工作方式：
+它的工作方式。
 
 1. 第一个监听者出现时，才去订阅原始单订阅 Stream（`onListen` 回调触发）；
 2. 之后每个 listener 拿到的是独立的广播订阅；
-3. 所有 listener 都取消后，`onCancel` 触发。注意此时源订阅**默认不会被自动取消**，只是没有接收者了、事件被丢弃；如果你希望"没人听就暂停或取消源"，需要用 `onListen` / `onCancel` 回调参数里传入的 subscription 主动调用 `pause` / `cancel`（官方文档给的正是这种用法）；
+3. 所有 listener 都取消后，`onCancel` 触发。注意此时源订阅**默认不会被自动取消**，只是没有接收者了、事件被丢弃。如果你希望"没人听就暂停或取消源"，需要用 `onListen` / `onCancel` 回调参数里传入的 subscription 主动调用 `pause` / `cancel`（官方文档给的正是这种用法）。
 4. 源自然结束（或被主动取消）后再 listen，只会立即收到一个 done 事件。
 
-另一个要点：广播出去的订阅者即使**全部**暂停，也不会暂停底层源——源照常产出事件，暂停的订阅各自在内部缓冲，恢复后补发。所以不要指望 `asBroadcastStream` 帮你做背压。
+另一个要点，广播出去的订阅者即使**全部**暂停，也不会暂停底层源。源照常产出事件，暂停的订阅各自在内部缓冲，恢复后补发。所以不要指望 `asBroadcastStream` 帮你做背压。
 
 ---
 
@@ -841,7 +838,7 @@ final controller = StreamController<int>();
 final controller = StreamController<int>(sync: false);
 ```
 
-也可以创建同步分发：
+也可以创建同步分发。
 
 ```dart
 final controller = StreamController<int>(sync: true);
@@ -849,7 +846,7 @@ final controller = StreamController<int>(sync: true);
 
 ## 9.1 默认异步分发
 
-示例：
+下面是一个例子。
 
 ```dart
 import 'dart:async';
@@ -869,7 +866,7 @@ void main() {
 }
 ```
 
-常见输出：
+常见的输出如下。
 
 ```text
 before add
@@ -877,7 +874,7 @@ after add
 listen: 1
 ```
 
-因为事件不是在 `add` 的调用栈中立即同步分发，而是被放入订阅的待处理队列，再通过 `scheduleMicrotask` 调度到事件循环的微任务阶段执行（SDK 源码中 `_AsyncStreamControllerDispatch._sendData` 的实现就是 `_addPending(_DelayedData(...))`）。所以 `add` 之后的所有同步代码都会先执行完。
+因为 `add` 只把事件放入订阅的待处理队列。随后由 `scheduleMicrotask` 在事件循环的微任务阶段执行分发（SDK 源码中 `_AsyncStreamControllerDispatch._sendData` 的实现就是 `_addPending(_DelayedData(...))`）。所以 `add` 之后的所有同步代码都会先执行完。
 
 ## 9.2 同步分发
 
@@ -899,7 +896,7 @@ void main() {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 before add
@@ -911,7 +908,7 @@ after add
 
 大多数业务代码不要使用 `sync: true`。
 
-同步分发会带来：
+同步分发会带来。
 
 1. 调用栈更深；
 2. 重入问题；
@@ -939,7 +936,7 @@ await Future<void>.delayed(Duration.zero);
 await controller.close();
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 listener: 1
@@ -947,13 +944,13 @@ listener: 2
 listener: 3
 ```
 
-一个容易忽略的细节：即使是 `sync: true` 的 controller，在监听回调执行期间再次 `add` 的事件也不会立即重入分发，而是先进入订阅的待处理队列，等当前回调返回后再继续分发（这是 SDK 内部用"回调执行中"状态位实现的保护，防止无限递归）。
+一个容易忽略的细节，即使是 `sync: true` 的 controller，在监听回调执行期间再次 `add` 的事件也不会立即重入分发，而是先进入订阅的待处理队列，等当前回调返回后再继续分发（这是 SDK 内部用"回调执行中"状态位实现的保护，防止无限递归）。
 
 因此上面必须先 `await Future<void>.delayed(Duration.zero)` 让排队事件全部分发完，再 `close`。如果直接紧跟 `controller.close()`，处理 `2` 时回调里的 `add(3)` 就会撞上已关闭的 controller，抛出 `Bad state: Cannot add event after closing`。
 
 这种递归式事件触发可能让状态机变得复杂。默认异步分发可以降低这类风险。
 
-还要注意：`sync: true` 的**广播** controller 比单订阅的更严格。在它的监听回调里直接 `add`，不会像单订阅那样排队等待，而是直接抛出：
+还要`sync: true` 的**广播** controller 比单订阅的更严格。在它的监听回调里直接 `add`，不会像单订阅那样排队等待，而是直接抛出。
 
 ```text
 Bad state: Cannot fire new event. Controller is already firing an event
@@ -967,7 +964,7 @@ Bad state: Cannot fire new event. Controller is already firing an event
 
 `listen()` 的返回值非常重要。
 
-> 官方 API 文档：[api.dart.dev/dart-async/StreamSubscription-class.html](https://api.dart.dev/dart-async/StreamSubscription-class.html)
+> 官方 API 文档，[api.dart.dev/dart-async/StreamSubscription-class.html](https://api.dart.dev/dart-async/StreamSubscription-class.html)
 
 ```dart
 final subscription = stream.listen((event) {
@@ -983,7 +980,7 @@ subscription.pause();
 
 暂停之后，事件不会继续交给当前 listener 处理。
 
-pause 是有计数的：连续调用多次 `pause()`，就需要等次数的 `resume()` 才能真正恢复。`pause` 还可以接受一个 `resumeSignal` 参数（一个 Future），该 Future 完成时自动解除这一次暂停：
+pause 是有计数的。连续调用多次 `pause()`，就需要等次数的 `resume()` 才能真正恢复。`pause` 还可以接受一个 `resumeSignal` 参数（一个 Future），该 Future 完成时自动解除这一次暂停。
 
 ```dart
 subscription.pause(someFuture); // someFuture 完成后自动恢复
@@ -991,10 +988,10 @@ subscription.pause(someFuture); // someFuture 完成后自动恢复
 
 可以用 `isPaused` 查询当前是否处于暂停状态（pause 次数多于 resume 次数时为 `true`；订阅完成或取消后恒为 `false`）。
 
-暂停期间的语义因流类型而异：
+暂停期间的语义因流类型而异。
 
-1. **单订阅 Stream**：订阅暂停会触发 controller 的 `onPause`（首次从非暂停变暂停时调用一次），此后 `add` 的事件在订阅内部缓冲，`resume` 后依次补发。这也是一种对源的"背压"信号——例如 `async*` 生成器在消费者暂停时会挂起在 `yield` 处，停止继续生产；
-2. **广播 Stream**：某个订阅者暂停只影响它自己，暂停的订阅会在内部缓冲事件（不会丢弃），源和其他订阅者照常运行，controller 层面完全感知不到这次暂停。
+1. 单订阅 Stream。订阅暂停会触发 controller 的 `onPause`（首次从非暂停变暂停时调用一次），此后 `add` 的事件在订阅内部缓冲，`resume` 后依次补发。这也是一种对源的"背压"信号，例如 `async*` 生成器在消费者暂停时会挂起在 `yield` 处，停止继续生产；
+2. 广播 Stream。某个订阅者暂停只影响它自己，暂停的订阅会在内部缓冲事件（不会丢弃），源和其他订阅者照常运行，controller 层面完全感知不到这次暂停。
 
 ## 10.2 resume
 
@@ -1065,7 +1062,7 @@ stream.listen(
 
 Stream 提供了很多类似集合的操作符，但它们处理的是异步事件序列。
 
-> 完整操作符列表见官方 API 文档：[api.dart.dev/dart-async/Stream-class.html](https://api.dart.dev/dart-async/Stream-class.html)。这些操作符都是"惰性"的——调用 `map` / `where` 只是记录转换规则并返回新 Stream，不会开始消费上游，直到最终被 `listen` 或 `await for`。
+> 完整操作符列表见官方 API 文档。[api.dart.dev/dart-async/Stream-class.html](https://api.dart.dev/dart-async/Stream-class.html)。这些操作符都是"惰性"的。调用 `map` / `where` 只是记录转换规则并返回新 Stream，不会开始消费上游，直到最终被 `listen` 或 `await for`。
 
 ## 11.1 map
 
@@ -1079,7 +1076,7 @@ await for (final value in mapped) {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 10
@@ -1099,7 +1096,7 @@ await for (final value in evenStream) {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 2
@@ -1119,7 +1116,7 @@ await for (final value in stream) {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 0
@@ -1137,7 +1134,7 @@ await for (final value in stream) {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 3
@@ -1154,7 +1151,7 @@ await for (final value in stream) {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 1
@@ -1183,7 +1180,7 @@ Future<void> main() async {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 user_1
@@ -1215,7 +1212,7 @@ await for (final value in stream) {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 value = 1
@@ -1250,7 +1247,7 @@ controller.add(2);
 await controller.close();
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 data: 1
@@ -1259,7 +1256,7 @@ data: 2
 done
 ```
 
-注意：error 事件不一定会终止 Stream。
+error 事件不一定会终止 Stream。
 
 是否终止取决于：
 
@@ -1302,7 +1299,7 @@ Future<void> main() async {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 1
@@ -1310,11 +1307,11 @@ error: Exception: boom
 done
 ```
 
-`async*` 函数体里抛出的异常会作为 error 事件发给订阅者，随后流关闭、触发 `onDone`——错误不会跳过 done 事件。
+`async*` 函数体里抛出的异常会作为 error 事件发给订阅者，随后流关闭、触发 `onDone`。错误不会跳过 done 事件。
 
 ## 12.4 忘记写 onError 会怎样
 
-如果 `listen` 时不提供 `onError`，error 事件不会被"静默忽略"，而是被当作**未处理异常**交给当前 Zone 的 `handleUncaughtError` 处理：
+如果 `listen` 时不提供 `onError`，error 事件不会被"静默忽略"，而是被当作**未处理异常**交给当前 Zone 的 `handleUncaughtError` 处理。
 
 - 默认 Zone 下表现为打印堆栈并终止程序（命令行）或被框架捕获上报；
 - 可以用 `runZonedGuarded` 统一兜底。
@@ -1332,7 +1329,7 @@ runZonedGuarded(() {
 });
 ```
 
-这段代码会依次打印 `data: 1`、`zone caught: Exception: no handler`、`data: 2`——错误被 zone 兜住后，流本身还在继续。如果去掉 `runZonedGuarded`，error 事件就会成为未处理异常，程序在分发该错误时直接终止，`data: 2` 永远打印不出来。
+这段代码会依次打印 `data: 1`、`zone caught: Exception: no handler`、`data: 2`。错误被 zone 兜住后，流本身还在继续。如果去掉 `runZonedGuarded`，error 事件就会成为未处理异常，程序在分发该错误时直接终止，`data: 2` 永远打印不出来。
 
 生产代码里，凡是可能出错的流，`onError` 不是可选项。
 
@@ -1344,7 +1341,7 @@ runZonedGuarded(() {
 
 它会监听 Stream，并根据 `AsyncSnapshot<T>` 构建 UI。
 
-基本结构：
+基本结构如下。
 
 ```dart
 StreamBuilder<int>(
@@ -1364,7 +1361,7 @@ StreamBuilder<int>(
 
 ## 13.1 AsyncSnapshot 的状态
 
-常见状态：
+常见状态。
 
 | 状态 | 含义 |
 |---|---|
@@ -1375,7 +1372,7 @@ StreamBuilder<int>(
 
 ## 13.2 不要在 build 中创建 StreamController
 
-错误写法：
+下面的写法有问题。
 
 ```dart
 @override
@@ -1391,7 +1388,7 @@ Widget build(BuildContext context) {
 }
 ```
 
-原因：
+下面是原因。
 
 `build` 可能频繁执行，每次都会创建新的 controller，导致：
 
@@ -1575,13 +1572,11 @@ class _CounterPageState extends State<CounterPage> {
 
 ## 14.2 代码说明
 
-这个例子中：
+计数变化后，用这一行把最新值推送到 Stream：
 
 ```dart
 _counterController.add(_counter);
 ```
-
-负责把最新计数值推送到 Stream。
 
 ```dart
 StreamBuilder<int>
@@ -1589,7 +1584,7 @@ StreamBuilder<int>
 
 负责监听 Stream，并在收到新值时重新构建 UI。
 
-这本质上就是一个最小的响应式状态管理模型：
+这就是一个最小的响应式状态管理模型如下。
 
 ```text
 事件发生
@@ -1609,7 +1604,7 @@ UI 更新
 
 Dart 原生 Stream 没有内置 `debounceTime`，但可以用 `Timer` + `StreamController` 自己实现一个。
 
-场景：用户在搜索框快速输入时，不希望每输入一个字符就请求接口，而是等待用户停止输入一段时间后再搜索。
+用在用户在搜索框快速输入时，不希望每输入一个字符就请求接口，而是等待用户停止输入一段时间后再搜索。
 
 ## 15.1 自定义 debounce transformer
 
@@ -1864,7 +1859,7 @@ StreamTransformer<T, T> debounce<T>(Duration duration) {
 
 ## 15.4 实战说明
 
-这个例子中的数据流是：
+这个例子中的数据流如下。
 
 ```text
 TextField.onChanged
@@ -1882,7 +1877,7 @@ debounce 防抖
 listen 执行搜索
 ```
 
-这就是 Stream 在实际业务中非常典型的用法：
+这就是 Stream 在实际业务中非常典型的用法。
 
 > 把一连串用户事件转成可组合、可过滤、可变换的异步数据流。
 
@@ -1894,7 +1889,7 @@ WebSocket 是 Stream 非常典型的使用场景。
 
 ## 16.1 设计目标
 
-我们希望封装一个类：
+我们希望封装一个类。
 
 1. 对外暴露消息 Stream；
 2. 内部管理连接；
@@ -2042,7 +2037,7 @@ Future<void> main() async {
 
 ## 16.4 为什么 messages 用 broadcast？
 
-因为 WebSocket 消息可能被多个模块关心：
+因为 WebSocket 消息可能被多个模块关心。
 
 1. UI 页面；
 2. 日志模块；
@@ -2252,7 +2247,7 @@ class FakeDownloader {
 
 StreamController 是早期 BLoC 模式的重要基础。
 
-BLoC 的核心思想：
+BLoC 的核心思想。
 
 ```text
 事件输入 Stream
@@ -2433,7 +2428,7 @@ class _CounterBlocPageState extends State<CounterBlocPage> {
 
 ## 18.5 为什么状态流用 broadcast？
 
-因为状态可能被多个位置监听：
+因为状态可能被多个位置监听。
 
 1. 页面主体；
 2. AppBar；
@@ -2449,9 +2444,9 @@ class _CounterBlocPageState extends State<CounterBlocPage> {
 
 ## 19.1 Bad state: Stream has already been listened to
 
-原因：单订阅 Stream 被 listen 了多次。
+原因是单订阅 Stream 被 listen 了多次。
 
-错误示例：
+下面这个例子有问题。
 
 ```dart
 final controller = StreamController<int>();
@@ -2461,7 +2456,7 @@ stream.listen(print);
 stream.listen(print); // 报错
 ```
 
-解决方案：
+解决方案。
 
 1. 确认是否真的需要多个监听者；
 2. 如果需要，使用 `StreamController.broadcast()`；
@@ -2470,9 +2465,9 @@ stream.listen(print); // 报错
 
 ## 19.2 Bad state: Cannot add event after closing
 
-原因：controller 已经 close，仍然调用 add。
+原因是controller 已经 close，仍然调用 add。
 
-解决：
+解决。
 
 ```dart
 if (!controller.isClosed) {
@@ -2484,7 +2479,7 @@ if (!controller.isClosed) {
 
 ## 19.3 StreamController 忘记 close
 
-错误：
+下面的写法有问题。
 
 ```dart
 class MyState extends State<MyPage> {
@@ -2497,7 +2492,7 @@ class MyState extends State<MyPage> {
 }
 ```
 
-正确：
+可以这样写。
 
 ```dart
 @override
@@ -2509,7 +2504,7 @@ void dispose() {
 
 ## 19.4 手动 listen 忘记 cancel
 
-错误：
+下面的写法有问题。
 
 ```dart
 stream.listen((event) {
@@ -2523,7 +2518,7 @@ stream.listen((event) {
 setState() called after dispose()
 ```
 
-正确：
+可以这样写。
 
 ```dart
 late final StreamSubscription<int> _subscription;
@@ -2549,7 +2544,7 @@ void dispose() {
 
 ## 19.5 StreamBuilder 中 stream 对象频繁变化
 
-错误：
+下面的写法有问题。
 
 ```dart
 StreamBuilder<int>(
@@ -2560,7 +2555,7 @@ StreamBuilder<int>(
 
 如果 `createStream()` 每次 build 都返回新 Stream，可能导致不断重新订阅。
 
-正确：
+可以这样写。
 
 ```dart
 late final Stream<int> _stream;
@@ -2576,7 +2571,7 @@ void initState() {
 
 很多人误以为广播流类似 Rx 的 BehaviorSubject，会自动保存最近的值。
 
-实际上：
+下面这个构造函数创建的是普通广播流：
 
 ```dart
 StreamController.broadcast()
@@ -2584,7 +2579,7 @@ StreamController.broadcast()
 
 不会为新订阅者补发历史数据。
 
-如果你需要“新订阅者立刻获得最近状态”，你应该：
+要让新订阅者立刻获得最近状态，可以在流之外保存状态、提供初始值，或交给状态管理工具：
 
 1. 自己保存 state；
 2. 给 StreamBuilder 传 `initialData`；
@@ -2600,14 +2595,14 @@ controller.add(1);
 
 这是允许的。
 
-如果你希望出错后结束，需要显式：
+如果你希望出错后结束，需要显式。
 
 ```dart
 controller.addError(error, stackTrace);
 await controller.close();
 ```
 
-或者 listen 时使用：
+也可以在调用 listen 时配置遇错即取消。
 
 ```dart
 cancelOnError: true
@@ -2617,7 +2612,7 @@ cancelOnError: true
 
 不是所有状态都需要 StreamController。
 
-如果只是一个页面内部简单状态：
+如果状态只在一个页面内部使用，可以用最轻量的更新方式。
 
 ```dart
 setState
@@ -2625,7 +2620,7 @@ setState
 
 可能更简单。
 
-如果是一个可监听的单值状态：
+如果要订阅一个单值的变化，可以用下面这个类。
 
 ```dart
 ValueNotifier<T>
@@ -2633,7 +2628,7 @@ ValueNotifier<T>
 
 可能更轻量。
 
-如果是复杂业务状态机：
+复杂的业务状态机通常需要一层事件到状态的管理。
 
 ```dart
 Bloc / Cubit / Riverpod / GetX
@@ -2641,7 +2636,7 @@ Bloc / Cubit / Riverpod / GetX
 
 可能更规范。
 
-StreamController 更适合：
+StreamController 更适合。
 
 1. 事件序列；
 2. 异步持续数据；
@@ -2653,11 +2648,11 @@ StreamController 更适合：
 
 # 二十、源码理解路径
 
-如果你想读 Dart SDK 源码，可以从以下概念切入：
+如果你想读 Dart SDK 源码，可以从以下概念切入。
 
 ## 20.1 核心类
 
-常见源码类包括：
+常见源码类包括以下几项。
 
 ```dart
 Stream<T>
@@ -2674,7 +2669,7 @@ EventSink<T>
 
 ### 问题一：listen 后发生了什么？
 
-关注：
+阅读时可以从注册订阅的入口开始。
 
 ```dart
 stream.listen(...)
@@ -2684,7 +2679,7 @@ stream.listen(...)
 
 ### 问题二：add 后事件如何到达 listener？
 
-关注：
+再对照控制器发送数据的入口。
 
 ```dart
 controller.add(data)
@@ -2710,7 +2705,7 @@ controller.add(data)
 
 ## 20.3 推荐源码阅读顺序
 
-建议顺序：
+可以按这几个步骤读代码。
 
 ```text
 Stream 抽象接口
@@ -2736,9 +2731,9 @@ async* / await for 行为
 
 ## 21.1 dart-lang/sdk
 
-Dart 语言与核心库源码，仓库地址：[github.com/dart-lang/sdk](https://github.com/dart-lang/sdk)。`Stream` / `StreamController` 的实现主要在 `sdk/lib/async/` 目录下的 `stream.dart`、`stream_controller.dart`、`stream_impl.dart`、`broadcast_stream_controller.dart`。
+Dart 语言与核心库源码，仓库地址。[github.com/dart-lang/sdk](https://github.com/dart-lang/sdk)。`Stream` / `StreamController` 的实现主要在 `sdk/lib/async/` 目录下的 `stream.dart`、`stream_controller.dart`、`stream_impl.dart`、`broadcast_stream_controller.dart`。
 
-重点关注：
+这部分主要涉及以下库和类。
 
 ```text
 dart:async
@@ -2752,7 +2747,7 @@ StreamTransformer
 
 ## 21.2 ReactiveX/rxdart
 
-RxDart 是 Dart 生态中非常重要的响应式扩展库，仓库地址：[github.com/ReactiveX/rxdart](https://github.com/ReactiveX/rxdart)，包主页：[pub.dev/packages/rxdart](https://pub.dev/packages/rxdart)。
+RxDart 是 Dart 生态中非常重要的响应式扩展库，仓库地址。[github.com/ReactiveX/rxdart](https://github.com/ReactiveX/rxdart)，包主页，[pub.dev/packages/rxdart](https://pub.dev/packages/rxdart)。
 
 它在 Dart Stream 之上提供了更多操作符和 Subject 类型，例如：
 
@@ -2769,11 +2764,11 @@ combineLatest
 
 ## 21.3 felangel/bloc
 
-Flutter BLoC 生态的核心库之一，仓库地址：[github.com/felangel/bloc](https://github.com/felangel/bloc)。
+Flutter BLoC 生态的核心库之一，仓库地址。[github.com/felangel/bloc](https://github.com/felangel/bloc)。
 
-它不是简单暴露 StreamController 给业务层，而是提供了更规范的事件到状态转换模型。
+它用一层封装把事件到状态的转换交代清楚，业务层不用直接操作 StreamController。
 
-你可以重点看：
+你可以重点看。
 
 1. Event 如何进入 Bloc；
 2. State 如何被 emit；
@@ -2782,9 +2777,9 @@ Flutter BLoC 生态的核心库之一，仓库地址：[github.com/felangel/bloc
 
 ## 21.4 firebase/flutterfire
 
-FlutterFire 中大量 API 都与 Stream 有关，仓库地址：[github.com/firebase/flutterfire](https://github.com/firebase/flutterfire)。
+FlutterFire 中大量 API 都与 Stream 有关，仓库地址。[github.com/firebase/flutterfire](https://github.com/firebase/flutterfire)。
 
-例如 Firestore 实时监听：
+例如 Firestore 实时监听。
 
 ```dart
 FirebaseFirestore.instance
@@ -2794,20 +2789,19 @@ FirebaseFirestore.instance
 
 返回的就是 Stream。
 
-这种场景非常典型：远程数据变化不断推送到本地 UI。
+这种场景非常典型，远程数据变化不断推送到本地 UI。
 
 ## 21.5 dart-lang/web_socket_channel
 
-`web_socket_channel` 封装了 WebSocket 通信，内部也大量使用 Stream / Sink 模型，仓库地址：[github.com/dart-lang/web_socket_channel](https://github.com/dart-lang/web_socket_channel)。
+`web_socket_channel` 封装了 WebSocket 通信，内部也大量使用 Stream / Sink 模型，仓库地址。[github.com/dart-lang/web_socket_channel](https://github.com/dart-lang/web_socket_channel)。
 
-它的 API 非常能体现 Dart 异步设计的典型风格：
+它的 API 非常能体现 Dart 异步设计的典型风格。
 
 ```dart
 channel.stream.listen(...)
 channel.sink.add(...)
 ```
 
-也就是：
 
 ```text
 Stream 负责读
@@ -2816,14 +2810,14 @@ Sink 负责写
 
 ## 21.6 flutter/flutter
 
-Flutter 框架源码中也有大量 Stream 的使用场景，仓库地址：[github.com/flutter/flutter](https://github.com/flutter/flutter)，例如：
+Flutter 框架源码中也有大量 Stream 的使用场景，仓库地址。[github.com/flutter/flutter](https://github.com/flutter/flutter)，例如。
 
 1. `StreamBuilder`；
 2. 平台事件通道；
 3. 图片加载事件；
 4. 手势、调度、服务扩展相关机制中的异步事件处理。
 
-其中最适合业务开发者阅读的是：
+其中最适合业务开发者阅读的如下。
 
 ```dart
 StreamBuilder
@@ -2838,7 +2832,7 @@ AsyncSnapshot
 
 `StreamSink<T>` 是数据写入端抽象。
 
-常见 API：
+常见 API。
 
 ```dart
 sink.add(data);
@@ -2846,7 +2840,7 @@ sink.addError(error);
 sink.close();
 ```
 
-它和 Stream 的关系类似：
+它和 Stream 的关系类似。
 
 ```text
 StreamSink: 写入端
@@ -2857,7 +2851,7 @@ Stream: 读取端
 
 `EventSink<T>` 常用于 `StreamTransformer` 内部。
 
-它也提供：
+包装后仍可以通过这些方法操作数据流。
 
 ```dart
 add
@@ -2880,13 +2874,13 @@ abstract interface class Sink<T> {
 
 用于把一个 Stream 转成另一个 Stream。
 
-例如：
+看一个例子。
 
 ```text
 Stream<int> ---> Stream<String>
 ```
 
-典型操作包括：
+典型操作包括以下几项。
 
 1. map；
 2. filter；
@@ -2896,7 +2890,7 @@ Stream<int> ---> Stream<String>
 6. model parse；
 7. error mapping。
 
-另外，官方维护的 [`package:async`](https://pub.dev/packages/async) 在核心库之外补了几个常用的流工具：
+另外，官方维护的 [`package:async`](https://pub.dev/packages/async) 在核心库之外补了几个常用的流工具。
 
 - `StreamGroup`：把多条流合并成一条广播流，新事件来自任何一条成员流都会转发（`add` / `close` 动态管理成员）；
 - `StreamZip`：把多条流按"各自第 N 个事件"对齐成记录流，任何一条结束就结束。
@@ -2907,7 +2901,7 @@ Stream<int> ---> Stream<String>
 
 Subject 是同时具备 Stream 和 Sink 能力的对象。
 
-常见类型：
+常见类型如下。
 
 | 类型 | 特点 |
 |---|---|
@@ -2933,7 +2927,7 @@ final notifier = ValueNotifier<int>(0);
 notifier.value++;
 ```
 
-与 StreamController 对比：
+与 StreamController 对比。
 
 | 维度 | ValueNotifier | StreamController |
 |---|---|---|
@@ -2961,7 +2955,7 @@ class UserModel extends ChangeNotifier {
 
 它不关心事件数据本身，只通知“我变了”。
 
-而 Stream 更强调：
+而 Stream 更强调。
 
 ```text
 我产生了一个具体事件。
@@ -2969,7 +2963,7 @@ class UserModel extends ChangeNotifier {
 
 ## 22.8 FutureOr
 
-`FutureOr<T>` 表示：
+`FutureOr<T>` 允许直接给值，也允许异步返回。
 
 ```dart
 T 或 Future<T>
@@ -2979,7 +2973,7 @@ T 或 Future<T>
 
 ## 22.9 Isolate 消息流
 
-Dart Isolate 通信中常见：
+Dart Isolate 通信中常见。
 
 ```dart
 ReceivePort
@@ -3007,7 +3001,7 @@ receivePort.listen((message) {
 Stream 是 Dart 中表示异步事件序列的核心抽象。
 ```
 
-它不是集合，也不是普通回调，而是一条有生命周期、有错误、有完成、有订阅关系的事件管道。
+Stream 会随着订阅开始，把数据或错误陆续传给订阅者，最后还能发出完成通知。
 
 ## 23.2 一句话理解 StreamController
 
@@ -3019,7 +3013,7 @@ StreamController 是 Stream 的生产端控制器，用来手动 add / addError 
 
 ## 23.3 工程最佳实践
 
-建议遵守以下规则：
+实际使用中可以遵循下面几条。
 
 1. 对外暴露 `Stream<T>`，不要暴露 `StreamController<T>`；
 2. 在 `dispose` 中关闭 controller；
@@ -3034,7 +3028,7 @@ StreamController 是 Stream 的生产端控制器，用来手动 add / addError 
 
 ## 23.4 最终心智模型
 
-可以把 Stream 系统理解成：
+可以把 Stream 系统理解成。
 
 ```text
 事件源
@@ -3062,7 +3056,7 @@ StreamBuilder / BlocBuilder / 手动 listen
 Widget 重建或业务状态更新
 ```
 
-真正掌握 Stream，不只是会写 `listen()`，而是要理解：
+真正掌握 Stream，不只是会写 `listen()`，而是要理解。
 
 1. 谁生产事件；
 2. 谁消费事件；

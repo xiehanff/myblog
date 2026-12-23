@@ -32,11 +32,11 @@ BuildOwner 注册 dirty element
 
 ## setState 内部执行的详细步骤
 
-`setState()` 调用后依次发生这些步骤：
+`setState()` 调用后依次发生这些步骤如下。
 
 ### 1. 调用 setState() 及其回调
 
-以下是 `State.setState` 的核心逻辑（简化自 Flutter 3.41 的 `packages/flutter/lib/src/widgets/framework.dart`，省略了部分错误详情的构造代码）：
+以下是 `State.setState` 的核心逻辑（简化自 Flutter 3.41 的 `packages/flutter/lib/src/widgets/framework.dart`，省略了部分错误详情的构造代码）。
 
 ```dart
 @protected
@@ -64,9 +64,9 @@ void setState(VoidCallback fn) {
 }
 ```
 
-`setState` 本体几乎没有逻辑——它先用断言（仅 debug 模式生效）拦住三种非法调用，然后同步执行回调，最后调用 `_element!.markNeedsBuild()`。真正的"调度重建"发生在 Element 一侧。
+`setState` 本体几乎没有逻辑。它先用断言（仅 debug 模式生效）拦住三种非法调用，然后同步执行回调，最后调用 `_element!.markNeedsBuild()`。真正的"调度重建"发生在 Element 一侧。
 
-官方文档：[State.setState](https://api.flutter.dev/flutter/widgets/State/setState.html)
+官方文档，[State.setState](https://api.flutter.dev/flutter/widgets/State/setState.html)
 
 ### 2. 标记 Element 为 dirty
 
@@ -86,11 +86,11 @@ onBuildScheduled() → WidgetsBinding 转调 SchedulerBinding.ensureVisualUpdate
 若当前无帧在渲染，向引擎请求调度新帧（scheduleFrame）
 ```
 
-其中 `Element.markNeedsBuild`（framework.dart）还有两层保护：Element 已不活跃（inactive/defunct）时静默返回；框架正在 build 且目标不是当前构建节点的后代时，抛出 `setState() or markNeedsBuild() called during build`。
+其中 `Element.markNeedsBuild`（framework.dart）还有两层保护。Element 已不活跃（inactive/defunct）时静默返回；框架正在 build 且目标不是当前构建节点的后代时，抛出 `setState() or markNeedsBuild() called during build`。
 
 ### 3. 下一帧处理
 
-vsync 信号到来后，引擎回调 `SchedulerBinding.handleDrawFrame()`，执行 persistent 帧回调，其中最重要的是 `WidgetsBinding.drawFrame()`——dirty Element 的重建就发生在这一步（注意：`handleBeginFrame()` 只执行动画类的 transient 回调，不做 build）：
+vsync 信号到来后，引擎回调 `SchedulerBinding.handleDrawFrame()`，执行 persistent 帧回调，其中需要留意 `WidgetsBinding.drawFrame()`。dirty Element 的重建就发生在这一步（`handleBeginFrame()` 只执行动画类的 transient 回调，不做 build）。
 
 ```text
 引擎 vsync 回调 handleDrawFrame()
@@ -114,7 +114,7 @@ finalizeTree()：本帧被移除的节点在此触发 dispose
 
 ### 4. 布局和绘制
 
-Widget 重建后，`WidgetsBinding.drawFrame()` 会接着调用 `super.drawFrame()`（即 `RendererBinding.drawFrame()`），执行布局计算和绘制操作：
+Widget 重建后，`WidgetsBinding.drawFrame()` 会接着调用 `super.drawFrame()`（即 `RendererBinding.drawFrame()`），执行布局计算和绘制操作。
 
 ```text
 RendererBinding.drawFrame()
@@ -136,7 +136,7 @@ compositeFrame()：合成为 Scene 提交给引擎
 
 ## 不能调用 setState 的场景
 
-不是在任何地方都可以安全地调用 `setState`。以下是不应该调用 `setState` 的场景：
+不是在任何地方都可以安全地调用 `setState`。以下是不应该调用 `setState` 的场景。
 
 ### 1. State 对象生命周期限制
 
@@ -182,7 +182,7 @@ Widget build(BuildContext context) {
 }
 ```
 
-**原因**：不是无限循环——build 期间框架正处于构建流程中，此时调用 `setState` 会在 debug 模式下直接抛出 `setState() or markNeedsBuild() called during build` 异常。`Element.markNeedsBuild` 中的断言只允许"标记当前正在构建的节点的后代"（父先子后的构建顺序保证了它们本帧就会被构建），对自己或无关节点调用都会被拦下。release 模式下断言不生效，调用不会立即崩溃，但会破坏一帧一次构建的约定，同样必须避免。
+原因是不是无限循环，build 期间框架正处于构建流程中，此时调用 `setState` 会在 debug 模式下直接抛出 `setState() or markNeedsBuild() called during build` 异常。`Element.markNeedsBuild` 中的断言只允许"标记当前正在构建的节点的后代"（父先子后的构建顺序保证了它们本帧就会被构建），对自己或无关节点调用都会被拦下。release 模式下断言不生效，调用不会立即崩溃，但会破坏一帧一次构建的约定，同样必须避免。
 
 ### 2. 在 State 对象已处于 inactive 或 disposed 状态时
 
@@ -198,7 +198,7 @@ void dispose() {
 }
 ```
 
-**原因**：`dispose()` 执行后 State 进入 defunct 状态，不再关联任何 Element。此后调用 `setState` 在 debug 模式下会抛出 `setState() called after dispose()`（这是 `setState` 入口处的第一条断言）；在 `dispose()` 方法内部、`super.dispose()` 之前调用，也会因 Element 已 defunct 触发断言失败。至于 deactivate 之后、真正 dispose 之前（inactive 阶段），`markNeedsBuild` 会静默返回——不报错，但同样没有任何效果。
+原因是`dispose()` 执行后 State 进入 defunct 状态，不再关联任何 Element。此后调用 `setState` 在 debug 模式下会抛出 `setState() called after dispose()`（这是 `setState` 入口处的第一条断言）；在 `dispose()` 方法内部、`super.dispose()` 之前调用，也会因 Element 已 defunct 触发断言失败。至于 deactivate 之后、真正 dispose 之前（inactive 阶段），`markNeedsBuild` 会静默返回。不报错，但同样没有任何效果。
 
 ### 3. 在异步操作完成后，没有检查 mounted 状态
 
@@ -220,7 +220,7 @@ void fetchData() async {
 }
 ```
 
-**原因**：当异步操作完成时，State 对象可能已经被销毁，需要检查 `mounted` 属性。
+原因是当异步操作完成时，State 对象可能已经被销毁，需要检查 `mounted` 属性。
 
 ### 4. 在 initState 中的同步代码之外
 
@@ -243,7 +243,7 @@ void initState() {
 }
 ```
 
-**原因**：虽然技术上可以在 `initState` 中直接调用 `setState`，但在异步操作后需要检查 `mounted` 状态。
+原因是虽然技术上可以在 `initState` 中直接调用 `setState`，但在异步操作后需要检查 `mounted` 状态。
 
 ### 5. 在父 Widget 的构建过程中
 
@@ -263,7 +263,7 @@ class ParentWidget extends StatelessWidget {
 }
 ```
 
-**原因**：这违反了单向数据流原则。子节点恰好是"当前正在构建节点的后代"时框架虽然放行，但它会携带一个不一致的中间状态进入本帧构建；其余情况则直接触发 `setState() or markNeedsBuild() called during build` 异常。父组件应该通过构造参数把数据传给子组件，让子组件自己管理状态变化。
+原因是这违反了单向数据流原则。子节点恰好是"当前正在构建节点的后代"时框架虽然放行，但它会携带一个不一致的中间状态进入本帧构建；其余情况则直接触发 `setState() or markNeedsBuild() called during build` 异常。父组件应该通过构造参数把数据传给子组件，让子组件自己管理状态变化。
 
 ### 6. 批量或频繁操作中的每次更新
 
@@ -276,11 +276,11 @@ void onScroll(double position) {
 }
 ```
 
-**原因**：虽然技术上可行，但会导致性能问题。应考虑节流或使用 `AnimationController`。
+原因是虽然技术上可行，但会导致性能问题。应考虑节流或使用 `AnimationController`。
 
 ## setState 最佳实践
 
-为了避免上述问题，这里有一些关于 `setState` 使用的最佳实践：
+为了避免上述问题，这里有一些关于 `setState` 使用的最佳实践。
 
 ### 1. 异步操作后检查 mounted 状态
 
@@ -358,7 +358,7 @@ void onSearchInputChanged(String value) {
 
 ### 5. 考虑使用替代状态管理方案
 
-对于复杂应用，考虑使用更高级的状态管理解决方案：
+对于复杂应用，考虑使用更高级的状态管理解决方案。
 
 ```dart
 // 使用Provider
@@ -399,19 +399,19 @@ Flutter 框架标记 Element 为 dirty
 
 ## 补充要点
 
-1. **setState 不会立即重建**：它只标记 Element 为 dirty 并请求调度新帧，真正的 build 要等下一帧的 `WidgetsBinding.drawFrame()` 里发生  
-2. **同一帧内多次 setState 会合并**：`markNeedsBuild` 开头就有 `if (dirty) return`，同一个 Element 在一帧内只有第一次调用会真正生效，最终只触发一次 build  
-3. **回调必须是同步**：不要在 `setState` 内部写 `async/await`，debug 模式下会抛出 `setState() callback argument returned a Future`——框架无法确定状态到底何时被修改  
+1. setState 不会立即重建（它只标记 Element 为 dirty 并请求调度新帧，真正的 build 要等下一帧的 `WidgetsBinding.drawFrame()` 里发生）
+2. 同一帧内多次 setState 会合并（`markNeedsBuild` 开头就有 `if (dirty) return`，同一个 Element 在一帧内只有第一次调用会真正生效，最终只触发一次 build）
+3. 回调必须是同步（不要在 `setState` 内部写 `async/await`，debug 模式下会抛出 `setState() callback argument returned a Future`。框架无法确定状态到底何时被修改）
 
 ## 参考
 
 - [State.setState 官方 API 文档](https://api.flutter.dev/flutter/widgets/State/setState.html)
 - [State 类与生命周期](https://api.flutter.dev/flutter/widgets/State-class.html)
-- Flutter 源码：`packages/flutter/lib/src/widgets/framework.dart`（`setState` 与 `Element.markNeedsBuild`）
+- Flutter 源码。`packages/flutter/lib/src/widgets/framework.dart`（`setState` 与 `Element.markNeedsBuild`）
 
 ## 结论
 
-`setState` 是 Flutter 状态管理的基础机制，它通过标记 State 对象为脏(dirty)并在下一帧重建相关 Widget 来实现 UI 更新。然而，使用 `setState` 存在一些限制和注意事项：
+`setState` 是 Flutter 状态管理的基础机制，它通过标记 State 对象为脏(dirty)并在下一帧重建相关 Widget 来实现 UI 更新。然而，使用 `setState` 存在一些限制和注意事项。
 
 1. **不能在 build 方法中调用**
 2. **不能在 State 已处于 inactive 或 disposed 状态时调用**

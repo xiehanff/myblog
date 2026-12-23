@@ -6,21 +6,21 @@ tags: [Flutter, 面试, 架构, 登录, 分享, Apple Sign In, Token, 微信, �
 
 # 登录与分享
 
-> 登录是用户身份的入口，分享是用户增长的引擎。但第三方登录可不是"调个 SDK 拿个 token"就完事：iOS 强制 Apple Sign In、Token 刷新的并发竞态、分享回调的可靠性，每一环都得想清楚。这篇我拆开讲讲登录与分享里的工程决策。
+> 登录负责确认用户身份，分享负责把内容和增长链路带起来。第三方登录远不止调一下 SDK 拿个 token，iOS 强制要求 Apple Sign In，Token 刷新存在并发竞态，分享回调也容易配错。这篇结合实际项目，拆解登录与分享里的工程决策。
 
 ---
 
 ## 先说清楚登录和分享要解决什么
 
-登录要解决的核心问题就一个：**身份识别**，让服务端知道"你是谁"。分享的核心问题是**裂变传播**，让用户帮你拉新。这两件事的工程挑战有这么几个：
+登录解决的是身份识别问题，让服务端知道当前请求来自哪个用户。分享面向的是拉新传播，让用户把内容发出去。落到工程实现上，麻烦主要集中在五个方面。
 
-1. **第三方登录碎片化**：微信、QQ、微博、Apple 各有各的 SDK，OAuth 流程也都不一样
-2. **iOS 强制要求**：用了第三方登录，就必须支持 Apple Sign In，不然拒审
-3. **Token 生命周期管理**：access_token 过期那一刻，并发请求一起撞上来的竞态问题
-4. **分享回调可靠性**：微信分享回调依赖特定的 Activity 和 URL Scheme，配错了就收不到结果
-5. **账号合并**：同一个人用微信登过一次、手机号也登过一次，怎么认出这是同一个人
+1. 第三方登录碎片化，微信、QQ、微博、Apple 各有各的 SDK，OAuth 流程也不完全一致。
+2. iOS 强制要求，只要接入了第三方登录，就必须支持 Apple Sign In，否则会被拒审。
+3. Token 生命周期管理，access_token 过期时如果多个请求并发撞上来，会产生刷新竞态。
+4. 分享回调可靠性，微信分享回调依赖特定的 Activity 和 URL Scheme，配置出错就收不到结果。
+5. 账号合并，同一个人分别用微信和手机号登录后，需要把两个入口识别为同一账号。
 
-通用的方案我也会讲，但登录与分享的落地代码都取自**某已上线半年的 Flutter 混合开发项目（下文简称"该项目"）**（技术栈：GetX + Dio + fluwx + Mob ShareSDK）。这些都是线上跑出来的实现，可以照着落地。
+下面会讲通用方案，落地代码取自某已上线半年的 Flutter 混合开发项目（下文简称该项目，技术栈为 GetX + Dio + fluwx + Mob ShareSDK），都是实际跑在线上的实现。
 
 ---
 
@@ -30,7 +30,7 @@ tags: [Flutter, 面试, 架构, 登录, 分享, Apple Sign In, Token, 微信, �
 
 #### OAuth 2.0 的标准流程
 
-第三方登录走的都是 OAuth 2.0 的授权码流程：
+第三方登录通常走 OAuth 2.0 授权码流程。
 
 ```
 1. App 调起第三方 App（微信/QQ/微博）
@@ -42,11 +42,11 @@ tags: [Flutter, 面试, 架构, 登录, 分享, Apple Sign In, Token, 微信, �
 7. 服务端查找/创建本地用户，返回 JWT
 ```
 
-**这里有条安全红线**：step 4-6 必须在服务端做，客户端不能碰。因为换 token 要用 client_secret，这个值一旦放进 App 就等于公开了。
+step 4-6 必须在服务端完成，客户端不能参与。换取 token 需要用到 client_secret，这个值一旦放进 App 安装包里，就相当于直接公开了。
 
 #### 微信登录：fluwx 拿授权，服务端换 token
 
-fluwx 5.x 的授权入口是 `authBy(NormalAuth(...))`，想要昵称头像，scope 得用 `snsapi_userinfo`。客户端这边只干一件事：拿 code。换 token 一律丢给服务端：
+fluwx 5.x 的授权入口是 `authBy(NormalAuth(...))`，需要昵称和头像时 scope 传 `snsapi_userinfo`。客户端只负责拿到 code，后续换取 token 全部交给服务端。
 
 ```dart
 import 'dart:async';
@@ -106,7 +106,7 @@ class WeChatAuthManager {
 }
 ```
 
-**真实项目的登录结果不止"成功/失败"两种，服务端返回码把它做成了状态机**（该项目实践）：
+实际项目里的登录结果并不只有成功和失败两种，服务端返回码把它拆成了一套状态分支。
 
 ```dart
 /// 登录控制器：微信登录的真实分支处理
@@ -142,7 +142,7 @@ Future<void> onTapWechatLogin() async {
 
 #### 微信首次登录的两步流程：拿 wxAuthCode 去绑手机
 
-微信授权 code 是一次性的，绑定流程里不能在第一步就把它用掉。真实项目的做法是**让 wxAuthCode 一路贯穿两个页面**：
+微信授权 code 是一次性的，绑定流程里不能在第一步就消费掉。实际项目的做法是把 wxAuthCode 带着穿过两个页面。
 
 ```
 1. `/auth/wx-login` 返回"微信需绑手机"(wxNeedBindPhone)
@@ -152,22 +152,23 @@ Future<void> onTapWechatLogin() async {
    → 服务端校验短信、用 wxAuthCode 换 openid、建立绑定关系、下发业务 token
 ```
 
-这里有几个关键点：
+这条流程里有三个细节需要留意。
 
-- **wxAuthCode 通过路由参数一路传下去**，最后在绑定请求里作为 `weChatCode` 字段上送，服务端到这一步才消费它
-- 注册页和验证码页用 `isRegistration` 这一个参数区分四种模式（0 登录 / 1 注册 / 2 忘记密码 / 3 微信绑定手机），UI 和验证码逻辑复用同一套
-- 绑定接口的返回码也要处理 `bindOtherDevice`：手机号已经在别的设备登录过，绑定同样会被风控拦下来
+- wxAuthCode 通过路由参数一路往下传，直到提交绑定请求时作为 `weChatCode` 字段上送，服务端在这一步才真正消费它。
+- 注册页和验证码页通过 `isRegistration` 这一个参数区分四种模式（0 登录 / 1 注册 / 2 忘记密码 / 3 微信绑定手机），UI 和验证码逻辑复用同一套代码。
+- 绑定接口的返回码同样要处理 `bindOtherDevice`，如果该手机号已经在其他设备登录过，绑定时也会被风控拦下。
 
-**微信登录容易踩的坑**：
-- 微信开放平台要单独注册 App，审核大概 1-3 个工作日
-- 签名必须和开放平台注册的那份一致，Debug 签名和 Release 签名得分别配置
-- [Android] 回调同样依赖 `wxapi/WXEntryActivity`，类名和包名一个字符都不能差
-- [iOS] Universal Link 配错，微信授权完就跳不回 App
-- 客户端必须给每次授权生成一个不可预测的 state，回调时和本次请求逐值校验；code 有效期短，绑定流程又要跨好几个页面，所以得提前做好超时重授权
+接微信登录时有几个地方容易出问题。
+
+- 微信开放平台需要单独注册 App，审核通常要 1-3 个工作日。
+- 应用签名必须和开放平台登记的一致，Debug 签名和 Release 签名要分别配置。
+- [Android] 回调依赖 `wxapi/WXEntryActivity`，类名和包名不能有任何拼写差异。
+- [iOS] Universal Link 配错的话，微信授权结束后无法跳回 App。
+- 客户端每次发起授权都要生成不可预测的 state，回调回来后逐值校验。code 有效期短，加上绑定流程跨好几个页面，需要做好超时后重新授权的处理。
 
 #### 审核模式大开关：服务端下发一套"过审形态"
 
-生产级 App 提审 iOS 的时候，经常得临时把登录方式和一部分功能入口收起来。真实项目的做法是**由服务端下发一个审核状态开关**，统一控制：
+生产 App 提审 iOS 时，经常需要临时隐藏部分登录方式和功能入口。实际项目里是由服务端下发一个审核状态开关来统一控制。
 
 ```dart
 /// 审核模式开关（真实项目实现精简版）
@@ -196,16 +197,16 @@ if (auditMode && Platform.isIOS) {
 }
 ```
 
-这套开关有四个工程细节要盯住：
+这套开关落地时有四个工程细节要顾到。
 
-1. **fail-safe 默认值**：开关请求失败时默认按审核模式处理。审核员偏偏赶上接口异常、看到不该看的入口，那就麻烦了
-2. **持久化 + 网络恢复重试**：结果写进本地存储，下次冷启动就算离线也能拿到上次的状态；首次请求失败就监听网络恢复事件补一次
-3. **双端同步**：混合开发里原生容器（tabbar、原生页面、广告 SDK）也依赖审核状态。Flutter 拿到状态后必须通过 MethodChannel 同步给原生，不然就是"Flutter 侧隐藏了、原生侧还在展示"
-4. **游客登录就是审核专用的登录方式**：服务端维护一个游客账号池接口，客户端随机取一组账号密码走普通密码登录，本地再打上 `isGuestLogin` 标记，业务层据此隐藏充值、发帖这些入口；过审后开关一关，游客入口自然就没了
+1. fail-safe 默认值。开关请求失败时默认按审核模式处理，避免审核期间接口正好异常，把不该出现的入口漏出来。
+2. 持久化与网络恢复重试。结果写入本地存储，下次冷启动就算离线也能读取上一次的状态。首次请求如果失败，就监听网络恢复事件再补发一次。
+3. 双端同步。混合开发里的原生容器（tabbar、原生页面、广告 SDK）也依赖审核状态，Flutter 拿到状态后必须通过 MethodChannel 同步给原生，免得 Flutter 侧藏住了而原生侧还在展示。
+4. 游客登录专供审核使用。服务端维护游客账号池接口，客户端随机取一组账号密码走普通密码登录，本地再打上 `isGuestLogin` 标记，业务层据此隐藏充值、发帖等入口。过审后关闭开关，游客入口就会随之隐藏。
 
 #### QQ 登录
 
-QQ 登录的流程和微信差不多，差异在这几处：
+QQ 登录的流程和微信接近，主要差异整理在下表。
 
 | 维度 | 微信 | QQ |
 |------|------|-----|
@@ -215,26 +216,23 @@ QQ 登录的流程和微信差不多，差异在这几处：
 | openid 格式 | 28 位字符串 | 32 位字符串（不是纯数字） |
 | unionid | 支持（同一开放平台账号下的 App 互通） | 支持（QQ 互联提供 unionid，同一开发者主体下经 `/oauth2.0/me?unionid=1` 获取） |
 
-> 账号打通这里提醒一句：微信和 QQ 都以"同一开发者主体/开放平台账号"作为 unionid 互通的前提。接入前先确认各平台的主体归属一致，不然多个 App 之间拿到的 unionid 对不上，账号体系也串不起来。
+> 微信和 QQ 都要求同一开发者主体或开放平台账号，unionid 才能互通。接入之前要确认各平台主体归属一致，不然多个 App 之间拿到的 unionid 对不上，账号体系也就串不起来。
 
 #### 微博登录
 
-微博登录现在越来越边缘了，新项目一般都不接。真要接的话，注意这几点：
-- 微博 SDK 年久失修，Flutter 插件质量也是参差不齐
-- 微博对第三方应用审核得比较严
-- 微博开放平台的 API 文档更新不及时
+微博登录在现在的新项目里已经很少见了，一般不会接入。如果业务确实需要，要留意微博 SDK 年久失修、Flutter 插件质量参差不齐，第三方应用审核比较严格，而且开放平台 API 文档更新不太及时。
 
 #### 运营商三网一键登录（国内做产品选型绕不开）
 
-这是和短信验证码并排的国内标配，原理是**运营商网关取号**：SIM 卡在网的状态下，SDK 找运营商（移动/联通/电信，中间经闪验/极光这类聚合方）换一个本机号码的授权 token，用户点一下"本机号码一键登录"就完事，全程不用输入、也不发短信。产品上的价值就一条：**登录转化率明显比短信码高**，少一步等待、少一次输入，这点转化差距正是运营最敏感的数字。
+国内项目常把它和短信验证码并列提供，底层靠运营商网关取号。SIM 卡在网时，SDK 通过移动、联通或电信（通常经闪验、极光这类聚合方）换取本机号码授权 token，用户点一下本机号码一键登录就能完成，不用输手机号也不用等短信。少一步等待和输入，登录转化率通常会比短信码高出一截。
 
-工程上有几个点要盯住：
+真要接入时有三个问题需要处理好。
 
-1. **前置条件挺苛刻**：得 cellular 网络在网（双卡取当前那张数据卡），运营商 SDK 预取号还有超时；Wi-Fi-only 设备、取号失败都得**优雅回落到短信码**。一键登录是"快路径"，短信是"兜底路径"，两条路必须都在；
-2. **隐私合规同样是最高级别**：取号就是在收集手机号，隐私政策、SDK 列表声明、首次弹窗授权一个都不能少，而且预取号的时机必须在用户同意隐私政策之后；
-3. **iOS 一样受 4.8 约束**：一键登录页上要是还有运营商之外的登录方式，记得同步检查 Apple Sign In 的要求（见下节）。
+1. 前置条件比较严格。必须有蜂窝网络在网（双卡取当前数据卡），而且运营商 SDK 预取号存在超时。Wi-Fi-only 设备或取号失败时，要平滑回落到短信验证码，一键登录算快路径，短信登录负责保底。
+2. 隐私合规要求很高。取号本身就是收集手机号，隐私政策、SDK 列表声明和首次弹窗授权都少不了，预取号也必须等用户同意隐私政策后再触发。
+3. iOS 同样受 4.8 条款约束。一键登录页上如果同时放了运营商之外的第三方登录方式，别忘了核对 Apple Sign In 的要求（见下节）。
 
-该项目没接（目标用户以微信登录为主），但选型评审的时候，它和短信码的转化率对比、回落链路怎么设计，是必答题。
+该项目目标用户以微信登录为主，没有接入一键登录，但在技术选型评审时，它和短信码的转化率对比以及回落链路设计通常都会被问到。
 
 ---
 
@@ -242,14 +240,13 @@ QQ 登录的流程和微信差不多，差异在这几处：
 
 #### 为什么 iOS 必须支持 Apple Sign In？
 
-[iOS] Apple 审核指南 4.8 写得很明确：**只要你的 App 支持任何第三方社交登录（微信、QQ、微博等），就必须同时提供 Apple Sign In。** 不提供就是拒审。
+[iOS] Apple 审核指南 4.8 规定，只要 App 支持微信、QQ、微博等任何第三方社交登录，就必须同时提供 Apple Sign In，否则会被拒审。Apple 认为第三方登录服务可能追踪用户，而 Sign in with Apple 支持隐藏邮箱，能给用户多一层隐私保护。
 
-这条规定背后的逻辑是：Apple 认为第三方登录服务可能追踪用户，而 Sign in with Apple 能保护隐私（隐藏邮箱），算是给用户的一项权利保障。
+不过也有几种例外情况不需要接入。
 
-**也有例外**：
-- 纯手机号/邮箱登录，不接第三方登录，那不需要 Apple Sign In
-- 企业内部 App 不上 App Store，不受这条约束
-- 教育类 App 如果只用学校 SSO 登录，也不需要
+- 只支持纯手机号或邮箱登录、没接第三方登录的 App
+- 不上架 App Store 的企业内部 App
+- 仅使用学校 SSO 登录的教育类 App
 
 #### Apple Sign In 流程
 
@@ -302,13 +299,12 @@ class AppleSignInService {
 
 #### 隐藏邮箱怎么处理
 
-Apple Sign In 允许用户选"隐藏我的电子邮件"，这时候 Apple 会生成一个中转邮箱（`xxxxx@privaterelay.appleid.com`），邮件再转发到用户真实邮箱。
+Apple Sign In 允许用户选择隐藏我的电子邮件，此时 Apple 会生成一个中转邮箱（`xxxxx@privaterelay.appleid.com`），再把邮件转发到用户的真实邮箱。这对客户端和服务端设计都有直接影响。
 
-**这对架构有影响**：
-- 你拿到的 email 可能是中转邮箱，不一定是真实邮箱
-- 首次授权之后 Apple 就不再返回 email 和 fullName 了，后续授权只给 userIdentifier
-- **必须在首次授权时就把 email 和 fullName 存下来**，不然永久丢失
-- 业务要是需要真实邮箱（比如发营销邮件），别指望 Apple Sign In 给的邮箱
+- 拿到的 email 可能是中转地址，不一定是真实邮箱。
+- 首次授权之后 Apple 不再返回 email 和 fullName，后续只会返回 userIdentifier。
+- 第一次授权拿到 email 和 fullName 时就要立刻上报保存，漏掉了后面拿不回来。
+- 业务如果确实需要真实邮箱（例如发营销邮件），不能依赖 Apple Sign In 返回的地址。
 
 #### 服务端验证 identity_token
 
@@ -336,9 +332,9 @@ def verify_apple_identity_token(identity_token):
 
 #### 不接 Apple Sign In 的替代过审路线（真实项目方案）
 
-接 Apple Sign In 并不是唯一出路。这个项目的选择是：**不接 Apple Sign In，改用前面那套"审核模式大开关"**，审核期把微信登录入口藏起来，只留手机号验证码登录加游客登录。审核期里 App 不提供任何第三方社交登录，自然就不触发 4.8；过审后开关一切，微信登录就回来了。
+接 Apple Sign In 并不是唯一办法。该项目当时没有接 Apple Sign In，而是用前面提到的审核模式开关，在审核期把微信登录入口隐藏掉，只保留手机号验证码登录和游客登录。审核期间 App 不暴露任何第三方社交登录，就不会触发 4.8，过审后再切换开关恢复微信登录。
 
-两条路线的取舍：
+两条路线的取舍如下。
 
 | 维度 | 接入 Apple Sign In | 审核模式隐藏第三方登录 |
 |------|------|------|
@@ -347,11 +343,7 @@ def verify_apple_identity_token(identity_token):
 | 用户体验 | 正式用户多一种登录方式 | 审核期与过审后登录方式不一致，且 Apple 账号体系用户无对应登录手段 |
 | 维护成本 | 一次接入长期稳定 | 每次提审/过审都得人工切服务端状态，还要保证双端同步 |
 
-我的判断是这样：
-
-- **正规路线首选还是接 sign_in_with_apple**，成本就一次性，也不用担合规风险
-- 审核模式开关更适合当**兜底手段**。真实项目里它一次管着登录方式、运营位、分享入口这一批功能的显隐，Apple Sign In 只是它顺带规避掉的问题之一
-- 真要走审核模式这条路，开关的 fail-safe（默认审核态）和双端同步必须保证，漏一次就是拒审一周起步
+从长期维护看，正规路线还是应该直接接入 sign_in_with_apple，成本是一次性的，也不用承担合规风险。审核模式开关更适合作为备选手段，实际项目里它本来就同时控制运营位、分享入口等功能的显隐，规避 Apple Sign In 只是顺带的作用。如果确实决定走审核模式这条路，fail-safe 默认审核态和双端同步一定要守住，漏掉一次就可能被拒审耽误一周以上。
 
 ---
 
@@ -359,7 +351,7 @@ def verify_apple_identity_token(identity_token):
 
 #### 设计目标
 
-统一登录抽象层的目标就一句：**业务层只关心"登录成功拿到 JWT"，底层走的是微信还是 QQ 还是 Apple，它不用管。**
+统一登录抽象层的目标很直接，业务层只需要关心登录成功后拿到 JWT，底层走微信、QQ 还是 Apple 不用它操心。
 
 ```dart
 /// 登录服务抽象
@@ -447,7 +439,7 @@ class AppleLoginStrategy implements LoginStrategy {
 
 #### 真实项目的中间形态：靠返回码驱动的登录状态机
 
-上面那套是教科书式的 Strategy 抽象。这个项目实际用的是更"薄"的中间形态：**一个 LoginController，按钮直接连到各个登录方法，服务端返回码做分支，最后统一由 `_getUserInfo` 收口**。其中游客登录和微信绑定手机是最有代表性的两个实现：
+上面这套属于标准的 Strategy 抽象。该项目实际采用的是更轻的中间形态，用一个 LoginController 直接把按钮连到各登录方法，按服务端返回码走分支，最后统一由 `_getUserInfo` 收口。游客登录和微信绑定手机是其中比较有代表性的两个实现。
 
 ```dart
 /// 游客登录（真实项目实现精简版）：账号池 + 本地标记
@@ -472,18 +464,15 @@ Future<void> onTapGuestLogin() async {
 }
 ```
 
-这套"薄抽象"的取舍在这几点：
+这套薄抽象在实践里的取舍主要体现在三点。
 
-- **登录结果要趁早对象化**：游客登录能塞进密码登录通道，靠的就是登录结果里留住了**业务返回码**（`wxNeedBindPhone`/`bindOtherDevice`），而不是一个简单的 bool。登录天生就是状态机，不是二元函数
-- **收口要统一**：不管是密码、验证码、微信还是游客，最后都走同一个 `_getUserInfo(tokenModel)`：保存 token → 拉用户信息 → 全局 `loginSuccess()`，Token 管理逻辑（见第 5 节）只写一遍
-- **抽象看时机**：登录方式不超过四种、而且都共用服务端返回码协议的时候，"控制器 + 返回码分支"比 Strategy 模式更直观。等登录方式继续膨胀，或者出现多套异构协议了，再升级成 Strategy 也不迟，别一上来就过度设计
+- 登录结果需要早点对象化。游客登录能复用密码登录通道，前提是返回结果保留了业务返回码（`wxNeedBindPhone`/`bindOtherDevice`），只返回一个简单的 bool 处理不了这些分支。
+- 收口逻辑保持唯一。密码、验证码、微信和游客几种方式最终都汇聚到同一个 `_getUserInfo(tokenModel)`，完成保存 token、拉取用户信息和触发全局 `loginSuccess()`，这样第 5 节的 Token 管理逻辑只需要写一遍。
+- 抽象力度看规模决定。登录方式不超过四种且共用同一套服务端返回码协议时，控制器加返回码分支比 Strategy 模式更直接。等登录方式继续增加或者出现多套异构协议，再往 Strategy 演进也不晚。
 
 #### 不这么做会怎样？
 
-要是不做抽象层，每个页面的登录逻辑都直接调第三方 SDK：
-- 加一种登录方式，所有页面的登录代码都得改
-- 登录异常、Token 存储、事件上报没法统一处理
-- 换登录 SDK（比如从微信登录换到手机号登录）的时候，影响面铺得很开
+如果完全不做抽象，每个页面的登录代码都直接调用第三方 SDK，新增一种登录方式时得把所有页面改一遍，登录异常、Token 存储和事件上报也收不起来，以后要替换登录 SDK 影响面会很大。
 
 ---
 
@@ -491,7 +480,7 @@ Future<void> onTapGuestLogin() async {
 
 #### 分享架构：双 SDK 方案（真实项目选型）
 
-这个项目的分享架构是"**微信直连 fluwx + QQ/微博走 Mob ShareSDK**"的混合方案：
+该项目的分享架构采用混合方案，微信直连 fluwx，QQ 和微博走 Mob ShareSDK。
 
 ```
 ┌────────────────────────────────────────────────┐
@@ -507,11 +496,7 @@ Future<void> onTapGuestLogin() async {
 └────────────────────────────────────────────────┘
 ```
 
-**为什么不全用 ShareSDK？** 真实项目里的注释原话是"ShareSDK 集成微信不友好，得自己单独集成微信"，原因有三条：
-
-- 微信是分享量最大的平台，fluwx 对微信登录/分享/支付/客服的回调链路、Universal Link 适配、参数模型维护得都更及时，**微信必须直连**
-- QQ 和微博分享频次低，为它们单独维护原生插件性价比太低，ShareSDK 一把接进去最省成本
-- 双 SDK 的代价是 ShareManager 里得多维护一个分支：微信类型走 fluwx，其余的走 ShareSDK。说白了，两套 SDK 的差异全被 ShareManager 吃掉了，业务层感觉不到
+项目代码注释里写得很直接，ShareSDK 集成微信不友好，得自己单独集成。微信是分享量最大的平台，fluwx 对微信登录、分享、支付、客服的回调链路、Universal Link 适配和参数模型维护得更及时，所以微信选择了直连。QQ 和微博分享频次低，单独维护原生插件不划算，用 ShareSDK 一起接进来最省事。代价是 ShareManager 里要多写一个分支，微信类型走 fluwx，其余走 ShareSDK，好在两套 SDK 的差异都留在 ShareManager 内部，业务层不用感知。
 
 #### ShareType 枚举与统一入口
 
@@ -672,7 +657,7 @@ class ShareManager {
 
 #### 微信直连 fluwx：缩略图得先下载塞进 thumbData
 
-微信的分享回调是一条全局流（`addSubscriber`），登录、分享、支付按响应类型分发。网页分享这里最关键的细节是**缩略图必须先下载成二进制塞进 `thumbData`**。只传图片 URL，微信会静默失败：
+微信的分享回调走一条全局流（`addSubscriber`），登录、分享和支付按响应类型各自处理。网页分享有个容易踩的细节，缩略图必须提前下载成二进制放进 `thumbData`，如果只传图片 URL，微信会静默失败。
 
 ```dart
 class WeChatShareManager {
@@ -744,7 +729,7 @@ class WeChatShareManager {
 
 #### 海报分享：截图长图 + 二维码
 
-邀请分享、成就分享这类强运营场景，直接分享网页卡片转化很有限。真实项目的做法是：**用 RepaintBoundary 离屏渲染一张超屏长图（带二维码），拿到 bytes 后复用统一的 `shareByImage` 链路**：
+邀请分享、成就分享这类运营场景，直接发网页卡片转化比较有限。项目里的做法是用 RepaintBoundary 离屏渲染一张带二维码的超屏长图，拿到 bytes 后继续走统一的 `shareByImage` 链路。
 
 ```dart
 /// 海报分享（真实项目实现精简版）
@@ -761,13 +746,13 @@ Future<void> sharePoster(BuildContext context) async {
 }
 ```
 
-几个要点：长图在页面不可见的区域用 `captureFromLongWidget` 离屏渲染；二维码内容就是 H5 落地页加邀请码参数，扫码路径和分享卡片路径归一到同一套归因；截图失败要有降级，比如改成分享网页卡片。
+实现上有三个细节。长图放在页面不可见区域，通过 `captureFromLongWidget` 离屏渲染。二维码内容是 H5 落地页拼上邀请码参数，让扫码和分享卡片共用一套归因逻辑。截图失败时还要准备降级方案，例如改为分享网页卡片。
 
 #### 分享的坑
 
-**坑1：微信分享缩略图有大小限制**
+坑1，微信分享缩略图有大小限制。
 
-[双端] 微信分享网页类型的缩略图不能超过 32KB。图片一超，微信就静默失败：不报错，只是缩略图不显示。所以分享前得压一遍：
+[双端] 微信分享网页类型的缩略图不能超过 32KB，超过之后会静默失败，不报错，只是不显示缩略图。分享之前需要像下面这样压缩一遍。
 
 ```dart
 Future<Uint8List> compressThumbnail(Uint8List bytes) async {
@@ -783,17 +768,17 @@ Future<Uint8List> compressThumbnail(Uint8List bytes) async {
 }
 ```
 
-**坑2：微信小程序分享**
+坑2，微信小程序分享。
 
-[双端] 微信小程序分享要带额外参数（`userName`、`path`、`hdImageData`），而且得先在微信开放平台关联小程序。没关联的 App 分享不了小程序卡片。
+[双端] 微信小程序分享需要额外传入 `userName`、`path` 和 `hdImageData`，并且要提前在微信开放平台完成小程序关联，没关联的 App 发不出小程序卡片。
 
-**坑3：QQ 分享回调**
+坑3，QQ 分享回调。
 
-[Android] QQ 分享回调依赖 `QQShareCallbackActivity`，还得在 `AndroidManifest.xml` 里把 scheme 和 host 配好。配错了的表现是：分享成功但收不到回调，用户看不到任何分享结果的反馈。
+[Android] QQ 分享回调依赖 `QQShareCallbackActivity`，同时要在 `AndroidManifest.xml` 里配好 scheme 和 host。配错之后就算分享成功也收不到回调，页面上不会给用户任何结果反馈。
 
-**坑4：iOS Universal Link**
+坑4，iOS Universal Link。
 
-[iOS] 微信和 QQ 分享的回调在 iOS 上都依赖 Universal Link。Universal Link 一配错，分享完成后跳不回 App，用户会以为 App 卡死了。所有分享场景的回调链路都得测。
+[iOS] 微信和 QQ 分享的回调在 iOS 上都依赖 Universal Link，配错会导致分享完跳不回 App，所有分享场景的回调链路都需要实际测一遍。
 
 ---
 
@@ -813,7 +798,7 @@ refresh_token 过期 → 用户需要重新登录
 
 #### Token 存哪儿才安全
 
-企业里的标准做法是 flutter_secure_storage（[iOS] 落 Keychain，[Android] 落 EncryptedSharedPreferences）：
+通常做法是使用 flutter_secure_storage，[iOS] 写入 Keychain，[Android] 写入 EncryptedSharedPreferences。
 
 ```dart
 /// Token 安全存储
@@ -833,15 +818,13 @@ class TokenStorage {
 }
 ```
 
-**绝对不要用 `SharedPreferences` 存 Token**：Android 上 SharedPreferences 就是明文 XML 文件，root 过的设备直接能读。
+不要用 `SharedPreferences` 存 Token。Android 上 SharedPreferences 就是明文 XML 文件，在 root 过的设备上可以直接读出来。
 
-**一个真实教训**：这个项目当时为了迭代速度，token 用 get_storage 以 JSON 明文存下来（`UserTokenModel` 整体序列化后写进 `app.token_info`）。现在回头看，这就是一笔"安全欠账"：get_storage 一样是明文文件，唯一的收益只是比裸 SharedPreferences 多了层结构化序列化。业务上靠"access_token 短期有效 + 服务端可吊销"兜着，但企业级新项目应该直接上 flutter_secure_storage（[iOS] 落 Keychain、[Android] 落 EncryptedSharedPreferences）。明文 token 这东西，挂靠的字段（IM token、openid 等）越多，迁移成本滚得越大。
+该项目当时为了赶迭代进度，用 get_storage 以 JSON 明文保存了 token（把 `UserTokenModel` 整体序列化写进 `app.token_info`）。回头看这确实留下了安全债，get_storage 同样是明文文件，只比裸 SharedPreferences 多了一层结构化序列化。线上靠 access_token 短期有效加上服务端可吊销勉强控制风险，但新建的企业项目还是应该直接上 flutter_secure_storage。明文 token 上面挂的字段（IM token、openid 等）越来越多以后，再迁移成本就会滚大。
 
 #### Token 刷新的并发竞态
 
-这是 Token 管理里最容易被人忽略的一个问题：
-
-**场景**：好几个并发请求同时发现 access_token 过期，于是同时去 refresh。
+这是 Token 管理里比较容易遗漏的一类问题。设想几个并发请求同时发现 access_token 过期，于是各自去调用 refresh 接口。
 
 ```
 请求A: access_token 过期 → refresh → 拿到新 token1 → 用 token1 发请求
@@ -849,14 +832,14 @@ class TokenStorage {
 请求C: access_token 过期 → refresh → 拿到新 token3 → 用 token3 发请求
 ```
 
-问题就在这：多次 refresh 下来，第一次拿到的 token1 可能马上被 token2 作废，后面还在用 token1 的请求就全挂了。
+多次 refresh 之后，第一次拿到的 token1 很可能马上被 token2 作废，还在用 token1 重发的请求就会全部失败。
 
-**解法就四件事：独立 Dio 刷新 + Lock 防并发 + 请求队列挂起重放 + 失败冷却**。下面是这个项目的生产实现（完整精简版），四个设计点分别是：
+解决方式由四部分组成，分别是独立 Dio 刷新、Lock 防并发、请求队列挂起重放以及失败冷却。下面这段是该项目的生产实现精简版，四个关键点如下。
 
-1. **401 是业务码，不是 HTTP 状态码**：国内服务端常把"token 过期"塞在 HTTP 200 的响应体 `code` 里返回（这个项目约定 401 = access_token 过期要刷新，402 = refreshToken 失效），所以得拦 `onResponse`，拦 `onError` 没用
-2. **刷新走独立的 `_tokenDio`**：刷新请求不走业务 dio，天然绕开了 Token 拦截器，免得"刷新请求自己 401、又触发一次刷新"这种递归
-3. **`Lock`（synchronized 包）+ `_isRefreshing` 标记 + `Queue<Completer>`**：同一时刻只让一个刷新在飞；后面撞上 401 的请求先挂进队列，等刷新完成再一起唤醒重放
-4. **失败冷却 + 402 强制登出**：刷新失败后 5 秒内不再试，免得 N 个请求连环把刷新接口打爆造成雪崩；refreshToken 也失效（402）时全局 logout 清态，回登录页
+1. 401 是业务码，不是 HTTP 状态码。国内不少服务端会把 token 过期放在 HTTP 200 响应体的 `code` 里返回（该项目约定 401 代表 access_token 过期需要刷新，402 代表 refreshToken 失效），因此要拦截 `onResponse`，拦 `onError` 不会生效。
+2. 刷新走独立的 `_tokenDio`。刷新请求不经过业务 dio，也就绕开了 Token 拦截器，避免刷新请求自己返回 401 后递归触发刷新。
+3. 使用 `Lock`（synchronized 包）、`_isRefreshing` 标记和 `Queue<Completer>`。同一时刻只允许一个刷新请求在执行，后续遇到 401 的请求挂进队列，等刷新完成后统一唤醒重放。
+4. 失败冷却加上 402 强制登出。刷新失败后 5 秒内不再重试，防止大量请求连环压垮刷新接口。如果 refreshToken 也失效（402），就直接全局 logout 清理状态并返回登录页。
 
 ```dart
 /// Token 自动刷新（真实项目实现精简版，核心约 100 行）
@@ -976,7 +959,7 @@ class ApiClient {
 }
 ```
 
-配套的请求头拦截器里，除了 token 还得注入**设备头**：服务端的"一号多机"风控（就是登录时那个 `bindOtherDevice` 分支）依赖同一套指纹：
+配套的请求头拦截器除了带 token，还要注入设备头，服务端的一号多机风控（也就是登录时的 `bindOtherDevice` 分支）依赖同一套设备指纹。
 
 ```dart
 /// 除 token 外还注入设备头：服务端"一号多机"风控（登录时的
@@ -996,7 +979,7 @@ class TokenHeaderInterceptor extends Interceptor {
 
 #### 用户态单例：内存和存储同步
 
-刷新和登录写的是同一个 `User` 单例，冷启动时从存储里恢复，免得出现"刷新成功了、重放还带着旧 token"这种低级错误：
+刷新和登录操作的是同一个 `User` 单例，冷启动时从本地存储恢复状态，避免出现刷新成功但重放请求还带着旧 token 的情况。
 
 ```dart
 class User {
@@ -1040,7 +1023,7 @@ class UserTokenModel {
 }
 ```
 
-登录成功和强制登出都在这里收口，402 分支最后调用的就是它：
+登录成功和强制登出都在这里统一收口，前面 402 分支最终调用的就是这个方法。
 
 ```dart
 class AppGlobal {
@@ -1068,7 +1051,7 @@ class AppGlobal {
 | 单次轮换 | 每次 refresh 后返回新的 refresh_token，旧的作废 | 中高（泄露后最多用一次） |
 | 滑动过期 | 每次使用 refresh_token 后延长过期时间 | 中 |
 
-**推荐单次轮换**。每次 refresh 都返回一个新的 refresh_token，旧的立刻作废。一旦发现已经作废的 refresh_token 又被人用了，那多半是泄露了，应该把这用户的所有 Token 全撤掉。
+实践中建议采用单次轮换，每次 refresh 都返回新的 refresh_token 并立即作废旧的。如果已经作废的 refresh_token 又被拿来请求，大概率已经泄露，服务端应直接撤销该用户的所有 Token。
 
 ---
 
@@ -1084,7 +1067,7 @@ class AppGlobal {
 
 ### 坑3：Token 刷新并发重入
 
-多个并发请求同时撞上 Token 过期，就会一起去 refresh。不加锁的话，多次 refresh 可能让先拿到的 Token 被后面的 refresh 作废。真实项目的完整防线有三层：`Lock` 保证同一时刻只有一个刷新在飞；后面 401 的请求挂进 `Queue<Completer>` 等唤醒再重放，而且重放必须用最新 token 重塞 header，不能复用旧 RequestOptions 里的值；刷新失败后设 5 秒冷却，防止一个瞬时故障让所有请求连环重试、把刷新接口打爆。还有一个容易漏的点：服务端要是把 401 放在业务码里（HTTP 200），拦截逻辑就得写在 `onResponse` 上，写 `onError` 不行。
+多个并发请求同时撞上 Token 过期时，如果不加锁各自发起 refresh，较早拿到的 Token 可能很快就被后面的 refresh 作废。该项目加了三层防护。`Lock` 限制同一时刻只有一个刷新请求在执行，后续 401 请求进入 `Queue<Completer>` 等待唤醒重放，并且重放时必须重新写入最新 token 到 header，不能复用旧 RequestOptions 里的值。刷新失败后还要设置 5 秒冷却，防止瞬时故障引起所有请求连环重试打爆接口。如果服务端把 401 放在业务码里（HTTP 200），拦截逻辑必须写在 `onResponse` 中，写到 `onError` 不会触发。
 
 ### 坑4：iOS 强制 Apple Sign In
 
@@ -1092,19 +1075,19 @@ class AppGlobal {
 
 ### 坑5：Universal Link 配置
 
-[iOS] 微信登录和分享在 iOS 上都依赖 Universal Link 回调。apple-app-site-association 文件配错了、域名没验证、或者 HTTPS 证书有问题，授权后都跳不回 App。这里特别注意：**微信登录回调对 UL 的依赖最致命**，分享收不到回调最多是没提示，登录收不到 code 就是整个流程直接卡死。fluwx 初始化时记得调 `attemptToResumeMsgFromWx()`，处理"微信回调到达时 App 还是冷启动"这种场景。配置完一定要用 Apple 的验证工具检查。
+[iOS] 微信登录和分享在 iOS 上都依赖 Universal Link 回调。apple-app-site-association 文件配错、域名未验证或 HTTPS 证书有问题，都会导致授权后跳不回 App。相比分享收不到回调只是没有提示，登录一旦收不到 code 整个流程就会卡住。fluwx 初始化时记得调用 `attemptToResumeMsgFromWx()`，用来兼容微信回调到达时 App 刚好冷启动的情况。配置完成后用 Apple 的验证工具检查一遍。
 
 ### 坑6：审核模式开关双端不同步
 
-[双端] 混合开发里，Flutter 和原生容器各自消费审核状态。只在 Flutter 侧拉开关、不通过 MethodChannel 同步给原生，就会出现"Flutter 页面把登录入口藏了、原生 tabbar 还挂着运营位"这种不一致，审核员只要看到一个漏网的入口就拒审。正确做法是开关只拉一次、集中存起来，拿到结果后不管成败都通知原生，默认值还要按审核态 fail-safe。
+[双端] 混合开发里 Flutter 和原生容器都会读取审核状态。如果只在 Flutter 侧拉取开关而没通过 MethodChannel 同步给原生，可能出现 Flutter 页面藏好了登录入口、原生 tabbar 上却还挂着运营位的情况，审核员看到一个漏网入口就可能拒审。开关应当只拉一次并集中存储，拿到结果后无论成败都要通知原生，默认值按审核态 fail-safe 处理。
 
 ### 坑7：Mob 隐私合规提交时机
 
-[双端] Mob ShareSDK 初始化之前，必须先提交隐私合规授权（`uploadPrivacyPermissionStatus(1)`），再去执行 `ShareSDKRegister` 注册平台。顺序反了，部分机型上会静默初始化失败；而且这次提交必须在用户同意 App 隐私协议之后才能做，否则工信部的合规检测会判你"未经同意收集信息"。真实项目的做法是把 ShareSDK 做成惰性初始化：第一次分享才 init，天然就在隐私弹窗之后。
+[双端] Mob ShareSDK 初始化之前必须提交隐私合规授权（`uploadPrivacyPermissionStatus(1)`），再执行 `ShareSDKRegister` 注册平台。顺序颠倒后部分机型会静默初始化失败。这次提交也必须放在用户同意 App 隐私协议之后，否则工信部合规检测会判为未经同意收集信息。项目里的做法是把 ShareSDK 做成惰性初始化，等到第一次触发分享再执行 init，自然落在隐私弹窗之后。
 
 ### 坑8：isClientInstalled 返回值双端类型不一致
 
-[双端] `SharesdkPlugin.isClientInstalled` 在 Android 上返回 `Map`（values 里带 `"installed"` 字符串），在 iOS 上返回 `bool`。只按一种类型解析，另一端必然误判成"未安装"，分享入口直接就被拦掉了。所以两种类型都得兼容，而且"未安装"要给用户一个明确提示，不能静默失败。
+[双端] `SharesdkPlugin.isClientInstalled` 在 Android 上返回 `Map`（values 里带 `"installed"` 字符串），在 iOS 上返回 `bool`。只按一种类型解析的话，另一端肯定会误判成未安装并拦掉分享入口。代码里要同时兼容两种返回类型，检测到未安装时也要给用户明确提示。
 
 ---
 
@@ -1112,36 +1095,46 @@ class AppGlobal {
 
 ### iOS 为什么必须支持 Apple Sign In？
 
-Apple 审核指南 4.8 规定：App 只要支持任何第三方社交登录服务，就必须同时提供 Sign in with Apple。这是 Apple 保护用户隐私的一招：第三方登录可能追踪用户行为，而 Apple Sign In 提供隐藏邮箱的功能，用户可以选择不暴露真实邮箱。唯一的例外是 App 压根不用任何第三方社交登录（只用手机号或邮箱），那就不需要 Apple Sign In。
+Apple 审核指南 4.8 规定，只要 App 支持任何第三方社交登录服务，就必须同时提供 Sign in with Apple。第三方登录可能追踪用户行为，而 Apple Sign In 允许用户隐藏真实邮箱，这是 Apple 用来约束隐私保护的要求。例外情况是 App 完全不接第三方社交登录，只保留手机号或邮箱登录。
 
 ### Token 过期怎么处理？
 
-标准做法是双 Token 机制：短期 access_token（2h）加长期 refresh_token（30d）。API 请求带上 access_token，过期后自动用 refresh_token 换新的，再把请求重试一遍。生产实现有四个关键点：1) 服务端如果把"token 过期"放在 HTTP 200 的业务码里返回，那就得拦 `onResponse`，别拦 `onError`；2) 刷新用独立的 Dio 实例，免得刷新请求自己又把刷新递归触发一遍；3) 并发竞态靠"锁 + 请求队列"解决：多个请求同时撞上过期，只放一个刷新在飞，其余挂进 `Queue<Completer>`，刷新完成一起唤醒重放（重放必须重塞最新 token）；4) 刷新失败要设冷却期（比如 5 秒），免得请求风暴把刷新接口打爆；refreshToken 也失效时全局登出、清用户态、回登录页。
+常见方案是双 Token 机制，短期 access_token（2h）配合长期 refresh_token（30d）。日常请求带上 access_token，过期后自动用 refresh_token 换新并重试。实际落地有四个细节要注意。
+
+1. 如果服务端把 token 过期放在 HTTP 200 响应体的业务码里，就得拦截 `onResponse`，不要拦 `onError`。
+2. 刷新请求使用独立的 Dio 实例，避免自己触发自己造成递归刷新。
+3. 并发竞态靠锁和请求队列处理，多个请求同时遇到过期时只放行一个刷新请求，其余挂进 `Queue<Completer>` 等待刷新完成后唤醒重放，并且重放时要重新写入最新 token。
+4. 刷新失败后设置冷却期（例如 5 秒），防止大量请求反复冲击刷新接口。如果 refreshToken 也失效，就执行全局登出、清空用户态并返回登录页。
 
 ### 第三方登录的账号合并怎么做？
 
-同一个人可能用微信登过一次、又用手机号登过一次，结果出来两个账号。合并策略是：1) 服务端维护 `user_auths` 表，一个用户可以有多个绑定（微信 openid、手机号、Apple userIdentifier）；2) 登录时先查 `user_auths` 表，匹配上就关联到已有用户；3) 新用户注册时给一个"绑定已有账号"的入口；4) 合并时得处理数据冲突，比如两个账号都有订单，要把订单迁到同一个账号下。关键是登录的时候别急着建新用户，把"绑定"做成必经流程。
+同一个人可能分别用微信和手机号登录，导致产生两个账号。常见的合并思路是由服务端维护 `user_auths` 表，让一个用户关联微信 openid、手机号、Apple userIdentifier 等多个绑定记录。登录时查 `user_auths` 表，匹配到就直接关联已有用户。新用户注册环节也提供绑定已有账号的入口。合并时还要处理数据冲突，比如两个账号下都有订单时，需要把订单迁移归并到同一个账号。
 
 ### 微信分享和微信登录共用一个 SDK 吗？
 
-是的，微信开放平台的 SDK 登录、分享、支付都支持，统称微信 OpenSDK。Flutter 侧一般就用 fluwx 插件统一管。但登录和分享的回调机制不一样：登录走 `WXEntryActivity` 的 `onResp` 回调（type = `SEND_AUTH`），分享走同一个 `WXEntryActivity` 的 `onResp` 回调（type = `SEND_MESSAGE_TO_WX`），得在回调里按类型分开处理。fluwx 侧对应的做法是 `addSubscriber` 订阅全局响应流，再按 `WeChatAuthResponse`/`WeChatShareResponse`/`WeChatPaymentResponse` 类型分发到各自的 Completer。
+是的，微信开放平台的 OpenSDK 同时支持登录、分享和支付，Flutter 侧通常用 fluwx 统一封装。登录走 `WXEntryActivity` 的 `onResp` 回调（type = `SEND_AUTH`），分享走同一个 `WXEntryActivity` 的 `onResp` 回调（type = `SEND_MESSAGE_TO_WX`），需要按类型分别处理。fluwx 这边则通过 `addSubscriber` 订阅全局响应流，再根据 `WeChatAuthResponse`、`WeChatShareResponse` 和 `WeChatPaymentResponse` 分发给对应的 Completer。
 
 ### 第三方分享为什么用"双 SDK"而不是 ShareSDK 一把梭？
 
-微信直连 fluwx、QQ/微博走 Mob ShareSDK，是生产上验证过的折中：微信是分享量最大的平台，fluwx 对回调链路、Universal Link、参数模型的维护比 ShareSDK 及时得多，所以微信必须直连；QQ 和微博使用频次低，单独维护原生插件性价比不高，ShareSDK 一把接进去最省成本。代价是 ShareManager 内部要维护一个"微信类型走 fluwx 分支"的分发，外加两套回调转 Future 的适配（fluwx 用响应流分发、ShareSDK 用 SSDKResponseState 回调）。不过这些差异全收敛在 manager 内部，业务层感觉不到。
+微信直连 fluwx、QQ 和微博走 Mob ShareSDK，是一个偏务实的折中方案。微信分享占比最高，fluwx 在回调链路、Universal Link 和参数模型上的跟进比 ShareSDK 更及时，因此单独直连。QQ 和微博频次低，自己维护原生插件投入产出比不高，用 ShareSDK 一起接进来更省事。这样做需要在 ShareManager 里多维护一个分支，同时适配响应流和 SSDKResponseState 两种回调转 Future 的方式，但差异都封装在 manager 内部，业务层不用关心。
 
 ### 审核模式开关怎么设计？要注意什么？
 
-审核模式就是服务端下发的一个"过审形态"总开关：客户端冷启动时带着渠道号和版本号去请求审核状态接口，拿到后控制登录方式、运营位这些入口的显隐。设计要点有四条：1) fail-safe：接口失败时默认按审核期处理，宁可多隐藏，不能漏隐藏；2) 持久化 + 网络恢复重试，保证离线冷启动也能拿到上次的状态；3) 双端同步：混合开发里 Flutter 拿到状态后必须通过 MethodChannel 同步给原生容器，不然双端行为不一致；4) 开关粒度要克制，它只负责显隐，别用它下发业务逻辑。
+审核模式是由服务端下发的开关，客户端冷启动时带着渠道号和版本号去拉取审核状态，据此控制登录方式和运营位等入口的显隐。设计时需要注意四点。
+
+1. fail-safe，接口失败时默认按审核期处理，宁可多隐藏也不要漏隐藏。
+2. 持久化加上网络恢复重试，保证离线冷启动时也能读到上次保存的状态。
+3. 双端同步，混合开发里 Flutter 拿到状态后必须通过 MethodChannel 通知原生容器，防止两端表现不一致。
+4. 控制好开关粒度，它只管入口显隐，不要用来下发具体业务逻辑。
 
 ### 设计一个统一登录架构，如何处理多平台差异、Token 管理和账号合并？
 
-1. **统一抽象层**：`AuthService` 接口 + `LoginStrategy` 策略模式，一种登录方式一个策略实现，业务层只调 `AuthService.login(method)`
-2. **Token 管理**：安全存储（Keychain/EncryptedSharedPreferences）+ 双 Token 机制 + 并发安全的刷新管理器（Completer 加锁）+ HTTP 拦截器自动 401 重试
-3. **账号合并**：服务端 `user_auths` 表关联多个绑定，登录先查已有绑定，没匹配上就走注册加绑定流程，并给一个"绑定已有账号"的入口
-4. **平台差异**：iOS 自动展示 Apple Sign In 选项（Android 不展示），微信/QQ 登录前先检测装没装，没装就把对应选项隐藏起来
-5. **降级方案**：第三方登录失败就降到手机号登录，保证用户总有办法登进来
-6. **安全**：refresh_token 单次轮换，检测到泄露就撤销所有 Token；所有第三方登录的 code/token 交换都在服务端完成
+1. 统一抽象层，通过 `AuthService` 接口配合 `LoginStrategy` 策略模式，让每种登录方式对应一个策略实现，业务层只调用 `AuthService.login(method)`。
+2. Token 管理，配合安全存储（Keychain / EncryptedSharedPreferences）、双 Token 机制、基于 Completer 加锁的并发安全刷新管理器以及拦截器自动 401 重试。
+3. 账号合并，服务端用 `user_auths` 表关联多个绑定记录，登录时查询已有绑定，未匹配上则进入注册和绑定流程，并提供绑定已有账号的入口。
+4. 平台差异，iOS 端展示 Apple Sign In（Android 不展示），微信和 QQ 登录前检测客户端是否安装，未安装就隐藏对应入口。
+5. 降级方案，第三方登录失败时回落到手机号登录，保障用户还能正常登录。
+6. 安全策略，refresh_token 采用单次轮换，检测到泄露即撤销该用户所有 Token，所有第三方登录的 code 与 token 交换均在服务端完成。
 
 ---
 

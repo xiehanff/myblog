@@ -1,6 +1,6 @@
 # Flutter Sliver / Scroll / Viewport 原理
 
-> 本文聚焦滚动体系里最容易混淆的几件事：`RenderViewport` 怎么驱动 `RenderSliver`、`SliverConstraints` / `SliverGeometry` 怎么对话、`SliverList` 为什么是懒加载、`keepAlive` 和 `cacheExtent` 到底分别解决什么问题。
+> 本文聚焦滚动体系里最容易混淆的几件事。`RenderViewport` 怎么驱动 `RenderSliver`、`SliverConstraints` / `SliverGeometry` 怎么对话、`SliverList` 为什么是懒加载、`keepAlive` 和 `cacheExtent` 到底分别解决什么问题。
 
 ## 概念总览
 
@@ -21,7 +21,7 @@ Flutter 的滚动渲染里，Viewport 和 Sliver 按一套专门的滚动协议�
 | 核心关注点 | 这个控件有多大 | 这个内容在滚动轴上占多少、画多少、缓存多少 |
 | 适用场景 | 普通布局 | 滚动视口、列表、吸顶、懒加载 |
 
-`RenderBox` 只描述“我最终有多大”，而 `RenderSliver` 还必须描述：
+`RenderBox` 只描述“我最终有多大”，而 `RenderSliver` 还必须描述。
 
 - 当前滚动到哪了
 - 前面已经消耗了多少滚动距离
@@ -38,7 +38,7 @@ Flutter 的滚动渲染里，Viewport 和 Sliver 按一套专门的滚动协议�
 - `SliverToBoxAdapter`
 - `SliverPadding` 只是 sliver 层的间距包装，不是 box 适配器
 
-它们本质上都是在 sliver 协议里包装 box 内容，而不是让 `RenderViewport` 直接认识 `RenderBox`。
+它们把 box 内容包在 sliver 协议里，`RenderViewport` 看到的仍是 `RenderSliver`，不会直接处理 `RenderBox`。
 
 ## 核心流程
 
@@ -50,7 +50,7 @@ Flutter 的滚动渲染里，Viewport 和 Sliver 按一套专门的滚动协议�
 
 `RenderViewport` 会根据当前滚动偏移、视口大小、缓存范围，生成第一批 `SliverConstraints`，然后顺序交给子 sliver。
 
-常见关键信息包括：
+常见关键信息包括以下几项。
 
 - `scrollOffset`：当前 sliver 需要从哪里开始看
 - `precedingScrollExtent`：前面所有 sliver 已经消耗掉的滚动距离
@@ -63,7 +63,7 @@ Flutter 的滚动渲染里，Viewport 和 Sliver 按一套专门的滚动协议�
 
 ### 3. 每个 Sliver 按需布局
 
-`RenderSliver` 收到约束后，并不像 `RenderBox` 那样先算一个 `Size`，它先决定的是：
+`RenderBox` 根据盒约束算一个 `Size`。`RenderSliver` 还要按滚动位置决定应处理哪些内容。
 
 - 需要布局哪些子节点
 - 当前能画出来多少
@@ -77,7 +77,7 @@ Flutter 的滚动渲染里，Viewport 和 Sliver 按一套专门的滚动协议�
 
 sliver 会回传 `SliverGeometry`，viewport 再根据这个结果决定下一段 sliver 的约束。
 
-常见字段理解：
+常见字段理解。
 
 - `scrollExtent`：这个 sliver 在滚动轴上总共占了多长（估算值，列表类 sliver 不必数完所有 child 就要先给出）
 - `paintExtent`：当前真正能画出来多少（受 `remainingPaintExtent` 限制）
@@ -145,7 +145,7 @@ CustomScrollView(
 
 可以把它理解成“Viewport 发给 Sliver 的滚动上下文”。
 
-重点字段：
+重点字段。
 
 - `scrollOffset`
 - `precedingScrollExtent`
@@ -162,7 +162,7 @@ CustomScrollView(
 
 可以把它理解成“Sliver 回给 Viewport 的布局结果”。
 
-这些值要一起看，共同表达的是：
+这些值合起来描述下面几项。
 
 - 这段内容总长多少
 - 当前可见多少
@@ -187,20 +187,19 @@ CustomScrollView(
 
 Flutter 的 lazy list 里，离开视口的子项不一定马上销毁。
 
-关键点：
 
 - `SliverChildBuilderDelegate` 和 `SliverChildListDelegate` 默认支持 `addAutomaticKeepAlives`
 - `KeepAlive` 表示这个 child 即使滚出视口，也要保留状态
 - `AutomaticKeepAlive` 会根据通知自动包一层 `KeepAlive`
 
-适合 keepAlive 的场景：
+适合 keepAlive 的场景如下。
 
 - 输入框、草稿表单
 - 视频播放器
 - 成本较高的状态型子项
 - 需要记住局部交互状态的 item
 
-不适合 keepAlive 的场景：
+不适合 keepAlive 的场景如下。
 
 - 普通纯展示 item
 - 数量特别多、状态很轻的长列表
@@ -209,7 +208,7 @@ Flutter 的 lazy list 里，离开视口的子项不一定马上销毁。
 
 `cacheExtent` 解决的是“提前把即将进入视口的内容布局出来”。
 
-它和 keepAlive 不是一回事：
+它处理的是视口附近的布局，keepAlive 处理的是子项移出区域后的保留。
 
 - `cacheExtent` 管的是“提前布局多远”
 - `keepAlive` 管的是“离屏后还保不保留状态”
@@ -218,12 +217,12 @@ Flutter 的 lazy list 里，离开视口的子项不一定马上销毁。
 
 在 sliver 层面，`SliverGeometry.cacheExtent` 表示这个 sliver 在 `remainingCacheExtent` 上消耗了多少。
 
-如果 `cacheExtent` 过大：
+`cacheExtent` 设大了，视口外会提前处理更多内容。
 
 - 预布局更多，内存占用更高
 - 首次布局和滚动期间的计算量更大
 
-如果 `cacheExtent` 过小：
+`cacheExtent` 太小，视口边缘的内容可能来不及准备。
 
 - 视口边缘内容来得太晚
 - 快速滑动时更容易出现卡顿或白边感
@@ -236,9 +235,9 @@ Flutter 的 lazy list 里，离开视口的子项不一定马上销毁。
 
 ### 误区 2：SliverList 就是 ListView
 
-不是。`ListView` 只是更高层的封装，本质上还是滚动视图 + sliver 列表。
+不是。`ListView` 只是更高层的封装，还是滚动视图 + sliver 列表。
 
-如果你要混合头部、列表、吸顶、底部占位等内容，应该直接用 `CustomScrollView + slivers`，而不是一直套 `ListView`。
+如果你要混合头部、列表、吸顶、底部占位等内容，可以用 `CustomScrollView + slivers` 把这些部分放进同一个滚动视口。
 
 ### 误区 3：keepAlive 和 cacheExtent 是同一个东西
 
@@ -291,11 +290,11 @@ Flutter 的 lazy list 里，离开视口的子项不一定马上销毁。
 - 纯展示 item 不要滥用 keepAlive
 - `cacheExtent` 不是越大越好，要在“预加载”和“内存/布局成本”之间找平衡
 - 尽量把复杂子树拆小，避免每个 item 都持有过重状态
-- 需要混合头部、列表、吸顶、瀑布流时，直接考虑 sliver 组合，而不是外层嵌套多个滚动容器
+- 需要混合头部、列表、吸顶、瀑布流时，可把各部分都做成 sliver，共用一个外部的滚动容器
 
 ### 回收 / 复用怎么理解
 
-Flutter 的“复用”重点不在于传统意义上的 view holder 池，而在于：
+Flutter 在滚动列表中主要通过以下方式复用对象。
 
 - `Element` 是否能通过 `canUpdate` 复用
 - child 是否被保留在 keepAlive bucket
@@ -328,7 +327,7 @@ Flutter 的“复用”重点不在于传统意义上的 view holder 池，而�
 
 ### center 参数：视口的锚心
 
-`RenderViewport` 的 `center` 参数指定了哪个 sliver 是视口的"中心轴心"。Viewport 在计算滚动偏移时，一切布局都围绕这个 center sliver 展开——center 之前的 sliver 向上布局，center 之后的 sliver 向下布局。
+`RenderViewport` 的 `center` 参数指定了哪个 sliver 是视口的"中心轴心"。Viewport 在计算滚动偏移时，一切布局都围绕这个 center sliver 展开。center 之前的 sliver 向上布局，center 之后的 sliver 向下布局。
 
 ```dart
 // RenderViewport 构造函数（简化）
@@ -341,7 +340,6 @@ RenderViewport({
 }
 ```
 
-关键点：
 
 - widget 层 `Viewport.center` / `CustomScrollView.center` 的类型是 `Key?`，传的是某个 sliver 的 key；Element 层再按 key 找到对应 child，把它的 `RenderSliver` 设为 render 层的 `RenderViewport.center`
 - `RenderViewport.center` 的类型是 `RenderSliver?`
@@ -349,7 +347,7 @@ RenderViewport({
 
 ### 为什么需要 center
 
-想象一个 `CustomScrollView` 包含 `SliverAppBar` + `SliverList`：
+想象一个 `CustomScrollView` 包含 `SliverAppBar` + `SliverList`。
 
 ```dart
 CustomScrollView(
@@ -370,7 +368,7 @@ CustomScrollView(
 );
 ```
 
-用户向上滚动时，`SliverAppBar` 从展开状态（200px）收起到 pin 住状态（约 56px）。问题来了：
+用户向上滚动时，`SliverAppBar` 从展开状态（200px）收起到 pin 住状态（约 56px）。问题来了。
 
 - SliverAppBar 高度在变化，它消耗的滚动距离也在变
 - 列表内容需要跟着移动，但"移动多少"取决于 AppBar 收起了多少
@@ -380,7 +378,7 @@ CustomScrollView(
 
 ### center 的默认值
 
-`CustomScrollView` 构建时会把 `center` 参数透传给 `Viewport`，默认是 `null`：
+`CustomScrollView` 构建时会把 `center` 参数透传给 `Viewport`，默认是 `null`。
 
 ```dart
 // widgets/scroll_view.dart（简化）
@@ -397,7 +395,7 @@ Widget buildViewport(
 }
 ```
 
-key 为 `null` 时的回退发生在 Element 层。`_ViewportElement` 在 mount/update 时解析 center，找不到指定 key 就取第一个 child：
+key 为 `null` 时的回退发生在 Element 层。`_ViewportElement` 在 mount/update 时解析 center，找不到指定 key 就取第一个 child。
 
 ```dart
 // widgets/viewport.dart（简化）
@@ -419,22 +417,22 @@ void _updateCenter() {
 }
 ```
 
-这意味着：大多数情况下，你不需要手动指定 center，默认行为就是以第一个 sliver 为锚点。
+这意味着，大多数情况下，你不需要手动指定 center，默认行为就是以第一个 sliver 为锚点。
 
 ### anchor 参数：滚动锚点
 
-`anchor` 控制的是"center sliver 的哪个位置对齐到视口的哪个位置"：
+`anchor` 控制的是"center sliver 的哪个位置对齐到视口的哪个位置"。
 
 ```dart
 // RenderViewport
 final double anchor; // 0.0 ~ 1.0，默认 0.0
 ```
 
-- `anchor = 0.0`（默认）：center sliver 的起始位置对齐到视口顶部
+- `anchor = 0.0`（默认），center sliver 的起始位置对齐到视口顶部
 - `anchor = 1.0`：center sliver 的末尾对齐到视口底部
 - `anchor = 0.5`：center sliver 的中间对齐到视口中央
 
-在 `performLayout` 中，anchor 直接影响 center sliver 的布局起点：
+在 `performLayout` 中，anchor 直接影响 center sliver 的布局起点。
 
 ```dart
 // rendering/viewport.dart（简化）
@@ -477,16 +475,16 @@ void performLayout() {
 
 `ViewportOffset`（实际类型通常是 `ScrollPosition`）持有了"用户滚到了哪"这个核心状态。但这个像素值需要和 center sliver 协调才能真正布局。
 
-`centerOffsetAdjustment` 是这个协作的关键：
+`centerOffsetAdjustment` 是这个协作的关键。
 
 ```dart
 // rendering/sliver.dart — RenderSliver
 double get centerOffsetAdjustment => 0.0;
 ```
 
-注意它定义在 `RenderSliver` 上（不是 viewport 上）。默认返回 0，框架内部没有覆盖者，是留给自定义 center sliver 的扩展点——比如一个想在"scrollOffset 为 0 时出现在视口中间"的 sliver，可以通过覆盖它来平移自己的锚定位置。
+注意它定义在 `RenderSliver` 上（不是 viewport 上）。默认返回 0，框架内部没有覆盖者，是留给自定义 center sliver 的扩展点，比如一个想在"scrollOffset 为 0 时出现在视口中间"的 sliver，可以通过覆盖它来平移自己的锚定位置。
 
-在 `_attemptLayout` 中，center sliver 收到的 `scrollOffset` 经过 anchor 换算，并不直接等于 `offset.pixels`：
+在 `_attemptLayout` 中，center sliver 收到的 `scrollOffset` 经过 anchor 换算，并不直接等于 `offset.pixels`。
 
 ```dart
 // rendering/viewport.dart（简化）
@@ -514,7 +512,7 @@ double _attemptLayout(double mainAxisExtent, double crossAxisExtent,
 
 ### 源码分析：performLayout 中如何使用 center
 
-`RenderViewport.performLayout()` 的完整布局流程（简化版）：
+`RenderViewport.performLayout()` 的完整布局流程（简化版）。
 
 ```dart
 @override
@@ -543,7 +541,7 @@ void performLayout() {
 }
 ```
 
-`_attemptLayout` 的内部流程：
+`_attemptLayout` 的内部流程如下。
 
 ```dart
 double _attemptLayout(double mainAxisExtent, double crossAxisExtent,
@@ -592,7 +590,7 @@ double _attemptLayout(double mainAxisExtent, double crossAxisExtent,
 }
 ```
 
-`layoutChildSequence` 内部才是真正给每个 sliver 派发约束的地方：
+`layoutChildSequence` 内部才是真正给每个 sliver 派发约束的地方。
 
 ```dart
 // rendering/viewport.dart（简化）
@@ -636,7 +634,7 @@ while (child != null) {
 
 ### 自定义 center sliver 的效果
 
-默认情况下 center 是第一个 sliver。如果你想**以列表为中心、让 AppBar 在列表上方浮动**，可以手动指定 center：
+默认情况下 center 是第一个 sliver。如果你想**以列表为中心、让 AppBar 在列表上方浮动**，可以手动指定 center。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -701,16 +699,16 @@ class _ListSliverKey extends GlobalObjectKey {
 
 ### SliverAppBar + FlexibleSpaceBar 的底层实现原理
 
-`SliverAppBar` 本质上是一个 `SliverPersistentHeader`，它利用了 center sliver 机制：
+`SliverAppBar` 是一个 `SliverPersistentHeader`，它利用了 center sliver 机制。
 
-1. **SliverAppBar 继承链**：`SliverAppBar` → `StatefulWidget` → 渲染为 `RenderSliverPersistentHeader` 的子类（pinned 用 `RenderSliverPinnedPersistentHeader`，floating 用 `RenderSliverFloatingPersistentHeader`）
-2. **FlexibleSpaceBar**：通过 `FlexibleSpaceBarSettings` 把当前 `shrinkOffset` 传递给子树
-3. **与 center 的关系**：
+1. SliverAppBar 继承链（`SliverAppBar` → `StatefulWidget` → 渲染为 `RenderSliverPersistentHeader` 的子类（pinned 用 `RenderSliverPinnedPersistentHeader`，floating 用 `RenderSliverFloatingPersistentHeader`））
+2. FlexibleSpaceBar（通过 `FlexibleSpaceBarSettings` 把当前 `shrinkOffset` 传递给子树）
+3. 与 center 的关系如下。
    - 当 SliverAppBar 是第一个 sliver 时，它就是 center
    - 它的 `scrollExtent` 恒为 `maxExtent`（expandedHeight），滚动中变化的是 `paintExtent` / `layoutExtent`
    - 这些几何值会反映到后续 sliver 的 `precedingScrollExtent` 与滚动范围，驱动列表跟随移动
 
-关键源码片段——pinned header 的布局（`RenderSliverPinnedPersistentHeader`）：
+关键源码片段，pinned header 的布局（`RenderSliverPinnedPersistentHeader`）。
 
 ```dart
 // rendering/sliver_persistent_header.dart（简化）
@@ -745,7 +743,7 @@ void performLayout() {
 }
 ```
 
-注意 pinned 效果不是靠"把绘制起点上移"实现的：sliver 的布局位置确实跟着滚动上移（`layoutExtent` 收缩到 0），但 `paintExtent` 始终保持 `childExtent`（至少 `minExtent`）——即 header 在视口顶部持续画出一个不小于 `minExtent` 的区域，配合 `maxScrollObstructionExtent: minExtent` 告诉 viewport "吸顶状态下有 minExtent 的区域不可被内容滚动覆盖"。floating 版本则不同：`layoutExtent` 与 `paintExtent` 都随 `maxExtent - scrollOffset` 收缩，完全收起后不占绘制与布局空间，再次下拉时凭 `_effectiveScrollOffset` 与 `userScrollDirection` 判断要不要重新浮现。
+注意 pinned 效果不是靠"把绘制起点上移"实现的。sliver 的布局位置确实跟着滚动上移（`layoutExtent` 收缩到 0），但 `paintExtent` 始终保持 `childExtent`（至少 `minExtent`），即 header 在视口顶部持续画出一个不小于 `minExtent` 的区域，配合 `maxScrollObstructionExtent: minExtent` 告诉 viewport "吸顶状态下有 minExtent 的区域不可被内容滚动覆盖"。floating 版本则不同，`layoutExtent` 与 `paintExtent` 都随 `maxExtent - scrollOffset` 收缩，完全收起后不占绘制与布局空间，再次下拉时凭 `_effectiveScrollOffset` 与 `userScrollDirection` 判断要不要重新浮现。
 
 ---
 
@@ -753,7 +751,7 @@ void performLayout() {
 
 ### ScrollPhysics 的角色
 
-`ScrollPhysics` 是 Flutter 滚动行为的"物理引擎"，定义了：
+`ScrollPhysics` 是 Flutter 滚动行为的"物理引擎"，定义了。
 
 - 弹性/边界行为（滚过头了怎么办）
 - 惯性模拟（松手后怎么减速）
@@ -822,7 +820,7 @@ class ScrollPhysics {
 
 ### applyTo()：父子 physics 的继承链
 
-`applyTo()` 实现了类似 CSS 的"继承覆盖"机制。当你给 `ScrollView` 设置 `physics` 时，它会和父级 physics 进行合并：
+`applyTo()` 实现了类似 CSS 的"继承覆盖"机制。当你给 `ScrollView` 设置 `physics` 时，它会和父级 physics 进行合并。
 
 ```dart
 // 示例：BouncingScrollPhysics 继承了父级
@@ -830,7 +828,7 @@ final physics = BouncingScrollPhysics(parent: ClampingScrollPhysics());
 // 效果：边界行为用 Bouncing 的弹性，但其他属性（如 tolerance）可能从 Clamping 继承
 ```
 
-`applyTo` 的典型用法是组合默认 physics：
+`applyTo` 的典型用法是组合默认 physics。
 
 ```dart
 // 示例：给默认 physics 套一层"始终可滚动"
@@ -856,7 +854,7 @@ class BouncingScrollPhysics extends ScrollPhysics {
 
 ### applyBoundaryConditions()：边界条件
 
-这里有一个非常容易误解的点：**`applyBoundaryConditions` 返回的是"应当被挡掉的偏移量"（overscroll），并不是"修正后的位置"**。消费方是 `ScrollPosition.setPixels`：
+这里有一个非常容易误解的点。**`applyBoundaryConditions` 返回的是"应当被挡掉的偏移量"（overscroll），并不是"修正后的位置"**。消费方是 `ScrollPosition.setPixels`。
 
 ```dart
 // widgets/scroll_position.dart（简化）
@@ -874,7 +872,7 @@ double setPixels(double newPixels) {
 }
 ```
 
-`ClampingScrollPhysics` 的实现——返回越界的差值，让 `pixels` 停在边界上：
+`ClampingScrollPhysics` 的实现，返回越界的差值，让 `pixels` 停在边界上。
 
 ```dart
 // ClampingScrollPhysics（简化）
@@ -918,7 +916,7 @@ double applyBoundaryConditions(ScrollMetrics position, double value) => 0.0;
 | `FixedExtentScrollPhysics` | 委托给 parent | 委托给 parent | 固定项数吸附 | Wheel/Picker |
 | `RangeMaintainingScrollPhysics` | 委托给 parent | 委托给 parent | 维持惯性范围 | 列表项高度变化 |
 
-`NeverScrollableScrollPhysics` 的实现非常简单粗暴：
+`NeverScrollableScrollPhysics` 的实现非常简单粗暴。
 
 ```dart
 class NeverScrollableScrollPhysics extends ScrollPhysics {
@@ -946,7 +944,7 @@ class NeverScrollableScrollPhysics extends ScrollPhysics {
 
 当用户松手后，`ScrollPhysics.createBallisticSimulation()` 创建一个 `Simulation` 对象来模拟惯性滚动。
 
-`ClampingScrollPhysics` 的版本——越界时先弹回边界，否则按速度决定是否产生惯性：
+`ClampingScrollPhysics` 的版本，越界时先弹回边界，否则按速度决定是否产生惯性。
 
 ```dart
 // ClampingScrollPhysics（简化）
@@ -987,7 +985,7 @@ Simulation? createBallisticSimulation(
 }
 ```
 
-`BouncingScrollPhysics` 的版本则非常短——速度快或已越界都交给同一个 `BouncingScrollSimulation`，它在内部自己处理"摩擦减速 → 撞到边界 → 弹簧回弹"的完整过程：
+`BouncingScrollPhysics` 的版本则非常短，速度快或已越界都交给同一个 `BouncingScrollSimulation`，它在内部自己处理"摩擦减速 → 撞到边界 → 弹簧回弹"的完整过程。
 
 ```dart
 // BouncingScrollPhysics（简化）
@@ -1012,7 +1010,7 @@ Simulation? createBallisticSimulation(
 }
 ```
 
-`PageScrollPhysics` 的惯性会吸附到最近的页边界，速度方向会决定多滚或少滚半页：
+`PageScrollPhysics` 的惯性会吸附到最近的页边界，速度方向会决定多滚或少滚半页。
 
 ```dart
 // PageScrollPhysics（简化）
@@ -1058,7 +1056,7 @@ class PageScrollPhysics extends ScrollPhysics {
 
 ### 嵌套滚动的 physics 协商
 
-`ScrollableState` 在创建 `ScrollPosition` 时，会把 widget 传入的 physics 和环境默认 physics 合并：
+`ScrollableState` 在创建 `ScrollPosition` 时，会把 widget 传入的 physics 和环境默认 physics 合并。
 
 ```dart
 // widgets/scrollable.dart（简化）
@@ -1078,7 +1076,7 @@ void _updatePosition() {
 }
 ```
 
-注意向上查找的是 `ScrollConfiguration`（不是 `Scrollable`）。如果祖先树上放了 `ScrollConfiguration`，它的 `ScrollBehavior.getScrollPhysics` 会成为默认 physics，再被子树的 `ScrollView.physics` 通过 `applyTo` 覆盖：
+注意向上查找的是 `ScrollConfiguration`（不是 `Scrollable`）。如果祖先树上放了 `ScrollConfiguration`，它的 `ScrollBehavior.getScrollPhysics` 会成为默认 physics，再被子树的 `ScrollView.physics` 通过 `applyTo` 覆盖以下几项。
 
 ```
 ScrollConfiguration（提供默认 physics）
@@ -1089,7 +1087,7 @@ ScrollConfiguration（提供默认 physics）
 
 ### NotificationListener 与 physics 的交互
 
-`NotificationListener<ScrollNotification>` 和 physics 之间通过共享的 `ScrollPosition` 间接关联，并没有直接交互：
+`NotificationListener<ScrollNotification>` 和 physics 之间通过共享的 `ScrollPosition` 间接关联，并没有直接交互。
 
 1. `ScrollPosition` 驱动物理模拟（持有 current velocity、pixels）
 2. 物理模拟每帧更新 `ScrollPosition.pixels`
@@ -1302,7 +1300,7 @@ class CustomPhysicsDemo extends StatelessWidget {
 
 ### ScrollNotification 的类型体系
 
-Flutter 的滚动通知体系是一个完整的类继承树：
+Flutter 的滚动通知体系是一个完整的类继承树。
 
 ```
 Notification
@@ -1315,7 +1313,7 @@ Notification
               └── UserScrollNotification     // 用户滚动方向变化
 ```
 
-每个通知都携带了关键的滚动信息：
+每个通知都携带了关键的滚动信息。
 
 ```dart
 // widgets/scroll_notification.dart（简化）
@@ -1346,11 +1344,11 @@ class UserScrollNotification extends ScrollNotification {
 }
 ```
 
-`depth` 字段在嵌套滚动里特别有用：`NotificationListener` 会收到所有后代 `Scrollable` 的通知，用 `notification.depth == 0` 就能过滤出离监听者最近的那个。
+`depth` 字段在嵌套滚动里特别有用。`NotificationListener` 会收到所有后代 `Scrollable` 的通知，用 `notification.depth == 0` 就能过滤出离监听者最近的那个。
 
 ### 冒泡机制
 
-`ScrollNotification` 继承自 `Notification`，使用 Flutter 标准的**冒泡机制**：
+`ScrollNotification` 继承自 `Notification`，使用 Flutter 标准的**冒泡机制**。
 
 1. `ScrollPosition.setPixels` 改变 `pixels` 后调用 `didUpdateScrollPositionBy(delta)`
 2. 它委托当前的 `ScrollActivity` 构造 `ScrollUpdateNotification` 并 `dispatch()`
@@ -1375,7 +1373,7 @@ void didUpdateScrollPositionBy(double delta) {
 }
 ```
 
-`ScrollActivity.dispatchScrollUpdateNotification` 的实现就是创建通知并派发：
+`ScrollActivity.dispatchScrollUpdateNotification` 的实现就是创建通知并派发。
 
 ```dart
 // widgets/scroll_activity.dart（简化）
@@ -1389,12 +1387,12 @@ void dispatchScrollUpdateNotification(
 }
 ```
 
-冒泡的关键特性：
+冒泡的关键特性。
 
-- **从内向外**：从发出通知的 `Scrollable` 向上传递到所有祖先 `NotificationListener`
-- **可拦截**：任何 `NotificationListener` 返回 `true` 就会停止继续冒泡
-- **不区分类型**：`NotificationListener<ScrollNotification>` 会接收所有子类型通知
-- **Element 树级别**：冒泡沿着 Element 树，不是 Widget 树（虽然通常一致）
+- 从内向外（从发出通知的 `Scrollable` 向上传递到所有祖先 `NotificationListener`）
+- 可拦截（任何 `NotificationListener` 返回 `true` 就会停止继续冒泡）
+- 不区分类型（`NotificationListener<ScrollNotification>` 会接收所有子类型通知）
+- Element 树级别（冒泡沿着 Element 树，不是 Widget 树（虽然通常一致））
 
 ### NotificationListener 的工作原理
 
@@ -1434,7 +1432,7 @@ class _NotificationElement<T extends Notification> extends ProxyElement
 }
 ```
 
-使用模式：
+使用模式。
 
 ```dart
 NotificationListener<ScrollNotification>(
@@ -1460,7 +1458,7 @@ NotificationListener<ScrollNotification>(
 
 ### ScrollPosition 与 ScrollController 的关系
 
-`ScrollController` 和 `ScrollPosition` 的关系是**一对多**：
+`ScrollController` 和 `ScrollPosition` 的关系是**一对多**。
 
 ```
 ScrollController
@@ -1469,7 +1467,7 @@ ScrollController
   └── ScrollPosition #3（绑定到 CustomScrollView C）
 ```
 
-核心源码：
+核心源码如下。
 
 ```dart
 // widgets/scroll_controller.dart（简化）
@@ -1509,11 +1507,11 @@ class ScrollController extends ChangeNotifier {
 }
 ```
 
-一个 `ScrollController` 可以绑定多个 `Scrollable`，但要注意：`offset` / `position` 属性只在绑定一个 position 时可用。绑定多个时需要用 `positions` 遍历。
+一个 `ScrollController` 可以绑定多个 `Scrollable`，但要`offset` / `position` 属性只在绑定一个 position 时可用。绑定多个时需要用 `positions` 遍历。
 
 ### PrimaryScrollController 场景
 
-`WidgetsApp` / `MaterialApp` 会在 Navigator 之上注入一棵 `PrimaryScrollController`，让页面上的"主滚动视图"能拿到同一个 controller（移动平台上默认是竖向滚动的那个），方便外部控制或读取主滚动位置：
+`WidgetsApp` / `MaterialApp` 会在 Navigator 之上注入一棵 `PrimaryScrollController`，让页面上的"主滚动视图"能拿到同一个 controller（移动平台上默认是竖向滚动的那个），方便外部控制或读取主滚动位置。
 
 ```dart
 // widgets/primary_scroll_controller.dart（简化）
@@ -1618,13 +1616,13 @@ ScrollPosition createScrollPosition(
 // → position.removeListener 被调用
 ```
 
-自定义 `createScrollPosition` 的场景：当你需要完全控制滚动行为时（继承 `ScrollController` 并返回自己的 `ScrollPosition` 子类）。
+自定义 `createScrollPosition` 的场景。当你需要完全控制滚动行为时（继承 `ScrollController` 并返回自己的 `ScrollPosition` 子类）。
 
 ### ScrollController 是怎么"收到"滚动的
 
-这里要澄清一个常见误解：`ScrollController` 并不通过 `ScrollNotification` 收通知。它的通道更直接——`attach` 时给 `ScrollPosition` 加 listener（`position.addListener(notifyListeners)`），而 `ScrollPosition` 本身是 `ChangeNotifier`，`pixels` 一变就 `notifyListeners`。
+这里要澄清一个常见误解。`ScrollController` 并不通过 `ScrollNotification` 收通知。它的通道更直接。`attach` 时给 `ScrollPosition` 加 listener（`position.addListener(notifyListeners)`），而 `ScrollPosition` 本身是 `ChangeNotifier`，`pixels` 一变就 `notifyListeners`。
 
-`ScrollNotification` 的冒泡通道服务的是另一类消费者——树上的 `NotificationListener`，以及框架里的 `ScrollNotificationObserver`：
+`ScrollNotification` 的冒泡通道服务的是另一类消费者。树上的 `NotificationListener`，以及框架里的 `ScrollNotificationObserver`。
 
 ```dart
 // widgets/scroll_notification_observer.dart（简化）
@@ -1646,11 +1644,11 @@ class ScrollNotificationObserver extends StatefulWidget {
 }
 ```
 
-两条通道互不干扰：直接 listener 通道拿得到 `ScrollPosition` 对象本身，冒泡通道拿得到通知类型与 `ScrollMetrics` 快照。
+两条通道互不干扰，直接 listener 通道拿得到 `ScrollPosition` 对象本身，冒泡通道拿得到通知类型与 `ScrollMetrics` 快照。
 
 ### Scrollable.of(context)
 
-`Scrollable.of(context)` 沿 Element 树向上查找最近的 `ScrollableState`（拿到它之后再取 `position`）：
+`Scrollable.of(context)` 沿 Element 树向上查找最近的 `ScrollableState`（拿到它之后再取 `position`）。
 
 ```dart
 // widgets/scrollable.dart（简化）
@@ -1688,7 +1686,7 @@ static ScrollableState of(BuildContext context, {Axis? axis}) {
 }
 ```
 
-注意：`Scrollable.of()` 找到的是**最近的** `Scrollable`，在嵌套滚动场景中可能不是你想要的那个；可选参数 `axis` 可以跳过主轴方向不匹配的外层滚动。
+`Scrollable.of()` 找到的是**最近的** `Scrollable`，在嵌套滚动场景中可能不是你想要的那个；可选参数 `axis` 可以跳过主轴方向不匹配的外层滚动。
 
 ### 代码示例一：嵌套 ScrollView 中精确监听特定 ScrollView
 
@@ -2077,11 +2075,11 @@ ScrollPosition.notifyListeners()  （ScrollPosition 是 ChangeNotifier）
                                     └── → 返回 true → 停止冒泡
 ```
 
-两条监听通道并行工作：
-1. **直接监听通道**：`ScrollController.addListener` → 精确绑定到特定 `ScrollPosition`
-2. **冒泡通道**：`NotificationListener` → 沿 Element 树冒泡，可拦截、可区分来源
+两条监听通道并行工作。
+1. 直接监听通道（`ScrollController.addListener` → 精确绑定到特定 `ScrollPosition`）
+2. 冒泡通道（`NotificationListener` → 沿 Element 树冒泡，可拦截、可区分来源）
 
-选择建议：
+选择建议。
 - 只需要监听一个已知 `Scrollable` → 用 `ScrollController.addListener`
 - 需要监听嵌套中任意 `Scrollable` → 用 `NotificationListener`
 - 需要拦截通知不让继续传播 → 用 `NotificationListener` 返回 `true`

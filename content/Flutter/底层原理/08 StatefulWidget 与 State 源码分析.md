@@ -3,8 +3,9 @@
 [toc]
 
 > 基于 Flutter `3.41.9` 的 `packages/flutter/lib/src/widgets/framework.dart` 源码整理。  
-> 重点在于“框架为什么会这样调用它”，而不是“怎么写 StatefulWidget”。  
-> 官方文档对照：[State class](https://api.flutter.dev/flutter/widgets/State-class.html)、[StatefulWidget class](https://api.flutter.dev/flutter/widgets/StatefulWidget-class.html)。
+> 从框架的调用链看 StatefulWidget 如何创建、复用和销毁 State。
+>
+> 官方文档对照[State class](https://api.flutter.dev/flutter/widgets/State-class.html)、[StatefulWidget class](https://api.flutter.dev/flutter/widgets/StatefulWidget-class.html)。
 
 ---
 
@@ -12,13 +13,12 @@
 
 `StatefulWidget` 本身只是**不可变配置**。真正保存可变状态的是 `State`。
 
-框架运行时的核心关系是：
+框架运行时的核心关系如下。
 
 - `StatefulWidget` 提供配置
 - `StatefulElement` 负责把 `Widget` 和 `State` 绑在一起
 - `State` 保存可变数据，并通过 `setState()` 请求重建
 
-一句话概括：
 
 > `Widget` 描述 UI，`Element` 负责挂载与更新，`State` 负责可变逻辑。
 
@@ -26,7 +26,7 @@
 
 ## 2. 源码入口在哪
 
-主要看这一个文件：
+主要看这一个文件。
 
 - `C:\Users\chink\fvm\default\packages\flutter\lib\src\widgets\framework.dart`
 
@@ -34,27 +34,26 @@
 
 - `Widget.canUpdate`：`framework.dart:382-384`
 - `StatefulWidget`：`framework.dart:771-801`
-- `State`（类文档里写死了完整生命周期清单）：`framework.dart:916-1502`
-- `State.widget / context / mounted / initState / didUpdateWidget / setState / deactivate / activate / dispose / build`：分布在 `framework.dart:926-1479`
+- `State`（类文档里写死了完整生命周期清单）。`framework.dart:916-1502`
+- `State.widget / context / mounted / initState / didUpdateWidget / setState / deactivate / activate / dispose / build`，分布在 `framework.dart:926-1479`
 - `StatefulElement`：`framework.dart:5900-6132`
 
 ---
 
 ## 3. `StatefulWidget` 只是配置，不是状态本体
 
-源码里对 `StatefulWidget` 的描述已经很直接：
+源码里对 `StatefulWidget` 的描述已经很直接。
 
 - 它是“有 mutable state 的 widget”
 - 但 widget 实例本身仍然是 immutable
 - 真实可变状态要么放到 `State`，要么放到 `State` 持有的可监听对象里
 
-源码关键点：
+源码关键点。
 
 - `StatefulWidget.createElement()` 固定返回 `StatefulElement`
 - `createState()` 负责创建对应的 `State`
 - 同一个 `StatefulWidget` 实例，可能在不同位置被 inflate 多次，因此可能对应多个 `State`
 
-也就是说：
 
 ```text
 Widget 不是状态容器
@@ -75,13 +74,13 @@ static bool canUpdate(Widget oldWidget, Widget newWidget) {
 }
 ```
 
-这条规则非常关键：
+这条规则非常关键。
 
 - 类型相同且 key 相同，才允许复用已有 Element/State
 - 如果 key 是 `null`，那就看类型是否一致
 - 这也是为什么“同一个页面更新配置”通常不会重新创建 State
 
-可以把它理解成：
+可以用下面的方式理解。
 
 ```text
 同类型 + 同 key = 允许更新
@@ -98,7 +97,7 @@ static bool canUpdate(Widget oldWidget, Widget newWidget) {
 
 `StatefulWidget.createElement()` 直接创建 `StatefulElement(this)`。
 
-这说明：
+从这里可以看出依赖关系。
 
 - `StatefulWidget` 不直接持有 `State`
 - 它先交给 `StatefulElement` 作为运行时中介
@@ -107,7 +106,7 @@ static bool canUpdate(Widget oldWidget, Widget newWidget) {
 
 `createState()` 是子类必须实现的入口。
 
-框架可能多次调用它：
+框架可能多次调用它。
 
 - widget 在树里出现多个位置
 - widget 被移除后又重新插入
@@ -120,20 +119,20 @@ static bool canUpdate(Widget oldWidget, Widget newWidget) {
 
 源码位置：`framework.dart:5901-5927`
 
-`StatefulElement` 的构造过程最能说明三者关系：
+`StatefulElement` 的构造过程最能说明三者关系如下。
 
 1. 先调用 `widget.createState()`
 2. 再把 `state._element = this`
 3. 再把 `state._widget = widget`
 4. 然后进入后续生命周期
 
-这段逻辑说明：
+这段实现可以用来判断更新会走哪条分支。
 
 - `Element` 持有 `State`
 - `State` 也反向持有 `Element`
 - `State.widget` 和 `State.context` 都来自这层绑定
 
-可以把关系画成这样：
+可以把关系画成这样。
 
 ```mermaid
 graph LR
@@ -152,7 +151,7 @@ graph LR
 
 源码位置：`framework.dart:842-914`（`State` 类文档中的生命周期清单）、`framework.dart:5945-6008`（`StatefulElement._firstBuild` 与 `update`）
 
-框架对 `State` 的生命周期是明确写死的：
+框架为 `State` 定义了以下几个生命周期阶段。
 
 ```text
 createState
@@ -162,13 +161,13 @@ createState
 → build
 ```
 
-之后会进入重复阶段：
+第一次 build 后，下面几类更新可能反复发生。
 
 - `setState()` 触发 `build`
 - 父 widget 配置变化触发 `didUpdateWidget(oldWidget)`，随后一定会 `build`
 - 依赖的 `InheritedWidget` 变化会触发 `didChangeDependencies`
 
-销毁阶段则是：
+销毁阶段则如下。
 
 ```text
 deactivate
@@ -195,36 +194,34 @@ deactivate
 
 它由框架在更新阶段替换，保存的是当前 widget 引用，并非常量缓存。
 
-当父 widget 重建并且 `canUpdate()` 为真时：
+下面看父 widget 重建并且 `canUpdate()` 为真时的情况。
 
 - 先更新 `state._widget`
 - 再调用 `didUpdateWidget(oldWidget)`
 
-所以在 `didUpdateWidget()` 里：
+所以在 `didUpdateWidget()` 里。
 
 - `oldWidget` 是旧配置
 - `widget` 是新配置
 
 ### `context`
 
-`State.context` 实际上就是这个 State 绑定的 `Element`。
+`State.context` 就是这个 State 绑定的 `Element`。
 
-源码里明确写了：
+源码里明确写了。
 
 - 这个关联是 permanent
 - `State` 不会换 `BuildContext`
 - 但 `BuildContext` 可以跟着子树移动
 
-这也是为什么：
 
 - `context` 不会“变成另一个 context”
 - 但同一个 State 对应的 Element 可以在树里移动
 
 ### `mounted`
 
-`mounted` 的判断非常简单：看 `_element != null`。
+`mounted` 的判断非常简单。看 `_element != null`。
 
-所以：
 
 - `mounted == true` 表示还挂在树上
 - `dispose()` 后会变成 `false`
@@ -239,12 +236,12 @@ deactivate
 
 框架明确禁止在 `initState()` 里通过 `dependOnInheritedWidgetOfExactType()` 建立依赖。
 
-原因很直接：
+原因很直接。
 
 - `initState()` 时机太早
 - 这时如果建立依赖，后续 InheritedWidget 变化时，依赖关系可能不完整或不符合预期
 
-所以源码给出的正确路径是：
+所以源码给出的正确路径如下。
 
 - `initState()`：做一次性初始化
 - `didChangeDependencies()`：处理依赖于 InheritedWidget 的初始化
@@ -257,20 +254,19 @@ deactivate
 
 源码位置：`framework.dart:1013-1036`、`framework.dart:5972-6008`
 
-更新路径是：
+更新路径如下。
 
 1. `StatefulElement.update(newWidget)`
 2. 先把 `state._widget` 换成新 widget
 3. 调 `didUpdateWidget(oldWidget)`
 4. 然后强制 `rebuild(force: true)`
 
-这意味着：
 
 - `didUpdateWidget()` 不是最终渲染出口
 - 它只是一个“响应配置变化”的过渡点
 - 你在 `didUpdateWidget()` 里调用 `setState()` 是冗余的，因为后面一定会 build
 
-典型用途：
+典型用途。
 
 - 旧参数换成新参数后，重新订阅监听器
 - 对比旧值和新值，决定是否重置动画
@@ -282,18 +278,18 @@ deactivate
 
 源码位置：`framework.dart:1053-1220`（实现体在 `1160-1220`）
 
-`setState()` 的实现很短，但设计意图很强：
+`setState()` 的实现很短，但设计意图很强。
 
 - 回调必须同步执行
 - 回调不能返回 `Future`
 - 回调后调用 `Element.markNeedsBuild()`
 
-源码还特意解释了为什么早期叫 `markNeedsBuild` 的设计不够好：
+源码还特意解释了为什么早期叫 `markNeedsBuild` 的设计不够好。
 
 - 人会滥用这个 API
 - 于是框架改成“先在 callback 里改状态，再触发重建”
 
-这能逼着开发者明确回答一个问题：
+这能逼着开发者明确回答一个问题。
 
 > 你到底改了什么状态，为什么需要重建？
 
@@ -315,7 +311,7 @@ deactivate
 
 当 subtree 从树上移除时调用。
 
-这时不一定真的死了，因为：
+这时不一定真的死了。
 
 - 同一帧内可能通过 `GlobalKey` 被重新插回别处
 
@@ -323,19 +319,18 @@ deactivate
 
 当被重新插回树时调用。
 
-`StatefulElement.activate()` 的顺序是：先 `super.activate()` 恢复 Element 自身，再调用 `State.activate()`，最后 `markNeedsBuild()` 把自己标记为脏。源码注释专门解释了这次重建的原因：State 可能在 `deactivate()` 里释放过 build 阶段分配的资源，必须给它一次重新分配的机会，让它适配新位置。
+`StatefulElement.activate()` 的顺序是先 `super.activate()` 恢复 Element 自身，再调用 `State.activate()`，最后 `markNeedsBuild()` 把自己标记为脏。源码注释专门解释了这次重建的原因。State 可能在 `deactivate()` 里释放过 build 阶段分配的资源，必须给它一次重新分配的机会，让它适配新位置。
 
 ### `dispose()`
 
 如果本帧结束前没有重新插回，才会走 `dispose()`。
 
-这是终态：
+这是终态。
 
 - 不能再 `setState`
 - `mounted` 变成 `false`
 - `State.context` 也不再可用
 
-这就是为什么：
 
 - 定时器
 - 动画监听
@@ -351,14 +346,14 @@ deactivate
 
 `GlobalKey` 的真正意义是允许 subtree 被搬家，跟“写起来高级”无关。
 
-框架做法是：
+框架做法如下。
 
 - 先在旧位置把 element 标记为 inactive
 - 如果新位置同一帧内需要同一个 key，就把这个 element 重新取回来
 - 再 `activate()`
 - 再 `build()`
 
-所以 `GlobalKey` 相关的 state 复用，本质是：
+用 `GlobalKey` 移动节点时，State 保持原样，只会改变挂载位置。
 
 - 同一个 `State`
 - 可能换了树上的位置
@@ -413,7 +408,7 @@ sequenceDiagram
 
 不对。
 
-`createState()` 可能被调用多次，尤其是：
+`createState()` 可能被调用多次，尤其如下。
 
 - 同一个 widget 被放到多个位置
 - widget 被移除后又再次插入
@@ -428,7 +423,7 @@ sequenceDiagram
 
 `mounted` 只能用来判断是否还能安全访问，不是补救机制。
 
-更正确的做法是：
+更正确的做法如下。
 
 - 取消订阅
 - 停掉定时器
@@ -455,7 +450,7 @@ sequenceDiagram
 
 ## 17. 适合继续看的源码位置
 
-如果要继续顺着这篇往下读，下一步建议看：
+如果要继续顺着这篇往下读，下一步建议看。
 
 - `Element.rebuild`
 - `ComponentElement.performRebuild`

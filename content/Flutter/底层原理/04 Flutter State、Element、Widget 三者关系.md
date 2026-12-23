@@ -2,9 +2,8 @@
 
 ## 1. 核心结论
 
-在 Flutter 中，`StatefulElement` 和 `State` 之间确实存在一种近似“相互引用”的绑定关系。
+`StatefulElement` 持有 `State`，`State` 也会保留指向对应 Element 的引用。两者在运行时一对一绑定。
 
-更准确地说：
 
 ```text
 StatefulElement 持有 State
@@ -12,7 +11,7 @@ State 通过 _element 持有对应 Element 引用
 State 通过 _widget 持有当前 Widget 配置引用
 ```
 
-运行时关系大致是：
+下面是几者在运行时的引用关系。
 
 ```text
 StatefulElement
@@ -24,16 +23,16 @@ State
   └── _widget  ──────────────→ 当前 StatefulWidget 配置
 ```
 
-所以结论是：
 
-> `StatefulElement` 和 `State` 本质上是一种双向绑定关系。  
+> `StatefulElement` 和 `State` 是一种双向绑定关系。
+>
 > 但 Flutter 对外隐藏了很多内部字段，开发者通常只能通过 `widget`、`context`、`mounted` 等受控 API 间接访问。
 
-这一关系可以在官方文档中交叉验证：
+这一关系可参见下面的官方文档。
 
-- [StatefulElement 类文档](https://api.flutter.dev/flutter/widgets/StatefulElement-class.html)：Element 与 State 一一对应，Element 持有 State。
-- [State 类文档](https://api.flutter.dev/flutter/widgets/State-class.html)：State 通过 `context` 关联到所在的 Element。
-- [Flutter 架构总览](https://docs.flutter.dev/resources/architectural-overview)：Widget / Element / RenderObject 三棵树的整体关系。
+- [StatefulElement 类文档](https://api.flutter.dev/flutter/widgets/StatefulElement-class.html)，Element 与 State 一一对应，Element 持有 State。
+- [State 类文档](https://api.flutter.dev/flutter/widgets/State-class.html)，State 通过 `context` 关联到所在的 Element。
+- [Flutter 架构总览](https://docs.flutter.dev/resources/architectural-overview)，Widget / Element / RenderObject 三棵树的整体关系。
 
 下文引用的源码均出自 `packages/flutter/lib/src/widgets/framework.dart`。
 
@@ -41,9 +40,9 @@ State
 
 ## 2. StatefulElement 和 State 是否相互引用？
 
-答案是：**是的，可以认为它们存在相互引用。**
+**是的，可以认为它们存在相互引用。**
 
-以一个简单组件为例：
+以一个简单组件为例。
 
 ```dart
 class MyPage extends StatefulWidget {
@@ -66,7 +65,7 @@ class _MyPageState extends State<MyPage> {
 }
 ```
 
-第一次进入树时，大致发生：
+第一次进入树时，大致发生以下几步。
 
 ```text
 1. 创建 MyPage Widget
@@ -82,7 +81,6 @@ class _MyPageState extends State<MyPage> {
 11. 调用 build
 ```
 
-也就是说：
 
 ```text
 StatefulElement 持有 State
@@ -91,7 +89,7 @@ State 持有 StatefulElement
 
 这是一种非常紧密的运行时绑定关系，并不松散。
 
-可以理解为：
+可以用下图表示。
 
 ```text
 StatefulElement 是运行时节点
@@ -102,15 +100,15 @@ State 是这个节点上的可变状态对象
 
 ## 3. State 持有的 context 到底是什么？
 
-在 `State` 中可以访问：
+在 `State` 中可以使用下面的写法。
 
 ```dart
 context
 ```
 
-这里的 `context` 实际上就是 `State` 内部的 `_element`。
+这里的 `context` 就是 `State` 内部的 `_element`。
 
-这不是概念上的类比，`State.context` 在 framework.dart 中的真实实现就是返回 `_element`：
+这不是概念上的类比，`State.context` 在 framework.dart 中的真实实现就是返回 `_element`。
 
 ```dart
 BuildContext get context {
@@ -127,61 +125,53 @@ BuildContext get context {
 }
 ```
 
-也就是说：
 
 ```text
 State.context == 当前 State 绑定的 StatefulElement
 ```
 
-所以：
 
 ```text
 State 持有 context 引用
 ```
 
-本质上就是：
+就是
 
 ```text
 State 持有 Element 引用
 ```
 
-只不过 Flutter 对外暴露的是 `BuildContext` 类型，而不是 `Element` 类型。这是为了限制开发者直接操作 Element 的内部生命周期。
+Flutter 把同一个对象作为 `BuildContext` 暴露。调用方可通过它访问当前节点，Element 的内部生命周期仍由框架控制。
 
 ---
 
 ## 4. State 持有的 widget 到底是什么？
 
-在 `State` 中经常写：
+在 `State` 中可以使用下面的写法。
 
 ```dart
 widget.id
 ```
 
-这个 `widget` 不是创建 State 时的那个旧 Widget 永远不变。
-
-它表示：
-
-> 当前 State 绑定的 Element 正在使用的最新 Widget 配置。
-
-第一次初始化时：
+`widget` 指向 State 所绑定的 Element 当前使用的配置。初始化时用的是第一份配置。
 
 ```text
 State._widget = MyPage(id: 1)
 ```
 
-父组件 rebuild 后，如果新旧 Widget 可以复用同一个 Element：
+父组件 rebuild 前，页面使用的是下面这份配置。
 
 ```dart
 MyPage(id: 1)
 ```
 
-变成：
+父组件重建时传入新配置。
 
 ```dart
 MyPage(id: 2)
 ```
 
-Flutter 复用已有的 State，接着：
+如果新旧 Widget 可以复用同一个 Element，Flutter 会保留已有 State，再按这个顺序更新。
 
 ```text
 1. StatefulElement.update(newWidget)
@@ -191,7 +181,7 @@ Flutter 复用已有的 State，接着：
 5. State.build()
 ```
 
-所以在 `didUpdateWidget` 中：
+`didUpdateWidget` 的参数是旧配置，`widget` 已经指向新配置。
 
 ```dart
 @override
@@ -203,14 +193,13 @@ void didUpdateWidget(covariant MyPage oldWidget) {
 }
 ```
 
-此时：
+此时的结果如下。
 
 ```text
 oldWidget.id == 1
 widget.id == 2
 ```
 
-关键点：
 
 ```text
 State 对象没变
@@ -225,17 +214,15 @@ Element.widget 引用也变了
 
 正常生命周期内，`State` 和 `Element` 的绑定关系基本不变。
 
-更严谨地说：
 
 > 一个 `State` 对象一旦被创建并挂到树上，它的 `context`，也就是对应的 `Element`，绑定关系在整个生命周期内不会改变。
 
-也就是说：
 
 ```text
 State A 绑定 Element A
 ```
 
-之后不会变成：
+之后不会变成下面的写法。
 
 ```text
 State A 绑定 Element B
@@ -247,7 +234,6 @@ State A 绑定 Element B
 
 > The association is permanent: the State object will never change its BuildContext. However, the BuildContext itself can be moved around the tree.
 
-但是要注意区分：
 
 ```text
 State 绑定的 Element 不变
@@ -256,7 +242,6 @@ State 绑定的 Element 不变
 
 典型场景是 `GlobalKey` 移动子树。
 
-所以可以这样理解：
 
 ```text
 State 与 Element 对象的绑定关系是稳定的；
@@ -267,11 +252,11 @@ State 与 Element 对象的绑定关系是稳定的；
 
 ## 6. Element 的生命周期和 State 是否一致？
 
-对于 `StatefulElement` 和它持有的 `State` 来说：
+这两个对象通常在同一个时间段内有效。
 
 > 生命周期高度一致，但不是概念上完全同一个东西。
 
-在普通场景下，它们是一对一同生共死的关系：
+在普通场景下，它们是一对一同生共死的关系。
 
 ```text
 StatefulElement 创建
@@ -297,14 +282,14 @@ StatefulElement unmount
 State dispose
 ```
 
-工程上可以记成：
+这段调用顺序反映了 StatefulElement 与 State 的绑定关系：
 
 ```text
 一个 StatefulElement 对应一个 State
 这个 State 生命周期基本跟这个 StatefulElement 绑定
 ```
 
-但两者职责不同：
+两者分别管理树上的节点和业务状态：
 
 ```text
 Element 管树的位置、更新、复用、dirty 标记、父子关系
@@ -343,7 +328,7 @@ StatefulElement 3 ─── State 3
 
 但一个 `StatefulWidget` 实例不一定只对应一个 State，因为 Widget 是配置对象。
 
-例如：
+看一个例子。
 
 ```dart
 final child = MyCounter();
@@ -358,7 +343,7 @@ Column(
 
 这不是推荐写法，但从概念上说，同一个 Widget 配置对象被使用在两个位置。
 
-运行时会产生：
+运行时会产生下图所示的关系。
 
 ```text
 同一个 MyCounter Widget 实例
@@ -368,7 +353,6 @@ Column(
         └── StatefulElement B ─── State B
 ```
 
-所以要区分：
 
 ```text
 Widget 和 State：不是一对一
@@ -379,15 +363,15 @@ Element 和 State：对 StatefulElement 来说基本是一对一
 
 ## 9. 为什么相互引用不会导致内存泄漏？
 
-`Element → State`、`State → Element` 是循环引用，但在 Dart 这类现代 GC 语言里：
+`Element → State` 和 `State → Element` 形成了循环引用。Dart GC 对这种情况适用同一条规则：
 
 > 循环引用本身不会导致内存泄漏。
 
-垃圾回收判断的核心在于：
+垃圾回收判断取决于。
 
 > 从 GC Roots 出发，这些对象是否仍然可达。
 
-如果一个页面被移除后：
+页面移除后，先看它的对象还会不会被根对象引用。
 
 ```text
 根对象
@@ -395,7 +379,7 @@ Element 和 State：对 StatefulElement 来说基本是一对一
   无法再访问到 State
 ```
 
-即使它们互相引用：
+即使它们互相引用。
 
 ```text
 Element ↔ State
@@ -405,7 +389,7 @@ Element ↔ State
 
 真正会导致泄漏的是外部长生命周期对象持有 State。
 
-例如：
+看一个例子。
 
 ```dart
 timer = Timer.periodic(..., (_) {
@@ -413,13 +397,13 @@ timer = Timer.periodic(..., (_) {
 });
 ```
 
-如果 `dispose` 里没有：
+如果 `dispose` 漏掉了下面这句，定时器可能会继续持有页面。
 
 ```dart
 timer.cancel();
 ```
 
-可能形成：
+没取消的定时器可能形成这样一条引用链：
 
 ```text
 全局 Timer 系统
@@ -433,19 +417,19 @@ Element
 
 这时 State 仍然可达，就无法回收。
 
-再比如：
+再看一个例子。
 
 ```dart
 someNotifier.addListener(_onChanged);
 ```
 
-如果不 remove：
+监听器如果没有按下面的方式解除，也可能继续引用页面。
 
 ```dart
 someNotifier.removeListener(_onChanged);
 ```
 
-也可能导致：
+仍然注册在通知器上的监听器，也可能让 State 保持可达：
 
 ```text
 全局 / 上层 Notifier
@@ -455,7 +439,6 @@ listener closure
 State
 ```
 
-所以真正要注意的是：
 
 ```text
 Element 和 State 互相引用不是问题
@@ -470,26 +453,25 @@ Element 和 State 互相引用不是问题
 
 ### 10.1 widget 会变
 
-父组件从：
+起初父组件传入下面的配置。
 
 ```dart
 UserPanel(userId: 1)
 ```
 
-更新成：
+更新后的结果如下。
 
 ```dart
 UserPanel(userId: 2)
 ```
 
-如果 Element / State 被复用：
+Element 和 State 复用时，绑定的配置会这样变化。
 
 ```text
 State.widget 从 UserPanel(userId: 1)
 变成 UserPanel(userId: 2)
 ```
 
-所以：
 
 ```dart
 widget.userId
@@ -499,13 +481,11 @@ widget.userId
 
 ### 10.2 context 不变
 
-但是：
 
 ```dart
 context
 ```
 
-也就是：
 
 ```text
 State._element
@@ -515,7 +495,6 @@ State._element
 
 因为当前 State 仍然绑定原来的 Element。
 
-所以可以记成：
 
 ```text
 State 的 widget 引用会随着父组件更新而改变
@@ -526,14 +505,14 @@ State 的 context / element 绑定关系在生命周期内不变
 
 ## 11. Element 位置会不会变？
 
-会，但需要非常准确地理解：
+会，但需要非常准确地理解。
 
 ```text
 State 绑定的 Element 对象不变
 但这个 Element 在树中的位置可能变化
 ```
 
-典型场景：`GlobalKey`。
+典型场景，`GlobalKey`。
 
 ```dart
 final globalKey = GlobalKey();
@@ -549,7 +528,7 @@ Column(
 
 当 `onTop` 变化时，Flutter 可能把同一个 Element 从一个位置移动到另一个位置。
 
-此时：
+此时的结果如下。
 
 ```text
 State 对象不变
@@ -564,7 +543,7 @@ Element.parent / slot 可能变化
 
 因为 Element / State 可能只是暂时离开树。
 
-流程：
+流程如下。
 
 ```text
 Element 从 active 树移除
@@ -583,7 +562,7 @@ State.deactivate
     State.dispose
 ```
 
-重新插入这一步展开看，`StatefulElement.activate()` 依次做三件事（对应源码顺序）：
+重新插入这一步展开看，`StatefulElement.activate()` 依次做三件事（对应源码顺序）。
 
 ```text
 Element.activate()
@@ -595,7 +574,6 @@ markNeedsBuild()     // 强制 rebuild，让 State 按新位置重新 build
 
 另外，`Element.activate()` 内部会检查这个 Element 之前是否注册过 InheritedWidget 依赖，如果有，会触发一次 `didChangeDependencies`，让 State 有机会感知新位置上的环境变化（比如新位置的 `Theme` 不同）。
 
-所以：
 
 ```dart
 @override
@@ -606,7 +584,7 @@ void deactivate() {
 
 不应该用来释放最终资源。
 
-最终资源释放应该放在：
+最终资源释放应该放在下面的位置。
 
 ```dart
 @override
@@ -618,7 +596,7 @@ void dispose() {
 }
 ```
 
-原因是：
+下面是原因。
 
 ```text
 deactivate 后 State 可能还会回来
@@ -629,25 +607,25 @@ dispose 后 State 永远不会回来
 
 ## 13. mounted 到底表示什么？
 
-在 `State` 中：
+这个属性可以在 `State` 中直接访问。
 
 ```dart
 mounted
 ```
 
-表示：
+这里读到的是当前配置。
 
 ```text
 当前 State 是否仍然绑定着一个 Element
 ```
 
-framework.dart 中的实现一字不差：
+framework.dart 中的实现一字不差。
 
 ```dart
 bool get mounted => _element != null;
 ```
 
-生命周期中：
+下表列出了各阶段的挂载状态。
 
 ```text
 createState 后，Element 绑定 State
@@ -665,7 +643,7 @@ State 解绑 Element
 mounted = false
 ```
 
-所以异步中经常写：
+异步回调里可以加上这样的检查。
 
 ```dart
 Future<void> loadData() async {
@@ -679,7 +657,6 @@ Future<void> loadData() async {
 }
 ```
 
-意思是：
 
 ```text
 异步回来时，如果 State 已经 dispose，就不要再 setState。
@@ -692,7 +669,7 @@ Future<void> loadData() async {
 
 ## 14. 父组件更新时，Element / State / Widget 到底谁变？
 
-假设原来是：
+例如页面最初拿到的是下面这组参数。
 
 ```dart
 UserPanel(userId: 1)
@@ -706,7 +683,7 @@ UserPanel(userId: 2)
 
 且 key 没变。
 
-运行时变化：
+下图展示了运行时的变化。
 
 ```text
 Widget：变了，新的 UserPanel 对象替换旧配置
@@ -716,14 +693,13 @@ State.widget：变了，指向新的 UserPanel
 State.context：没变，仍然指向原 StatefulElement
 ```
 
-可以总结为：
 
 ```text
 变的是 Widget 配置
 不变的是 Element 节点和 State 状态
 ```
 
-所以 `didUpdateWidget` 存在的意义就是：
+所以 `didUpdateWidget` 存在的作用如下。
 
 ```text
 State 没变
@@ -735,7 +711,7 @@ State 没变
 
 ## 15. key 改变时，Element / State / Widget 谁变？
 
-原来：
+更新前的配置如下。
 
 ```dart
 UserPanel(
@@ -744,7 +720,7 @@ UserPanel(
 )
 ```
 
-后来：
+更新后的配置如下。
 
 ```dart
 UserPanel(
@@ -755,7 +731,7 @@ UserPanel(
 
 因为 key 变了，不能复用。
 
-运行时变化：
+下图展示了运行时的变化。
 
 ```text
 旧 Widget：被替换
@@ -767,7 +743,6 @@ UserPanel(
 新 State：createState → initState
 ```
 
-总结：
 
 ```text
 Widget 变
@@ -775,13 +750,13 @@ Element 变
 State 也变
 ```
 
-因此不会调用旧 State 的：
+因此不会调用旧 State 的下面这些方法。
 
 ```dart
 didUpdateWidget
 ```
 
-新 State 则会走：
+新 State 则会走下面的调用。
 
 ```text
 createState → initState → didChangeDependencies → build
@@ -797,7 +772,7 @@ createState → initState → didChangeDependencies → build
 
 所以 Flutter 必须让这个 State 根据新配置重新生成子树。
 
-流程：
+流程如下。
 
 ```text
 StatefulElement.update(newWidget)
@@ -813,7 +788,7 @@ rebuild
 state.build(context)
 ```
 
-因此在 `didUpdateWidget` 里通常不需要：
+因此在 `didUpdateWidget` 里通常不需要执行下面这步。
 
 ```dart
 setState(() {});
@@ -859,9 +834,9 @@ class StatefulElement extends ComponentElement {
 }
 ```
 
-注意：这只是帮助理解的伪代码，不是完整源码。真实 `unmount` 的执行顺序正是 `super.unmount()` → `state.dispose()` → `state._element = null`，最后还会把 `_state` 置 null 以便尽早释放引用。
+这只是帮助理解的伪代码，不是完整源码。真实 `unmount` 的执行顺序正是 `super.unmount()` → `state.dispose()` → `state._element = null`，最后还会把 `_state` 置 null 以便尽早释放引用。
 
-从这个模型看：
+从这个模型看，对应的情况如下。
 
 ```text
 StatefulElement._state → State
@@ -938,7 +913,7 @@ class _IdentityDemoState extends State<IdentityDemo> {
 }
 ```
 
-父组件使用稳定 key：
+父组件使用稳定 key。
 
 ```dart
 IdentityDemo(
@@ -947,7 +922,7 @@ IdentityDemo(
 )
 ```
 
-当 `id` 改变，会看到：
+当 `id` 改变，会看到下方的结果。
 
 ```text
 stateHash 不变
@@ -956,7 +931,7 @@ widget.id 变化
 didUpdateWidget 被调用
 ```
 
-如果改成：
+再看换成下面的写法时会发生什么。
 
 ```dart
 IdentityDemo(
@@ -965,7 +940,7 @@ IdentityDemo(
 )
 ```
 
-当 `id` 改变，会看到：
+当 `id` 改变，会看到下方的结果。
 
 ```text
 旧 state dispose
@@ -974,7 +949,6 @@ stateHash 变化
 contextHash 变化
 ```
 
-这能直观看到：
 
 ```text
 稳定 key：Element / State 复用
@@ -989,7 +963,6 @@ contextHash 变化
 
 是的。
 
-更准确说：
 
 ```text
 StatefulElement 持有 State
@@ -1001,7 +974,7 @@ State 还持有当前 Widget 配置引用
 
 但这不是问题，因为 Dart GC 可以处理循环引用。
 
-真正要警惕的是：
+检查泄漏时，可以找找下列对象是否仍持有回调。
 
 ```text
 Timer / Stream / ChangeNotifier / 全局单例 / Controller
@@ -1020,13 +993,12 @@ Timer / Stream / ChangeNotifier / 全局单例 / Controller
 State._element 在生命周期内不换成另一个 Element
 ```
 
-但是：
 
 ```text
 这个 Element 在树中的位置可能因为 GlobalKey 发生移动
 ```
 
-所以更准确地说：
+所以
 
 ```text
 State 与 Element 对象的绑定不变
@@ -1037,21 +1009,21 @@ Element 在树中的 parent / slot 可能变化
 
 ### 19.3 “Element 的生命周期和 State 是否一致？”
 
-对于 `StatefulElement` 和它持有的 `State`：
+对于 `StatefulElement` 和它持有的 `State`，对应的情况如下。
 
 ```text
 生命周期高度一致
 基本是一对一同生共死
 ```
 
-但不是同一个概念：
+但不是同一个概念。
 
 ```text
 Element 管树结构、更新、dirty、复用、挂载卸载
 State 管业务状态、资源、订阅、Controller
 ```
 
-普通场景下：
+一般情况下，这些钩子按图中的顺序执行。
 
 ```text
 StatefulElement mount
@@ -1073,11 +1045,9 @@ StatefulElement unmount
 State dispose
 ```
 
-所以可以实用地记成：
 
-> 一个 `StatefulElement` 拥有一个 `State`；这个 `State` 的 `context` 就是这个 `StatefulElement`；它们在整个生命周期中绑定稳定，直到最终 `unmount / dispose`。
+> 一个 `StatefulElement` 拥有一个 `State`。这个 `State` 的 `context` 就是这个 `StatefulElement`。它们在整个生命周期中绑定稳定，直到最终 `unmount / dispose`。
 
-再补一句最关键的：
 
 ```text
 Widget 会频繁换

@@ -15,9 +15,9 @@ tags:
 
 ## 先说清楚要解决什么
 
-崩溃和日志是线上可观测性的两条腿。崩溃监控告诉你"什么时候挂了"，日志体系告诉你"挂之前发生了什么"。没有崩溃监控，你只能等用户来投诉；没有日志体系，崩溃日志摆在你面前，你也不知道出事前发生了什么。
+线上排查问题离不开崩溃监控和日志体系。崩溃监控能告诉你应用在什么时候挂掉，日志体系能还原出事前做过哪些操作。少了前者只能等用户反馈，少了后者即使拿到崩溃堆栈，也往往看不清上下文。
 
-做架构的时候绕不过这几个问题：**怎么把所有异常都捕获到？怎么分清 Dart 异常和原生崩溃？怎么设计一套日志体系，还不拖慢主线程？**
+搭建这套架构时主要面临三个问题，一是怎么尽量捕获到所有异常，二是怎么区分 Dart 异常和原生崩溃，三是如何在不拖慢主线程的前提下记录和上报日志。
 
 ## Flutter 异常捕获
 
@@ -34,7 +34,7 @@ tags:
 └──────────────────────────────────────────┘
 ```
 
-**说白了**，这三层的捕获机制完全不同，缺任何一层就会冒出"幽灵崩溃"：用户明明遇到了，你这边什么都没有。中间那层还有个变化：**从 Flutter 3.3 起，根 Zone 里没处理的异步错误（包括没 await 的 Future 异常）会自动路由到 `PlatformDispatcher.instance.onError`**，`runZonedGuarded` 不再是必选项（那是 3.3 之前的老写法）。
+这三层的捕获机制各不相同，漏掉任何一层都会出现用户已经闪退、后台却查不到记录的情况。中间这一层在版本演进后也有变化，从 Flutter 3.3 开始，根 Zone 里未处理的异步错误（包括未 await 的 Future 异常）会自动路由到 `PlatformDispatcher.instance.onError`，不需要像 3.3 之前那样再靠 `runZonedGuarded` 兜着。
 
 ### FlutterError.onError：接住 Framework 异常
 
@@ -60,11 +60,11 @@ void main() {
 }
 ```
 
-**常见的就这几类**：RenderBox 溢出、类型转换错误、Widget 树里的空指针。它们在 Debug 模式下会给你红屏，到了 Release 模式却被静默吞掉。你不主动接住，线上就完全看不到。
+常见错误包括 RenderBox 溢出、类型转换错误和 Widget 树里的空指针。它们在 Debug 模式下会显示红屏提示，到了 Release 模式则会被静默吞掉，如果不主动接管，线上完全看不到这些报错。
 
 ### PlatformDispatcher：接住没处理的 Dart 异常（含异步错误）
 
-从 Flutter 3.3 起，`PlatformDispatcher.instance.onError` 就是官方推荐的全局错误处理入口，**它替代的是"用 `runZonedGuarded` 包住 runApp"那套老写法**。它接两类错误：平台回调里抛出来的异常（触摸、定时器、微任务这些），还有根 Zone 里没处理的异步错误（没 await 的 Future 异常）。
+从 Flutter 3.3 起，`PlatformDispatcher.instance.onError` 成为官方推荐的全局错误处理入口，替代了过去用 `runZonedGuarded` 包裹 `runApp` 的做法。它会接管平台回调里抛出的异常（如触摸、定时器和微任务），以及根 Zone 里未处理的异步错误（如未 await 的 Future 异常）。
 
 ```dart
 void main() {
@@ -84,7 +84,7 @@ void main() {
 
 ### runZonedGuarded：现在还有什么场景用得着
 
-Flutter 3.3 之前，没 await 的 Future 异常只有 `runZonedGuarded` 接得住，所以老代码全是"包住 runApp"的写法。**从 3.3 起，这类根 Zone 的错误统一路由到 `PlatformDispatcher.onError`，新项目不用再包 runApp 了**。现在还需要 `runZonedGuarded` 的场景就一个：你在自建的 Zone 里跑代码，想给这个 Zone 单独要一个错误处理边界，而不是全局的。自建 Zone 默认继承父 Zone 的错误处理器，你得显式包一层，它才能有自己的处理逻辑。
+Flutter 3.3 之前，未 await 的 Future 异常只有 `runZonedGuarded` 能接住，所以不少老代码都会用它包裹 `runApp`。从 3.3 起，根 Zone 的这类错误会统一路由到 `PlatformDispatcher.onError`，新项目不需要再包 `runApp` 了。如今仍需要用到 `runZonedGuarded` 的场景，基本只剩自建 Zone 并希望为它单独划定错误处理边界的情况。自建 Zone 默认继承父 Zone 的错误处理器，显式包一层才能拥有独立的捕获逻辑。
 
 ### 完整的异常捕获方案
 
@@ -121,7 +121,7 @@ void main() {
 }
 ```
 
-**少一个会怎样？** 缺 `FlutterError.onError`，布局异常在 Release 模式下就不见了；缺 `PlatformDispatcher.onError`，没处理的同步/异步 Dart 错误就静默丢了。**这两个入口就是全部**。第三个"幽灵盲区"不在 Zone 里，在 Isolate：`Isolate.spawn` / `compute` 里抛的异常哪个入口都不进，得用 `Isolate.current.addErrorListener`，或者在子 Isolate 里单独包一层处理（见常见坑 1）。
+如果漏掉 `FlutterError.onError`，Release 模式下的布局异常就查不到了。如果漏掉 `PlatformDispatcher.onError`，未处理的同步和异步 Dart 错误会被静默丢弃。主 Isolate 里的异常基本都靠这两个入口接管，另外还有一个常被忽略的盲区在子 Isolate。`Isolate.spawn` 和 `compute` 内部抛出的异常不会经过上述两个入口，需要配合 `Isolate.current.addErrorListener` 或在子 Isolate 里单独捕获处理，具体见常见坑 1。
 
 ## 原生崩溃捕获
 
@@ -135,11 +135,11 @@ void main() {
 | 典型原因 | 空指针、类型错误、未处理的 Future | 内存越界、空引用、Native 插件 bug |
 | App 会不会退出 | 一般不会退 | 一般马上退 |
 
-**最大的区别在这**：Dart 异常能捕获、能恢复，App 接着跑；原生崩溃一般直接把进程干掉，你能做的只有把崩溃现场记下来。
+两者的主要区别在于进程是否存活。Dart 异常捕获后还能继续运行，原生崩溃往往会直接结束进程，程序能做的只是尽量保存崩溃现场。
 
 ### 崩溃监控选型：先想清楚用户在哪
 
-选型先问一句（口径截至 2026-08）：**大陆设备访问 Firebase 的上报域名不稳定，所以 Crashlytics 只适合出海产品**。国内就两个落点：自建 Sentry（崩溃 + APM 一体，数据不出内网，企业首选），或者腾讯 Bugly（轻量、国内节点、免费）。下面先讲出海方向的 Crashlytics 怎么接，再讲国内首选的 Sentry。
+选型时得看用户分布（截至 2026-08 的情况）。大陆设备访问 Firebase 的上报域名不够稳定，Crashlytics 更适合出海项目。面向国内用户的项目一般有两个选择，要么自建 Sentry，把崩溃监控和 APM 放在一起且数据留在内网，要么用轻量的腾讯 Bugly，国内节点直连且免费。下面分别介绍出海常用的 Crashlytics 和国内常见的 Sentry 接入方式。
 
 #### 出海项目：Firebase Crashlytics
 
@@ -276,11 +276,7 @@ enum LogLevel {
 }
 ```
 
-**分级原则**：
-- `debug`：只给开发者看，Release 模式不输出、不持久化、不上报
-- `info`：关键业务节点，持久化到本地，不上报
-- `warning`：可恢复异常，持久化 + 批量上报
-- `error`/`fatal`：不可恢复异常，持久化 + 立即上报
+各级别的处理方式有所区分。`debug` 仅面向开发调试，Release 模式下不输出、不持久化也不上报。`info` 记录关键业务节点，写入本地文件但不上报。`warning` 对应可恢复异常，本地持久化并走批量上报。`error` 和 `fatal` 代表不可恢复异常，除本地持久化外需要立即上报。
 
 ### 格式化
 
@@ -420,7 +416,7 @@ class LogPersistence {
 - 网络请求有开销，上报太勤就是耗电耗流量
 - 小请求一多，服务端压力也上来了
 - 弱网下上报可能失败，日志就这么丢了
-- 用户隐私：不能趁用户没察觉，频繁发网络请求
+- 用户隐私，不能趁用户没察觉就频繁发网络请求
 
 ### 批量上报
 
@@ -623,7 +619,7 @@ await Isolate.spawn(entryPoint, null,
 // compute() 同理：包一层 try-catch 把异常带回主 Isolate 再上报
 ```
 
-`runZonedGuarded` 解决不了这个问题：它只管 Zone，不管 Isolate。
+`runZonedGuarded` 解决不了这个问题，它只管 Zone，不管 Isolate。
 
 ### 2. Crashlytics 初始化前崩溃无法捕获
 
@@ -653,15 +649,11 @@ void main() async {
 
 持久化日志要是不加清理策略，跑久了可能把用户的磁盘占满。
 
-**解法**：
-- 限制日志文件数量（如最多 10 个文件）
-- 限制单文件大小（如 1MB）
-- 限制保留天数（如 7 天）
-- App 启动时清理过期日志
+处理办法也比较常规，可以同时限制日志文件数量（例如最多 10 个）、单文件大小（例如 1MB）和保留天数（例如 7 天），并在 App 启动时顺手清理过期文件。
 
 ### 4. 上报网络请求本身导致的崩溃
 
-上报逻辑里要是抛了异常，结果就是死循环：异常 → 上报 → 上报失败 → 抛异常 → 上报...
+上报逻辑本身如果抛出异常，就会触发死循环，从异常进入上报，上报失败再抛异常，又会继续触发上报。
 
 ```dart
 // ✅ 上报逻辑用 try-catch 包裹，静默失败
@@ -677,10 +669,10 @@ Future<void> flush() async {
 
 ### 5. Release 产物的符号化：split-debug-info ≠ 混淆
 
-先把两个构建参数分清，它们对堆栈的影响不一样：
+这两个构建参数的作用不太一样，对线上堆栈的影响也不同。
 
-- `--split-debug-info=<dir>`：**剥离调试符号**（不混淆）。默认的 Release 构建本来就不混淆，可一旦剥离符号，线上堆栈里的 Dart 符号就变成 dwarf 偏移，得拿构建时留下的符号目录才能还原；
-- `--obfuscate`：真正的**混淆**（必须和 `--split-debug-info` 一起用），堆栈里的标识符全变成 `aBc123` 这类短名。
+- `--split-debug-info=<dir>` 负责剥离调试符号，本身不做混淆。默认 Release 构建不混淆，但剥离符号后线上堆栈里的 Dart 符号会变成 dwarf 偏移，需要配合构建时归档的符号目录才能还原。
+- `--obfuscate` 才是真正的混淆，必须配合 `--split-debug-info` 一起使用，开启后堆栈里的标识符都会变成 `aBc123` 这类短名。
 
 ```bash
 # 构建（保留符号到本地目录，这个目录要归档！）
@@ -693,29 +685,29 @@ flutter symbolize -d build/symbols/app.android-arm64.symbols -i stack.txt
 sentry-cli upload-dif -o org -p project ./build/symbols
 ```
 
-**用 Crashlytics 还有一点要注意**：它不会"自动上传"你的 Dart 符号目录。`flutter build` 的时候留下了符号，不代表 Firebase 那边就有符号。CI 里得按 Firebase Flutter 官方文档的 flutterfire 上传命令把产物传上去（具体命令以官方文档为准），漏传的后果就是后台堆栈只剩地址和短名，定位不到代码行。
+接入 Crashlytics 时还需要注意，它不会自动上传 Dart 符号目录。`flutter build` 在本地生成了符号文件，并不意味着 Firebase 后台已经拿到。CI 流程里需要按照 Firebase Flutter 官方文档的 flutterfire 上传命令同步产物，漏传的话后台堆栈只会留下地址和短名，无法定位到具体代码行。
 
 ## 面试追问
 
- **Dart 异常和原生崩溃的区别？**
+Dart 异常和原生崩溃的区别？
 
-Dart 异常在 Dart VM 这一层，try-catch 或者全局错误处理入口都能接住，App 一般不会退。原生崩溃在 Android ART / iOS Mach 这层，靠信号处理器接，App 一般马上就退。Flutter 里这两层得同时设：Dart 层用 `FlutterError.onError`（Framework 异常）+ `PlatformDispatcher.onError`（其余没处理的异常，Flutter 3.3+ 含异步错误），原生层用 Crashlytics NDK / Sentry Native。再补一刀：子 Isolate 的异常两个入口都收不到，得单独挂 `addErrorListener`。
+Dart 异常发生在 Dart VM 层，try-catch 或全局错误处理入口都可以接住，App 通常不会退出。原生崩溃发生在 Android ART 或 iOS Mach 层，依赖信号处理器捕获，App 一般会直接退出。Flutter 项目需要同时配置这两层，Dart 层用 `FlutterError.onError` 接管 Framework 异常，用 `PlatformDispatcher.onError` 接管其余未处理的异常（Flutter 3.3+ 包含异步错误），原生层交给 Crashlytics NDK 或 Sentry Native。另外子 Isolate 的异常不会进入上述两个入口，需要单独挂 `addErrorListener`。
 
- **你的线上崩溃率是多少？怎么定义的？**
+你的线上崩溃率是多少？怎么定义的？
 
-业界算法是：崩溃率 = 崩溃用户数 / 活跃用户数，目标 < 0.1%（千分之一），头部 App 的标准是 < 0.01%。还要分清"崩溃率"和"ANR 率"：ANR [Android] 不算崩溃，但影响体验。答的时候得把自己的统计口径说清楚，是按用户算还是按会话算。
+业界常用公式是崩溃率等于崩溃用户数除以活跃用户数，常规目标在 0.1%（千分之一）以内，头部 App 一般要求低于 0.01%。回答时注意把崩溃率和 ANR 率分开说，Android 上的 ANR 不算崩溃但同样影响体验，同时也要交代清楚统计口径是按用户维度还是会话维度。
 
- **日志上报怎么保证不丢？**
+日志上报怎么保证不丢？
 
-三层保障：(1) 批量 + 压缩上报，把网络失败的概率压下去；(2) 上报失败就回写到本地持久化，下次启动再重试；(3) fatal 级别日志立即上报，不走批量。还有一点，上报逻辑自己抛的异常不能再触发新的上报，否则就是无限循环，所以上报里的异常必须静默处理。
+主要靠三层机制配合。批量加压缩上报可以降低网络请求失败的概率。上报失败后回写到本地持久化文件，等下次启动再重试。fatal 级别日志直接立即上报，不进批量队列。另外上报逻辑内部抛出的异常不能继续触发上报，以免陷入无限循环，必须在内部静默处理。
 
- **怎么设计一个合规的日志体系？**
+怎么设计一个合规的日志体系？
 
-合规上（GDPR / 个保法）要满足四条：(1) 敏感信息脱敏，银行卡号、手机号、邮箱、Token 在存储和上报之前都得换成占位符；(2) 用户能查询和删除自己的日志数据；(3) 日志保留期限要有上限（比如本地 7 天、服务端 90 天）；(4) 数据收集范围要明确告知用户。技术上就是在写入前统一过一遍 PrivacyLogFilter。
+对照 GDPR 和个保法要求，主要需要满足四方面。敏感信息如银行卡号、手机号、邮箱和 Token 在落盘与上报前要替换为占位符。支持用户查询和删除自己的日志数据。给日志设置保留期限上限，例如本地 7 天、服务端 90 天。数据收集范围要明确告知用户。落地时在写入环节统一过一遍 `PrivacyLogFilter` 即可。
 
- **runZonedGuarded 的原理是什么？为什么它能捕获异步异常？**
+runZonedGuarded 的原理是什么？为什么它能捕获异步异常？
 
-Zone 是 Dart 的执行上下文隔离机制，概念上有点像线程局部存储。每个 Zone 可以有自己的一套错误处理函数。`runZonedGuarded` 做的就是创建一个新 Zone，再把错误处理函数注册进去。Future 里抛出没捕获的异常时，Dart VM 会顺着 Zone 链往上找，一直到找到一个注册了错误处理函数的 Zone。这就是 `runZonedGuarded` 能接住异步异常的原因：它在 Zone 这一层给错误传播设了个终点，跟"全局 try-catch"完全是两码事。
+Zone 是 Dart 提供的执行上下文隔离机制，类似线程局部存储，每个 Zone 都可以注册独立的错误处理函数。`runZonedGuarded` 会创建一个新 Zone 并挂上错误处理函数。当 Future 内部抛出未捕获的异常时，Dart VM 会沿着 Zone 链向上查找，直到找到注册了错误处理的 Zone。它正是靠在 Zone 这一层设置错误传播终点来接住异步异常，跟全局 try-catch 是两种机制。
 
 ## 参考资源
 
