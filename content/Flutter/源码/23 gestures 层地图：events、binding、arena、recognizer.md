@@ -188,7 +188,7 @@ wc -l gestures/*.dart | sort -rn
 
 如果"手势 = 识别算法"，算法文件应该占大头。
 
-实际运行时，总计 14275 行。前几名依次是 `events.dart` 2606、`tap_and_drag` 1486、`monodrag` 1103、`multitap` 1048、`long_press` 882、`scale` 860。
+**实际**：总计 14275 行。前几名依次是 `events.dart` 2606、`tap_and_drag` 1486、`monodrag` 1103、`multitap` 1048、`long_press` 882、`scale` 860。
 
 把 27 个文件按体裁分成两组。
 
@@ -211,7 +211,7 @@ grep -c "^export" packages/flutter/lib/gestures.dart   # 27
 ls packages/flutter/lib/src/gestures/*.dart | wc -l    # 27
 ```
 
-实际运行时，两个数字都是 27。
+**实际**：两个数字都是 27。
 
 这一层没有"门面 / 实现"之分（对比 `foundation` 的 42 文件对 29 export）。27 个文件全部是公开面，所以**没有任何一个文件是"内部实现细节可以跳过"**。这也意味着不能用"忽略下划线文件"的省事办法筛读。
 
@@ -224,7 +224,7 @@ grep -c "^class _TransformedPointer" gestures/events.dart       # 15
 grep -c "^mixin _CopyPointer" gestures/events.dart              # 15
 ```
 
-实际运行时，公开事件类 15 个、`_TransformedXxxEvent` 15 个、`_CopyXxxEvent` mixin 15 个，三者严格一一对应。
+**实际**：公开事件类 15 个、`_TransformedXxxEvent` 15 个、`_CopyXxxEvent` mixin 15 个，三者严格一一对应。
 
 "每个事件类都配一个 transformed 子类和一个 copy mixin"是本层的类数量陷阱。`events.dart` 里 45 个类型声明，实际只有 15 种事件语义。看到 `_TransformedPointerDownEvent` 不要以为是另一种事件，它只是"带局部坐标缓存的 `PointerDownEvent`"。`PointerEvent.transformed` 的文档（`events.dart:527-542`）写明了它可以返回同一个实例（变换无效果时），也可以返回子类实例。
 
@@ -237,9 +237,9 @@ grep -c "^mixin _CopyPointer" gestures/events.dart              # 15
 int get pointer => original.pointer;
 ```
 
-预计 transformed 事件应该在构造时就把 `localPosition` 算好。
+**预测**：transformed 事件应该在构造时就把 `localPosition` 算好。
 
-实际运行时，`_TransformedPointerEvent` 把绝大多数属性直接委托给 `original`，`localPosition` 与 `localDelta` 在首次使用时才按 `transform` 计算并缓存。
+**实际**：`_TransformedPointerEvent` 把绝大多数属性直接委托给 `original`，`localPosition` 与 `localDelta` 在首次使用时才按 `transform` 计算并缓存。
 
 这解释了为什么一次事件的 `path` 上每个 entry 的 `transform` 不同、但事件对象本身不重复展开。**每一跳只做一次坐标换算，且只在真的读了 `localPosition` 才做**。第 24 篇的实验 3 会给出实测对比。
 

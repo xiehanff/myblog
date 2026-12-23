@@ -13,7 +13,7 @@ print(scores['Alice']);
 2. Dart 的哈希表是拉链法还是开放寻址？
 3. `hashCode` 算出来之后，SDK 怎样定位、比较、插入、删除和扩容？
 
-这篇文章以 Dart SDK 3.12.2 为基线。直接看结论：**Dart SDK 没有一个对所有后端都完全相同的 HashMap 实现。** 在 Dart SDK 3.12.2 的 Native VM 实现中，普通 `HashMap` 的核心是桶数组加桶内单链表，也就是拉链法；默认 `Map` 实际上是插入有序的 `LinkedHashMap`，其 VM 实现使用索引数组、紧凑数据数组和开放寻址。Web、Wasm 等后端还可能使用不同的内部表示。下面涉及初始容量、扩容阈值和探测细节的内容，均属于该版本的实现观察，不是 Dart API 的永久保证。
+这篇文章以 Dart SDK 3.12.2 为基线。直接看结论：**Dart SDK 没有一个对所有后端都完全相同的 HashMap 实现。** 在 Dart SDK 3.12.2 的 Native VM 实现中，普通 `HashMap` 的核心是“桶数组 + 桶内单链表”，也就是拉链法；默认 `Map` 实际上是插入有序的 `LinkedHashMap`，其 VM 实现使用索引数组、紧凑数据数组和开放寻址。Web、Wasm 等后端还可能使用不同的内部表示。下面涉及初始容量、扩容阈值和探测细节的内容，均属于该版本的实现观察，不是 Dart API 的永久保证。
 
 因此，学习 Dart HashMap 有两个层次：
 

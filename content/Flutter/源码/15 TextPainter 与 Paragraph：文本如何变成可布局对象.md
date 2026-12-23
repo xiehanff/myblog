@@ -382,7 +382,7 @@ try { painter.paint(Canvas(ui.PictureRecorder()), Offset.zero); }
 catch (e) { print('paint before layout: ${e.runtimeType}'); }
 ```
 
-预计 `size` 走断言（`text_painter.dart:1169` 的 `assert(_debugAssertTextLayoutIsValid)`），`paint` 走显式异常，两者的异常类型应该不同。
+**预测**：`size` 走断言（`text_painter.dart:1169` 的 `assert(_debugAssertTextLayoutIsValid)`），`paint` 走显式异常，两者的异常类型应该不同。
 
 运行后的输出如下。
 
@@ -463,7 +463,7 @@ final painter = TextPainter(
 print('preferredLineHeight=${painter.preferredLineHeight}');  // 不需要 layout
 ```
 
-预计 `preferredLineHeight` 是 `_getOrCreateLayoutTemplate().height`（`text_painter.dart:1129`），而模板是一个**只含一个空格**的段落在 `width: double.infinity` 下布局出来的高度。因此在没有任何 `layout()` 调用的前提下它也应该可用。
+**预测**：`preferredLineHeight` 是 `_getOrCreateLayoutTemplate().height`（`text_painter.dart:1129`），而模板是一个**只含一个空格**的段落在 `width: double.infinity` 下布局出来的高度。因此在没有任何 `layout()` 调用的前提下它也应该可用。
 
 运行后的输出如下。
 

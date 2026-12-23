@@ -210,7 +210,7 @@ void performLayout() {
 这三行就是"约束向下、尺寸向上"的完整实现：
 
 - 第 2 步 `_additionalConstraints.enforce(constraints)`，先按自己的意愿（`additionalConstraints`）构造约束，再用父给的约束把它夹回去。**这一行保证了"子不会违反祖辈的约束"**。
-- 第 2 步的 `parentUsesSize: true`。因为第 3 步要读 `child.size`。少写这个参数，debug 模式下 `child.size` 的 getter 会直接抛异常。
+- 第 2 步的 `parentUsesSize: true`：因为第 3 步要读 `child.size`。少写这个参数，debug 模式下 `child.size` 的 getter 会直接抛异常。
 - 第 3 步 `size = child!.size`，尺寸向上。
 
 `RenderConstrainedBox` 的 `performLayout` **没有调 `size = constraints.constrain(...)`**，而是直接用子的尺寸。这是合法的，因为子已经在这个约束下算过尺寸了（第 2 步传的就是 `enforce` 后的约束），子的尺寸必然满足父的约束。这一步的"正确性"是链条式传递的。
@@ -305,9 +305,9 @@ debugPrint('${c.constrain(const Size(300, 300))}');   // Size(200.0, 50.0)
 debugPrint('${c.constrain(const Size(10, 10))}');     // Size(100.0, 10.0)
 ```
 
-预计给大了应该被压到 max，给小了应该被抬到 min。
+**预测**：给大了应该被压到 max，给小了应该被抬到 min。
 
-实际运行时，第一行两个维度都被压到上界；第二行的宽被抬到 100，高保持 10。
+**实际**：第一行两个维度都被压到上界；第二行的宽被抬到 100，高保持 10。
 
 第二行是高方向**没被抬**的例子。`minHeight` 是 0，10 本来就在区间内。所以 `constrain` 的结果**不一定等于 `biggest` 也不一定等于 `smallest`**，只是"被夹进区间"。
 
@@ -323,7 +323,7 @@ debugPrint('exp: minW=${exp.minWidth} maxW=${exp.maxWidth} '
 debugPrint('${const BoxConstraints(minHeight: double.infinity).biggest}');
 ```
 
-预计 `hasInfiniteWidth` 应该等价于 `!hasBoundedWidth`（"无上界"就是"无限"）。
+**预测**：`hasInfiniteWidth` 应该等价于 `!hasBoundedWidth`（"无上界"就是"无限"）。
 
 运行后的输出如下。
 
@@ -346,7 +346,7 @@ debugPrint('a: minW=${a.minWidth} maxW=${a.maxWidth} hasInfiniteW=${a.hasInfinit
 debugPrint('b: minW=${b.minWidth} maxW=${b.maxWidth} hasInfiniteW=${b.hasInfiniteWidth}');
 ```
 
-预计两个构造名字只差一个后缀，传 `infinity` 的行为应该接近。
+**预测**：两个构造名字只差一个后缀，传 `infinity` 的行为应该接近。
 
 运行后的输出如下。
 
@@ -365,7 +365,7 @@ debugPrint('${c.enforce(const BoxConstraints(minWidth: 10, maxWidth: 80, minHeig
 debugPrint('${c.tighten(width: 500)}');
 ```
 
-预计两者都应该把宽度变成某个确定值，可能相同。
+**预测**：两者都应该把宽度变成某个确定值，可能相同。
 
 运行后的输出如下。
 
@@ -386,7 +386,7 @@ sed -n '66,74p' proxy_box.dart      # RenderProxyBoxMixin 覆盖版本
 
 既然 `BoxParentData` 只比 `ParentData` 多一个 `Offset`，"所有 box 父节点都分配 `BoxParentData`"最省事。
 
-实际运行时，两个版本共存，选的是不同的类。
+**实际**：两个版本共存，选的是不同的类。
 
 ```dart
 // rendering/box.dart:1573-1578（RenderBox 基类）

@@ -347,7 +347,7 @@ grep -n "_registerGlobalKey\|_unregisterGlobalKey" framework.dart
 
 既然是"全局唯一"，注册和注销的调用点应该很少。
 
-运行结果（共 4 处）。
+**实际**（共 4 处）：
 
 ```text
 3178:  void _registerGlobalKey(GlobalKey key, Element element) {     ← 定义
@@ -393,9 +393,9 @@ Widget build(BuildContext context) {
 }
 ```
 
-预计第二处 `Leaf` 一构造就该抛"GlobalKey 被用了两次"。
+**预测**：第二处 `Leaf` 一构造就该抛"GlobalKey 被用了两次"。
 
-实际运行时，抛错发生在**帧末**，且报错文案来自 `_retakeInactiveElement` 里那个 `parent == this` 的断言（`:4505-4510`）。"A GlobalKey was used multiple times inside one widget's child list."。如果两个 key 分散在不同父下，则要走 `_debugIllFatedElements` 那条路，在 `finalizeTree` 里由 `_debugVerifyIllFatedPopulation`（`:3287`）报。
+**实际**：抛错发生在**帧末**，且报错文案来自 `_retakeInactiveElement` 里那个 `parent == this` 的断言（`:4505-4510`）。"A GlobalKey was used multiple times inside one widget's child list."。如果两个 key 分散在不同父下，则要走 `_debugIllFatedElements` 那条路，在 `finalizeTree` 里由 `_debugVerifyIllFatedPopulation`（`:3287`）报。
 
 两种重复的报错路径不同，因为**同一父下的重复是当场可以确定的，跨父的重复要等搬运完成才能确定**。这解释了为什么代码里要维护两套 debug 结构（`_debugGlobalKeyReservations` 和 `_debugIllFatedElements`），第三十六篇把这一层 debug 的 4.6k 行诊断体系列为"可整块跳过"，但这里的两三处断言值得看。它们精确描述了这套机制的前置条件。
 
@@ -405,7 +405,7 @@ Widget build(BuildContext context) {
 grep -n "globalKeyCount" packages/flutter/lib/src/widgets/framework.dart
 ```
 
-实际运行时，只有 `:3169` 一处定义，加上驱动它的 debug 服务扩展（在 `binding.dart` 的 service extension 里）。
+**实际**：只有 `:3169` 一处定义，加上驱动它的 debug 服务扩展（在 `binding.dart` 的 service extension 里）。
 
 因为注册表条目与 Element 生命周期严格一一对应（实验 1 的结论），`globalKeyCount` 长时间单调上涨就意味着**有 Element 没被 unmount**。这是 DevTools 之外一个很轻的泄漏探针。
 

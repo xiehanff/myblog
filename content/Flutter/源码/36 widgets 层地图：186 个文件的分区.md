@@ -242,9 +242,9 @@ grep -c "^export 'src/widgets/" widgets.dart        # 169
 find src/widgets -name '*.dart' | wc -l              # 186
 ```
 
-预计导出数应该等于文件数减去下划线文件数。
+**预测**：导出数应该等于文件数减去下划线文件数。
 
-实际运行时，169 vs 186，差额 17。但下划线文件只有 16 个，第 17 个是 `constants.dart`。
+**实际**：169 vs 186，差额 17。但下划线文件只有 16 个，第 17 个是 `constants.dart`。
 
 这个差额是可以逐项对上的，说明这一层的门面是完整的（没有"写了但忘了导出"的公开 API）。
 
@@ -260,9 +260,9 @@ grep -rn "import '\./\?[a-z_]*\.dart'" src/widgets/framework.dart
 grep -rn "import 'constants.dart'" src/widgets/
 ```
 
-预计一个文件"有用"应该等价于"有人 import 它"。
+**预测**：一个文件"有用"应该等价于"有人 import 它"。
 
-实际运行时，三个命令的输出分别是 `169`、第六节 4.3 已列的 6 行、以及 3 行（`autocomplete.dart:17`、`editable_text.dart:36`、`text_selection.dart:21`）。
+**实际**：三个命令的输出分别是 `169`、第六节 4.3 已列的 6 行、以及 3 行（`autocomplete.dart:17`、`editable_text.dart:36`、`text_selection.dart:21`）。
 
 这里推翻了预测里的等价关系。186 个文件里，**127 个被同层兄弟文件直接 import**，**57 个只被 `widgets.dart` export、不被任何兄弟文件 import**，两者相加 184，剩下 2 个（`_platform_selectable_region_context_menu_web.dart`、`_web_browser_detection_web.dart`）只出现在跨行书写的条件导入第二行上，用逐行 grep 扫不到。所以判断一个 widgets 文件是否被用到，要跑两次检查（import 和 export），只看 import 会把 57 个文件误判成死代码。
 
@@ -275,9 +275,9 @@ cd $(dirname $(dirname $(which flutter)))/packages/flutter/lib/src/widgets
 grep -n "^import" framework.dart
 ```
 
-预计 `framework.dart` 是这一层最大的文件，应该 import 很多兄弟文件。
+**预测**：`framework.dart` 是这一层最大的文件，应该 import 很多兄弟文件。
 
-运行结果（输出，共 10 行 import）。
+**实际**（输出，共 10 行 import）：
 
 ```text
 13:import 'dart:async';
@@ -310,9 +310,9 @@ void main() {
 }
 ```
 
-预计应该每一帧看到一次 `buildScope called with context ...`。
+**预测**：应该每一帧看到一次 `buildScope called with context ...`。
 
-实际运行时，只在有脏 Element 的帧才打印（`buildScope` 开头有 `if (callback == null && buildScope._dirtyElements.isEmpty) return;`，`framework.dart:3058`）。静止不动时一帧都不打印。
+**实际**：只在有脏 Element 的帧才打印（`buildScope` 开头有 `if (callback == null && buildScope._dirtyElements.isEmpty) return;`，`framework.dart:3058`）。静止不动时一帧都不打印。
 
 这条早退是整个"按需重建"的入口。它同时解释了为什么 `setState` 之后必须要有一个东西去 `scheduleFrame`，如果没有任何人请求新帧，`drawFrame` 根本不会被调用，脏列表就一直躺着。那个"东西"就是 `BuildOwner.onBuildScheduled`。
 

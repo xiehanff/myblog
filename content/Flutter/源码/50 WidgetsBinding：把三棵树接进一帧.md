@@ -69,7 +69,7 @@ void main() {
 
 输出顺序固定为 `[persistent] phase=SchedulerPhase.persistentCallbacks` → `[postFrame] phase=SchedulerPhase.postFrameCallbacks`。**这两行输出就是 `handleDrawFrame` 的两段循环**（`scheduler/binding.dart:1338`）。
 
-再看一个更贴近业务的。在 `build` 里读 `schedulerPhase`，会得到 `SchedulerPhase.persistentCallbacks`（见第六节）。这段输出表明，build 发生在 persistent callbacks 阶段内部。**
+再看一个更贴近业务的。在 `build` 里读 `schedulerPhase`，会得到 `SchedulerPhase.persistentCallbacks`（见第六节）。这段输出表明，build 发生在 persistent callbacks 阶段内部。
 
 ## 三、入口锚点
 
@@ -439,7 +439,7 @@ LAB6 schedulerPhaseDuringBuild=persistentCallbacks
 
 既然 build 由 `drawFrame` 触发，而 `drawFrame` 是 persistent callback，phase 就应该是 `persistentCallbacks`。
 
-实际运行时，正是。
+**实际**：正是。
 
 这条输出把"build 和 layout 在同一 phase 里"这件事确认了。所以**不能靠 `schedulerPhase` 区分"我在 build 还是 layout"**。框架自己也需要别的信号（`debugBuildingDirtyElements`、`_debugDoingLayout` 等）。因此第 45 篇 `setPixels` 里的断言检查 `!= persistentCallbacks`，覆盖布局所在的完整阶段。
 
@@ -462,7 +462,7 @@ grep -rn "RootWidget(" --include="*.dart" .
 grep -n "class RootElement\|class RootWidget" widgets/binding.dart
 ```
 
-实际运行时，构造点只有两处。`attachRootWidget` 内部（`widgets/binding.dart:1673`）与测试框架的 `restartAndRestore` 用法；声明在 `:1983`（`RootWidget`）与 `:2036`（`RootElement`）。
+**实际**：构造点只有两处。`attachRootWidget` 内部（`widgets/binding.dart:1673`）与测试框架的 `restartAndRestore` 用法；声明在 `:1983`（`RootWidget`）与 `:2036`（`RootElement`）。
 
 `RootWidget` 在 3.44 里带了一个 `debugShortDescription` 字段（`:1985` / `:1993`），这是给 `debugDumpApp` 的树形输出用的标记，不影响结构。
 

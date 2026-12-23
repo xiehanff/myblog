@@ -412,7 +412,7 @@ child: Column(
 ),
 ```
 
-预计 `SilentReader` 没有依赖，`Tick` 变化时它的 `build` 不该再执行。
+**预测**：`SilentReader` 没有依赖，`Tick` 变化时它的 `build` 不该再执行。
 
 运行后的输出为 `SilentReader.build` **仍然执行了**。
 
@@ -429,9 +429,9 @@ child: Column(
 bool updateShouldNotify(Tick oldWidget) => false;
 ```
 
-预计 `Reader` 不重建，但 `_dependents` 表应该也出问题了。
+**预测**：`Reader` 不重建，但 `_dependents` 表应该也出问题了。
 
-实际运行时，`Reader` 不再因为依赖而重建（但仍会被祖先的 `force: true` 带下来重建，见实验 2）。`_dependents` 表**完好无损**。依赖关系还在。
+**实际**：`Reader` 不再因为依赖而重建（但仍会被祖先的 `force: true` 带下来重建，见实验 2）。`_dependents` 表**完好无损**。依赖关系还在。
 
 `updateShouldNotify` 只影响 `notifyClients` 要不要执行（`:6397` 那个 `if`），**不影响注册**。依赖表是持久的，一次注册终身有效（直到 `deactivate`）。`updateShouldNotify` 返回 `false` 时，本次跳过通知，已登记的依赖保留。
 
@@ -439,9 +439,9 @@ bool updateShouldNotify(Tick oldWidget) => false;
 
 给 `InheritedElement` 打日志不方便（它是框架类），改用间接观察。让 `Reader` 只在某些帧挂上（用一个 `if` 切换），对比 `Tick.count` 变化时它是否收到通知。
 
-预计不挂着的 `Reader` 应该已经退订了。
+**预测**：不挂着的 `Reader` 应该已经退订了。
 
-实际运行时，它确实不再收到通知。`Element._ensureDeactivated`（`:4808`）在它离树时遍历 `_dependencies`，逐个调 `removeDependent`（`:6386`）把父侧表清掉。
+**实际**：它确实不再收到通知。`Element._ensureDeactivated`（`:4808`）在它离树时遍历 `_dependencies`，逐个调 `removeDependent`（`:6386`）把父侧表清掉。
 
 这验证了两张表的**同步性**。子侧表虽然"故意不清"（`:4812-4820` 的注释），但父侧表已经被精确清空了。所以 `activate` 里 `_dependencies?.clear()` 清的是**一份已经过期的本地记录**，不会造成父侧残留。
 

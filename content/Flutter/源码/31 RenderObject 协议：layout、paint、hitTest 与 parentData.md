@@ -304,7 +304,7 @@ grep -n "bool hitTest" object.dart
 
 如果基类声明了 `hitTest`，应该能看到一行 `bool hitTest(HitTestResult result, ...);`。
 
-实际运行时，唯一命中是 `object.dart:3968`，位于一段 `//` 注释里（`// bool hitTest(HitTestResult result, { required Offset position }) {`）。
+**实际**：唯一命中是 `object.dart:3968`，位于一段 `//` 注释里（`// bool hitTest(HitTestResult result, { required Offset position }) {`）。
 
 这是"协议 vs 接口"的教科书案例。**框架无法用类型系统强制你实现 `hitTest`**，因为签名由子协议（box / sliver）决定。同样的模式还有 `applyPaintTransform`，它在基类里是空实现（`object.dart:3627`），在 `RenderBox` 里也是空实现（`box.dart:3014`），只有真正应用变换的子类（如 `RenderTransform`）才重写。
 
@@ -316,9 +316,9 @@ grep -rn --include="*.dart" "void setupParentData(" . | wc -l    # 37
 grep -rn --include="*.dart" "setupParentData(" . | grep -v "void setupParentData("
 ```
 
-预计 37 个重写很多，但"谁调用它"应该只有少数几处。
+**预测**：37 个重写很多，但"谁调用它"应该只有少数几处。
 
-实际运行时，调用点只有 3 处。
+**实际**：调用点只有 3 处。
 
 ```text
 rendering/object.dart:2175   adoptChild 里（框架唯一的主调用点）
@@ -336,9 +336,9 @@ grep -n "ChildType? child = lastChild" box.dart    # defaultHitTestChildren
 grep -n "ChildType? child = firstChild" box.dart   # defaultPaint
 ```
 
-预计一个从 `lastChild` 开始，一个从 `firstChild` 开始。
+**预测**：一个从 `lastChild` 开始，一个从 `firstChild` 开始。
 
-实际运行时，`box.dart:3338` 是 `ChildType? child = lastChild;`（hitTest），`box.dart:3365` 是 `ChildType? child = firstChild;`（paint）。
+**实际**：`box.dart:3338` 是 `ChildType? child = lastChild;`（hitTest），`box.dart:3365` 是 `ChildType? child = firstChild;`（paint）。
 
 这两个方法在 `box.dart` 里相隔 27 行，正好是"从后往前命中、从前往后绘制"的对照。如果你的自定义 RenderObject 重写了 `paint`（比如改变了绘制顺序），就**必须同步重写 `hitTestChildren`**，否则点到的对象和看到的对象不一致。
 
@@ -351,7 +351,7 @@ grep -n "parentData! as BoxParentData" box.dart proxy_box.dart | head -8
 
 如果子节点自己管位置，应该能在子的 `paint` 里看到写 `offset` 的代码。
 
-实际运行时，命中的都是 `parentData!.offset` 的**读**操作，集中在 `defaultPaint`、`defaultHitTestChildren`、`RenderShiftedBox` 的子类里（`shifted_box.dart:94` 的 `paint`、`shifted_box.dart:103` 的 `hitTestChildren`）；写操作只出现在各父节点的 `performLayout` 中（如 `stack.dart:565` 的 `childParentData.offset = Offset(x, y);`、`flex.dart:1386`）。
+**实际**：命中的都是 `parentData!.offset` 的**读**操作，集中在 `defaultPaint`、`defaultHitTestChildren`、`RenderShiftedBox` 的子类里（`shifted_box.dart:94` 的 `paint`、`shifted_box.dart:103` 的 `hitTestChildren`）；写操作只出现在各父节点的 `performLayout` 中（如 `stack.dart:565` 的 `childParentData.offset = Offset(x, y);`、`flex.dart:1386`）。
 
 这就是第 33 篇结论"位置由父决定"的源码依据。`offset` 的**唯一写方**是父的 `performLayout`，读方是 `paint` 和 `hitTestChildren`。
 

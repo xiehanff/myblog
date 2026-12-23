@@ -394,7 +394,7 @@ awk '/^final class BuildScope/,/^}/' framework.dart | grep -n "_dirtyElements"
 
 按老资料的说法，第一个命令应该命中。
 
-实际运行时，第一个命令**无输出**；第二个命令命中类内的两处相对行 `:25` 和 `:26`，对应文件里的 `:2710` 和 `:2711`。
+**实际**：第一个命令**无输出**；第二个命令命中类内的两处相对行 `:25` 和 `:26`，对应文件里的 `:2710` 和 `:2711`。
 
 这是 3.44.8 与常见资料最明显的一处结构差异。**`BuildOwner` 里根本没有 `_dirtyElements`**，只有 `_scheduledFlushDirtyElements`。如果你的调试代码或文章里写 `buildOwner._dirtyElements`，在 3.44 上是找不到的。这也是第三十六篇把 `BuildScope`（`:2684`）单独列进入口锚点的原因。它是这一版新增的机制层。
 
@@ -404,7 +404,7 @@ awk '/^final class BuildScope/,/^}/' framework.dart | grep -n "_dirtyElements"
 grep -n "_dirtyElementsNeedsResorting" packages/flutter/lib/src/widgets/framework.dart
 ```
 
-运行结果（共 8 处）。
+**实际**（共 8 处）：
 
 ```text
 2708:  bool? _dirtyElementsNeedsResorting;                             ← 声明
@@ -444,7 +444,7 @@ grep -n "debugPrintBuildScope = false\|debugPrintScheduleBuildForStacks = false"
 sed -n '3056,3060p' packages/flutter/lib/src/widgets/framework.dart
 ```
 
-实际运行时，开关在 `debug.dart:88`（`debugPrintBuildScope`）和 `debug.dart:101`（`debugPrintScheduleBuildForStacks`）；`buildScope` 的前三行是下面这样。
+**实际**：开关在 `debug.dart:88`（`debugPrintBuildScope`）和 `debug.dart:101`（`debugPrintScheduleBuildForStacks`）；`buildScope` 的前三行是下面这样。
 
 ```dart
   void buildScope(Element context, [VoidCallback? callback]) {

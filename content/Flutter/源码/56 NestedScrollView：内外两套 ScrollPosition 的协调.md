@@ -585,7 +585,7 @@ rendering/sliver_fill.dart:153                 scrollExtent: constraints.viewpor
   内容总长 = 800  →  maxScrollExtent = 800 - 600 = 200
 ```
 
-预计 Absorber 的作用是把 outer 的可滚动范围从 200 缩到 144；少掉的 56 应该在内层被补回来（否则这段重叠量凭空消失）。
+**预测**：Absorber 的作用是把 outer 的可滚动范围从 200 缩到 144；少掉的 56 应该在内层被补回来（否则这段重叠量凭空消失）。
 
 实际（按源码公式代入），`handle._setExtents` 写入的正是 56（`nested_scroll_view.dart:1781-1784`），Injector 再把这个 56 变成自己几何的 `scrollExtent` / `layoutExtent` / `maxPaintExtent`（`:1935-1940`）。所以 56 这个量是"从 outer 的滚动范围搬到 inner 列表顶部"，一减一加，总量守恒。
 
@@ -608,7 +608,7 @@ assert(
 
 不跑 App，直接把 `_getMetrics`（`nested_scroll_view.dart:794`）的公式代入实验 2 的读数。取 `outer.maxScrollExtent = 144`、`outer.pixels = 144`（header 已折叠到顶）、inner 的 `minScrollExtent = 0`、`maxScrollExtent = 500`、`pixels = 0`，松手速度为 2000（继续上滑）。
 
-预计这个分支（`innerPosition.pixels == innerPosition.minScrollExtent`）走的是 `_getMetrics` 的第一段，应该得到 `pixels = 144`、`minRange = 0`、`maxRange = 144`、`correctionOffset = 0`。
+**预测**：这个分支（`innerPosition.pixels == innerPosition.minScrollExtent`）走的是 `_getMetrics` 的第一段，应该得到 `pixels = 144`、`minRange = 0`、`maxRange = 144`、`correctionOffset = 0`。
 
 运行后的输出如下。
 

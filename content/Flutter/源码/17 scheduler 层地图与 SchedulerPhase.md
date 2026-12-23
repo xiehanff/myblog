@@ -249,7 +249,7 @@ grep -n "^import '\.\./" scheduler/*.dart
 
 如果 scheduler 是"第一层"，它不该出现 `../xxx` 形式的相对跨层引用。
 
-实际运行时，没有出现任何 `../` 跨层引用。五个文件的 import 只有 `dart:async`、`dart:collection`、`dart:developer`、`dart:ui`、`package:collection` 和 `package:flutter/foundation.dart`。
+**实际**：没有出现任何 `../` 跨层引用。五个文件的 import 只有 `dart:async`、`dart:collection`、`dart:developer`、`dart:ui`、`package:collection` 和 `package:flutter/foundation.dart`。
 
 scheduler 的唯一 framework 依赖是 foundation。`package:collection` 提供 `PriorityQueue`。**框架宁愿引 pub 包，也不自己写堆**。这也是本层唯一的外部依赖。
 
@@ -266,9 +266,9 @@ post-frame callback : SchedulerPhase.postFrameCallbacks
 after pump          : SchedulerPhase.idle
 ```
 
-预计四类回调能读到四种不同的 phase，且 microtask 落在 `transientCallbacks` 与 `persistentCallbacks` 之间。
+**预测**：四类回调能读到四种不同的 phase，且 microtask 落在 `transientCallbacks` 与 `persistentCallbacks` 之间。
 
-实际运行时，与预测一致，且帧外读到的永远是 `idle`。
+**实际**：与预测一致，且帧外读到的永远是 `idle`。
 
 这段输出可以直接当"这层的行为规范"用。任何时候你的回调读到 `persistentCallbacks`，就说明它在渲染管线内部（此时改 Element 树是危险的）；读到 `postFrameCallbacks`，说明管线已经结束。
 
@@ -278,7 +278,7 @@ after pump          : SchedulerPhase.idle
 grep -rn "scheduleTask" packages/flutter/lib/src --include="*.dart" | grep -v "scheduler/binding.dart"
 ```
 
-预计作为"按优先级调度的核心能力"，应该有不少框架内部使用者。
+**预测**：作为"按优先级调度的核心能力"，应该有不少框架内部使用者。
 
 搜索命中包含 `foundation/isolates.dart:33`、`foundation/licenses.dart:127` 和 `foundation/binding.dart:658` 的文档引用。实际调用只有 `material/about.dart:1027-1032` 一处，它把 License 段落的解析推迟到动画不忙的时候。
 
@@ -324,7 +324,7 @@ grep -n "_setFramesEnabledState" packages/flutter/lib/src/scheduler/binding.dart
 
 如果 `scheduleFrame` 只看 `_hasScheduledFrame`，那么应用切到后台后再调 `scheduleFrame` 应该仍然能排帧。
 
-实际运行时，`scheduleFrame` 在 `:947` 同时检查两个条件。`if (_hasScheduledFrame || !framesEnabled) return;`。而 `framesEnabled` 由 `handleAppLifecycleStateChanged`（`:414`）根据 `AppLifecycleState` 设置。`resumed`/`inactive` 为 true，`hidden`/`paused`/`detached` 为 false。从 false 变回 true 时会主动补一帧（`:880-882` 的 `if (enabled) scheduleFrame();`）。
+**实际**：`scheduleFrame` 在 `:947` 同时检查两个条件。`if (_hasScheduledFrame || !framesEnabled) return;`。而 `framesEnabled` 由 `handleAppLifecycleStateChanged`（`:414`）根据 `AppLifecycleState` 设置。`resumed`/`inactive` 为 true，`hidden`/`paused`/`detached` 为 false。从 false 变回 true 时会主动补一帧（`:880-882` 的 `if (enabled) scheduleFrame();`）。
 
 `Ticker.isTicking`（`ticker.dart:148`）会读这个值。应用在后台时，`framesEnabled` 会让 Ticker 停止 tick，经过的时长仍正常累计。
 

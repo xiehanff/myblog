@@ -389,7 +389,7 @@ switch (nearestScope.traversalEdgeBehavior) {
 
 改什么，给 `FocusScope`、每个 `Focus` 都设 `debugLabel`，用 Demo 里的 dump 按钮触发 `debugDumpFocusTree()`（`focus_manager.dart:2401`）；要拿字符串就用 `debugDescribeFocusTree()`（`:2388`）。
 
-预计树上每个节点一行，缩进表达父子。A/B/C 挂在 `Lab Scope` 下，`Lab Scope` 之上还有 MaterialApp 引入的 Navigator、路由等中间 `FocusScope`，直到 `Root Focus Scope`。被聚焦的节点带 `PRIMARY FOCUS`，其祖先带 `IN FOCUS PATH`。
+**预测**：树上每个节点一行，缩进表达父子。A/B/C 挂在 `Lab Scope` 下，`Lab Scope` 之上还有 MaterialApp 引入的 Navigator、路由等中间 `FocusScope`，直到 `Root Focus Scope`。被聚焦的节点带 `PRIMARY FOCUS`，其祖先带 `IN FOCUS PATH`。
 
 实际（推演），进页面后按 dump，初始 `primaryFocus` 不是 rootScope。`WidgetsApp` 的 Navigator 分支自带 `FocusScope(debugLabel: 'Navigator Scope', autofocus: true)`（`widgets/app.dart:1692-1695`），每个 modal route 还有自己的 `FocusScopeNode`（`widgets/routes.dart:1095`），而 `applyFocusChangesIfNeeded` 先消费 `_pendingAutofocuses`、之后才在无人请求焦点时回退 rootScope（`focus_manager.dart:1960-1963`、`:1965-1969`），所以初始焦点落在带 autofocus 的 scope 上。对 A 调 `requestFocus` 后再 dump，A 带 `PRIMARY FOCUS`，各级祖先 scope 带 `IN FOCUS PATH`；`focusedChild` 的写入是链式的。A 只进最近一层 scope 的历史，更高层只记录它的下一级 scope（`_setAsFocusedChildForScope` 的循环，`:1216`）。
 
@@ -399,7 +399,7 @@ switch (nearestScope.traversalEdgeBehavior) {
 
 改什么，包住 B 的 `Focus` 分别只改一个参数(a) `canRequestFocus: false`。(b) `skipTraversal: true`。(c) 外面再包一层 `Focus(descendantsAreFocusable: false)`。(d) `Focus(descendantsAreTraversable: false)`。每次改完做三个动作。显式 `requestFocus` B、从 A `nextFocus`、dump 树。
 
-预计(a) 显式请求被 `_doRequestFocus` 的第一道门挡住（`focus_manager.dart:1170-1175`），B 上有 `NOT FOCUSABLE` 标记，也不出现在遍历里。(b) 显式请求**成功**，B 可聚焦，但 `nextFocus` 永远跳过它（`focus_traversal.dart:437-438`）。(c) B 的 `canRequestFocus` getter 读作 false（`:536` 的祖先检查），显式与遍历都进不去。(d) B 仍可显式聚焦，但 `skipTraversal` getter 因祖先返回 true（`:489-495`），遍历跳过它。
+**预测**：(a) 显式请求被 `_doRequestFocus` 的第一道门挡住（`focus_manager.dart:1170-1175`），B 上有 `NOT FOCUSABLE` 标记，也不出现在遍历里。(b) 显式请求**成功**，B 可聚焦，但 `nextFocus` 永远跳过它（`focus_traversal.dart:437-438`）。(c) B 的 `canRequestFocus` getter 读作 false（`:536` 的祖先检查），显式与遍历都进不去。(d) B 仍可显式聚焦，但 `skipTraversal` getter 因祖先返回 true（`:489-495`），遍历跳过它。
 
 实际（推演），四个 case 的差异恰好两两成对(a)(c) 拦显式，(b)(d) 只拦遍历；(c)(d) 是祖先版，作用整棵子树。dump 里对应能看到 `NOT FOCUSABLE` / `DESCENDANTS UNFOCUSABLE` / `DESCENDANTS UNTRAVERSABLE` 标记（`debugFillProperties`，`focus_manager.dart:1255-1298`）。
 
@@ -438,7 +438,7 @@ FocusTraversalGroup(
 
 从 A 开始连续 `nextFocus`，每次记 `primaryFocus.debugLabel`。
 
-预计默认（不传 policy）顺序是 A→B→C（候选只有实验组内的三个节点，观察按钮已在组外），到 C 再 next 绕回 A（closedLoop，`focus_manager.dart:1360`）；换 `ReverseTraversalPolicy` 后 A→C→B→A。同一棵焦点树、同样的候选过滤，顺序完全由组内 policy 决定。
+**预测**：默认（不传 policy）顺序是 A→B→C（候选只有实验组内的三个节点，观察按钮已在组外），到 C 再 next 绕回 A（closedLoop，`focus_manager.dart:1360`）；换 `ReverseTraversalPolicy` 后 A→C→B→A。同一棵焦点树、同样的候选过滤，顺序完全由组内 policy 决定。
 
 实际（推演），两次运行唯一的差别是 `sortDescendants` 的返回序列（`focus_traversal.dart:514-519` 每组调它）。策略拿到的是过滤后的成员列表，返回什么顺序，`_moveFocus` 就按什么顺序找相邻项。
 

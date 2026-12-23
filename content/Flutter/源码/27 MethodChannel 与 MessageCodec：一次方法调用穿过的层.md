@@ -427,7 +427,7 @@ result: 9.9.9
 
 改什么，用 `StandardMethodCodec` 编码一个含 `int` 1、`int 0x100000000`、`null` 的 `MethodCall`，打印前 16 个字节并解码回来；再尝试编码一个 `Object()`。
 
-预计编码一个任意对象应该抛 `TypeError` 或 `NoSuchMethodError`。
+**预测**：编码一个任意对象应该抛 `TypeError` 或 `NoSuchMethodError`。
 
 运行后的输出如下。
 
@@ -461,7 +461,7 @@ JSON 版的前四个字节 `123 34 109 101` 就是 `{"me` 的 ASCII。**`JSONMet
 
 改什么，用 `StandardMethodCodec` 分别生成成功信封和错误信封，再用 `decodeEnvelope` 解。
 
-预计错误信封应该返回一个"错误对象"。
+**预测**：错误信封应该返回一个"错误对象"。
 
 运行后的输出如下。
 

@@ -172,7 +172,7 @@ if (FeatureFlags.enableNewCart) {
 
 5 人以下的小团队，用 Trunk Based 配 Feature Flag 就挺好，分支管理负担轻，迭代也快。
 
-10 人以上的团队更适合 Git Flow 或者 GitHub Flow（main 加 feature 分支，不设 develop），有一套正式的分支模型，互相干扰会少很多。
+10 人以上的团队更适合 Git Flow 或者 GitHub Flow（main + feature 分支，不设 develop），有一套正式的分支模型，互相干扰会少很多。
 
 选定以后有一条底线不变，main 分支必须随时能发版。如果 main 发不出去，不是 CI 门禁没守住，就是分支策略本身存在漏洞。
 

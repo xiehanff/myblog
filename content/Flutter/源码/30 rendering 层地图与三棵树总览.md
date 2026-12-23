@@ -195,7 +195,7 @@ grep -c "^export" rendering.dart                   # 51
 
 如果 rendering 像 foundation 那样有"门面 / 实现"之分，导出行数应该明显小于文件数。
 
-实际运行时，48 对 48，**完全相等**。另外 3 行 export 分别指向 `foundation`（只挑 5 个符号）、`semantics` 和 `vector_math_64`。
+**实际**：48 对 48，**完全相等**。另外 3 行 export 分别指向 `foundation`（只挑 5 个符号）、`semantics` 和 `vector_math_64`。
 
 这是 rendering 与 foundation 的一个结构性差异（对比 01 篇的实验 2，foundation 42 个文件只有 29 个被导出）。rendering 是"全部公开"的层，因为自定义 RenderObject 是用户会直接做的事，而 foundation 的下划线文件是平台分叉的实现细节。
 

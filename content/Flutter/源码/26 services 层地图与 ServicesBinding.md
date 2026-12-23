@@ -344,7 +344,7 @@ wc -l services/*.dart | sort -rn | head -12
 ls services/*.g.dart
 ```
 
-实际运行时，总计 30150 行。前两名是 `keyboard_key.g.dart`（5604）与 `keyboard_maps.g.dart`（3204），两个都是生成文件，合计 8808 行，占 29%。第 3～7 名是 `text_input` 3415、`platform_views` 1645、`hardware_keyboard` 1392、`raw_keyboard` 1135、`restoration` 1018。
+**实际**：总计 30150 行。前两名是 `keyboard_key.g.dart`（5604）与 `keyboard_maps.g.dart`（3204），两个都是生成文件，合计 8808 行，占 29%。第 3～7 名是 `text_input` 3415、`platform_views` 1645、`hardware_keyboard` 1392、`raw_keyboard` 1135、`restoration` 1018。
 
 **看到 `.g.dart` 一律跳过。** 剩下 21.3k 行里还有 text_input（3415）+ platform_views（1645）+ 5 个 `raw_keyboard_*` 平台实现（≈2100）是"平台数据的模型层"，最后真正是通道机制的约 3.4k 行。
 
@@ -387,7 +387,7 @@ flutter/navigation    -> JSONMethodCodec         (OptionalMethodChannel)
 
 改什么，给一个自定义通道注册 handler，然后直接用 `ui.channelBuffers.push` 投递一条编码过的 `MethodCall`，并在 push 之后立刻、以及 pump 一帧之后各打印一次结果。
 
-预计 `push` 之后 handler 应该已经被调用了（`_Channel.push` 在有 listener 时是同步 invoke）。
+**预测**：`push` 之后 handler 应该已经被调用了（`_Channel.push` 在有 listener 时是同步 invoke）。
 
 运行后的输出如下。
 
@@ -405,7 +405,7 @@ cd packages/flutter/lib/src
 grep -rn "handlePlatformMessage" services/
 ```
 
-实际运行时，只有 3 处命中。
+**实际**：只有 3 处命中。
 
 ```text
 services/binary_messenger.dart:59   （抽象类上的 @Deprecated 方法）

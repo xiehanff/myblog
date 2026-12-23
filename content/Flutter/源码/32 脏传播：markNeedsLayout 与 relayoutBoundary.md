@@ -357,7 +357,7 @@ cd /Users/hax/fvm/default/packages/flutter/lib/src/rendering
 grep -n "dirtyNodes.sort\|dirtyNodes..sort" object.dart
 ```
 
-预计两张表总得有个确定顺序，最自然的实现是都用同一个方向。
+**预测**：两张表总得有个确定顺序，最自然的实现是都用同一个方向。
 
 运行后的输出如下。
 
@@ -378,7 +378,7 @@ grep -n "debugDoingPaint" object.dart | head -4
 
 如果 paint 阶段也能标新脏，`flushPaint` 应该和 `flushLayout` 一样有 `while`。
 
-实际运行时，`while (_nodesNeedingLayout.isNotEmpty)` 只在 `object.dart:1159` 出现（layout）；`flushPaint`（`object.dart:1293`）用的是单个 `for`。而 `object.dart:3328` 有 `assert(owner == null || !owner!.debugDoingPaint);`。
+**实际**：`while (_nodesNeedingLayout.isNotEmpty)` 只在 `object.dart:1159` 出现（layout）；`flushPaint`（`object.dart:1293`）用的是单个 `for`。而 `object.dart:3328` 有 `assert(owner == null || !owner!.debugDoingPaint);`。
 
 这条组合证明"paint 阶段不允许标新脏"是**用 debug assert 保证的不变式**，不是调度巧合。如果自定义 RenderObject 在 `paint` 里调 `markNeedsPaint`，debug 模式会直接在 assert 上崩。
 
@@ -391,7 +391,7 @@ grep -rn "_nodesNeedingCompositingBitsUpdate" object.dart
 
 既然叫"markNeeds...Update"，应该和 `markNeedsLayout` 一样一路传到树根。
 
-实际运行时，只有 4 处引用。声明 `:1233`、`markNeedsCompositingBitsUpdate` 里加表 `:3212`、`flushCompositingBits` 里读 `:1244` 与清 `:1249`。传播会**在遇到第一个已经脏的节点或 repaint boundary 父节点时停下**（`object.dart:3202-3209`）。
+**实际**：只有 4 处引用。声明 `:1233`、`markNeedsCompositingBitsUpdate` 里加表 `:3212`、`flushCompositingBits` 里读 `:1244` 与清 `:1249`。传播会**在遇到第一个已经脏的节点或 repaint boundary 父节点时停下**（`object.dart:3202-3209`）。
 
 这就是 35 篇会用到的结论。**repaint boundary 同时是 compositing bits 的传播屏障**。原因是边界自己一定有 layer（`_updateCompositingBits` 里 `isRepaintBoundary || alwaysNeedsCompositing` 强制为 true），所以它上面的节点不需要知道它下面具体怎么合成。
 

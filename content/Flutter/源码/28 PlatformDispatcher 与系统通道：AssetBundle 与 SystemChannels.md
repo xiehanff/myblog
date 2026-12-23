@@ -279,7 +279,7 @@ void clearListener(String name) {
 
 改什么，给 `flutter/assets` 装一个 mock handler，记录收到的字节，然后 `rootBundle.load('assets/demo .txt')`（注意 key 里有个空格）。
 
-预计通道名应该是 `SystemChannels` 里的某个常量；key 应该原样发出去。
+**预测**：通道名应该是 `SystemChannels` 里的某个常量；key 应该原样发出去。
 
 运行后的输出如下。
 
@@ -347,7 +347,7 @@ grep -n "kDefaultBufferSize" /path/to/sky_engine/lib/ui/channel_buffers.dart
 grep -n "kIsWeb" packages/flutter/lib/src/services/asset_bundle.dart
 ```
 
-实际运行时，命中 `PlatformAssetBundle.loadBuffer`（`asset_bundle.dart:350`）与紧随其后的注释。
+**实际**：命中 `PlatformAssetBundle.loadBuffer`（`asset_bundle.dart:350`）与紧随其后的注释。
 
 读源码会看到 `loadBuffer` 开头就是 `if (kIsWeb) { ... return await load(key) 的结果 }`，之后才走 `dart:io` 直接读文件的路径。**同一份逻辑在 Web 和非 Web 上走两条完全不同的路**。非 Web 绕开平台通道直接读应用包内的文件，Web 回退到 `flutter/assets` 通道（因为 Web 上没有文件系统）。这是"通道不是唯一数据来源"的最好的例子，也提醒我们。**"资源加载慢"不能一概归因于通道开销**。
 

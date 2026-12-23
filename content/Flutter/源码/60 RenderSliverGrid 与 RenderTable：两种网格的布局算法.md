@@ -331,7 +331,7 @@ case TableCellVerticalAlignment.intrinsicHeight:
 
 预测（按 `:392-407` 的公式推），2.0 时格子宽 `300/3 = 100`、高 `100/2.0 = 50`，两个 stride 都是 50，`computeMaxScrollOffset(9) = 50*3 - 0 = 150`；0.5 时高 `100/0.5 = 200`，总长 `200*3 = 600`。孩子的约束应为 tight。`BoxConstraints(w=100.0, h=50.0)` 与 `BoxConstraints(w=100.0, h=200.0)`。
 
-实际（源码层面），这些数值由公式唯一确定，没有孩子的参与。链路是 `getLayout`（`:605`，每次 performLayout 现场调用）→ 每索引 `getGeometryForChildIndex`（`:246-254`）→ `getBoxConstraints` 的 `minExtent = maxExtent = mainAxisExtent`（`:80-86`）→ tight 约束。`SliverGridParentData` 里 `layoutOffset` 随行号按 0/50/100（或 0/200/400）递增、`crossAxisOffset` 随列槽位按 0/100/200 递增；切换 aspectRatio 后 `shouldRelayout` 返回 true（`:410-416`），scrollExtent 的估计走 `computeMaxScrollOffset`（`widgets/sliver.dart:915`），从 150 变 600。Demo 的 `debugPrint` 就是核对这些数字的窗口。
+**实际**（源码层面）：这些数值由公式唯一确定，没有孩子的参与。链路是 `getLayout`（`:605`，每次 performLayout 现场调用）→ 每索引 `getGeometryForChildIndex`（`:246-254`）→ `getBoxConstraints` 的 `minExtent = maxExtent = mainAxisExtent`（`:80-86`）→ tight 约束。`SliverGridParentData` 里 `layoutOffset` 随行号按 0/50/100（或 0/200/400）递增、`crossAxisOffset` 随列槽位按 0/100/200 递增；切换 aspectRatio 后 `shouldRelayout` 返回 true（`:410-416`），scrollExtent 的估计走 `computeMaxScrollOffset`（`widgets/sliver.dart:915`），从 150 变 600。Demo 的 `debugPrint` 就是核对这些数字的窗口。
 
 "改 `childAspectRatio` 会同时改变格子高、行距、总滚动长度"是同一组参数被改掉的三个投影，不是三处独立逻辑。反过来，若把 `childAspectRatio` 换成 `mainAxisExtent: 50`，交叉轴 300 与 400 两种屏幕下格子高都恒为 50，因为 `mainAxisExtent ?? ...` 里显式值优先（`:399`）。
 
@@ -351,9 +351,9 @@ Fixed 列按常量给出理想宽度（`:143-151`），Intrinsic 列按单元格
 
 改什么，`itemCount: 1000` 的 `GridView.builder` 与 1000 行的 `Table` 并排，各自在 cell 构造处计数（builder 里 `_count++`；Table 的 cell widget 构造函数里同样累加）。
 
-预计首帧 GridView.builder 只构建可见区加缓存区的十几个；Table 一次构建全部 1000 行。
+**预测**：首帧 GridView.builder 只构建可见区加缓存区的十几个；Table 一次构建全部 1000 行。
 
-实际（源码层面），`RenderSliverGrid.performLayout` 只对 `[firstIndex, targetLastIndex]` 区间要孩子（`rendering/sliver_grid.dart:607-610`、`:663-682`），区间由 `remainingCacheExtent` 决定（第 48 篇）；滚动后只补新区间、回收旧区间。Table 这边，`_TableElement.mount` 对 `children` 无条件逐行逐列 `inflateWidget`（`widgets/table.dart:290-307`），`setFlatChildren` 全量替换后 `markNeedsLayout`（`rendering/table.dart:809-873`），`performLayout` 的 y 循环跑满全部行（`:1362`）。widget 重建时 `_TableElement.update` 走 keyed/无 key 两路 diff 复用 element（`:338-399`，复用规则是第 38、39 篇的 `updateChildren`），但"只构建看得见的行"这件事不存在。
+**实际**（源码层面）：`RenderSliverGrid.performLayout` 只对 `[firstIndex, targetLastIndex]` 区间要孩子（`rendering/sliver_grid.dart:607-610`、`:663-682`），区间由 `remainingCacheExtent` 决定（第 48 篇）；滚动后只补新区间、回收旧区间。Table 这边，`_TableElement.mount` 对 `children` 无条件逐行逐列 `inflateWidget`（`widgets/table.dart:290-307`），`setFlatChildren` 全量替换后 `markNeedsLayout`（`rendering/table.dart:809-873`），`performLayout` 的 y 循环跑满全部行（`:1362`）。widget 重建时 `_TableElement.update` 走 keyed/无 key 两路 diff 复用 element（`:338-399`，复用规则是第 38、39 篇的 `updateChildren`），但"只构建看得见的行"这件事不存在。
 
 Table 是 `RenderBox`，一次解全部是它的设计前提。列宽求解需要扫每列全部 cell 的 intrinsic 值，行高需要每行全部 cell 的实测高度，结构上就没有懒加载的位置。两种网格的孩子策略是两极。公式驱动的懒加载 vs 全量求解的一次性布局。
 

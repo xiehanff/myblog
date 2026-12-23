@@ -260,7 +260,7 @@ grep -n "abstract class Element extends" framework.dart
 grep -n "BuildContext\] objects are actually" framework.dart
 ```
 
-预计 `Element` 应该 `implements BuildContext`。
+**预测**：`Element` 应该 `implements BuildContext`。
 
 运行后的输出如下。
 
@@ -278,9 +278,9 @@ grep -rn "extends Element\b\|extends ComponentElement\b\|extends RenderObjectEle
   packages/flutter/lib/src/widgets/framework.dart | wc -l
 ```
 
-预计 Element 家族应该很小（复用规则只有一套，不该有几十种 Element）。
+**预测**：Element 家族应该很小（复用规则只有一套，不该有几十种 Element）。
 
-实际运行时，`framework.dart` 里 7 处（`StatelessElement` / `StatefulElement` / `InheritedElement` / `Leaf` / `SingleChild` / `MultiChild` / `_NullElement`）；把范围放大到整个 `src/`（含 material、cupertino）共 27 处。
+**实际**：`framework.dart` 里 7 处（`StatelessElement` / `StatefulElement` / `InheritedElement` / `Leaf` / `SingleChild` / `MultiChild` / `_NullElement`）；把范围放大到整个 `src/`（含 material、cupertino）共 27 处。
 
 真正定义"新 Element 种类"的文件远少于定义"新 Widget 种类"的文件。**169 个 Widget 文件对应 27 个 Element 子类，其中 7 个还在同一个 `framework.dart` 里**。绝大多数组件只是组合参数，不需要新的 Element。这就是"Widget 是配置、Element 是骨架"在数量上的体现。
 
@@ -292,7 +292,7 @@ grep -rn -B2 "bool operator ==" packages/flutter/lib/src/widgets/framework.dart 
 
 如果不允许重写，应该能看到 `@nonVirtual`。
 
-实际运行时，只有一处，`framework.dart:364`，前面紧贴着 `@override` 和 `@nonVirtual`。
+**实际**：只有一处，`framework.dart:364`，前面紧贴着 `@override` 和 `@nonVirtual`。
 
 对比 `foundation/key.dart` 里的 `ValueKey.==`（见第二篇），会发现**Key 允许重写 `==`，Widget 不允许**。这个差别不是随意的。Key 的相等契约是"内容等价即同一身份"，Widget 的相等必须是"同一实例"。**Key 决定身份，Widget 不决定身份。**
 
@@ -303,9 +303,9 @@ cd $(dirname $(dirname $(which flutter)))
 grep -rn "implements BuildContext\|with BuildContext" packages/ --include="*.dart"
 ```
 
-预计可能有多个实现者（比如 `Element` 和一个 mock）。
+**预测**：可能有多个实现者（比如 `Element` 和一个 mock）。
 
-实际运行时，`packages/flutter/lib/` 下只有 1 处，`src/widgets/framework.dart:3557`；另外 `packages/flutter/test/` 里有 2 个测试用的假实现（`two_dimensional_viewport_test.dart:3132`、`slivers_test.dart:1774`）。
+**实际**：`packages/flutter/lib/` 下只有 1 处，`src/widgets/framework.dart:3557`；另外 `packages/flutter/test/` 里有 2 个测试用的假实现（`two_dimensional_viewport_test.dart:3132`、`slivers_test.dart:1774`）。
 
 "BuildContext 是接口"这句话在 3.44.8 里是**字面意义上的真**。它是单实现接口。任何关于 `context` 行为的问题，答案都在 `Element` 里。
 

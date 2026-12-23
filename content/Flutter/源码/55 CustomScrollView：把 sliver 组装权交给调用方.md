@@ -263,9 +263,9 @@ ScrollView.build (:503)
 
 改什么，按 2.2 写 `slivers: <Widget>[Container(height: 120, color: Colors.blue)]`。
 
-预计 Dart 类型检查通过；debug 运行期在渲染树装配时报错。
+**预测**：Dart 类型检查通过；debug 运行期在渲染树装配时报错。
 
-实际运行时，报错点在 `MultiChildRenderObjectElement.insertRenderObjectChild`（`widgets/framework.dart:7189-7194`），它插入孩子前先断言。
+**实际**：报错点在 `MultiChildRenderObjectElement.insertRenderObjectChild`（`widgets/framework.dart:7189-7194`），它插入孩子前先断言。
 
 ```dart
 // widgets/framework.dart:7192
@@ -292,9 +292,9 @@ RenderObjects expect specific types of children because they coordinate with the
 
 改什么，读 `BoxScrollView.buildSlivers` 的返回值。
 
-预计不管 `ListView.builder` 里传了多少 `itemCount`，viewport 的孩子只有一个。
+**预测**：不管 `ListView.builder` 里传了多少 `itemCount`，viewport 的孩子只有一个。
 
-实际运行时，`return <Widget>[sliver];`（`scroll_view.dart:932`）。`ListView` 走 `buildChildLayout` 的四路分支（`:1696-1707`）选出一个 `SliverList` 家族成员，`GridView` 恒定返回 `SliverGrid(delegate: ..., gridDelegate: ...)`（`:2232-2233`）。两条路径都只产出**一个** sliver。
+**实际**：`return <Widget>[sliver];`（`scroll_view.dart:932`）。`ListView` 走 `buildChildLayout` 的四路分支（`:1696-1707`）选出一个 `SliverList` 家族成员，`GridView` 恒定返回 `SliverGrid(delegate: ..., gridDelegate: ...)`（`:2232-2233`）。两条路径都只产出**一个** sliver。
 
 区别在于由谁组装 sliver。用 `ListView` 时框架代为组装，用 `CustomScrollView` 时由调用方挑选。`CustomScrollView` 里放一个 `SliverList`，效果与 `ListView` 等价；放三个 `SliverList`，就是三条各自独立的列表共享同一根滚动轴。不需要 `shrinkWrap`，也不会因为嵌套丢掉懒加载，因为它压根只有一层 viewport。
 
@@ -302,9 +302,9 @@ RenderObjects expect specific types of children because they coordinate with the
 
 改什么，逐行读 `ScrollView` 与 `CustomScrollView` 的构造函数。
 
-预计 `CustomScrollView` 自己只声明 `slivers`。
+**预测**：`CustomScrollView` 自己只声明 `slivers`。
 
-实际运行时，`CustomScrollView` 的构造列表（`:722-747`）里，除 `this.slivers = const <Widget>[]`（`:740`）之外全是 `super.xxx`；默认值来自 `ScrollView`（`:107-130`）。`scrollDirection = Axis.vertical`、`reverse = false`、`shrinkWrap = false`、`anchor = 0.0`、`clipBehavior = Clip.hardEdge`。缓存相关的 `cacheExtent` 已被标 `@Deprecated`（`:733-737`，注释写 "Use scrollCacheExtent instead. This feature was deprecated after v3.41.0-0.0.pre."），取而代之的是 `scrollCacheExtent`（`:369`）。`buildViewport` 里还留着兼容分支。`scrollCacheExtent ?? (cacheExtent != null ? ScrollCacheExtent.pixels(cacheExtent!) : null)`（`:478-479`）。
+**实际**：`CustomScrollView` 的构造列表（`:722-747`）里，除 `this.slivers = const <Widget>[]`（`:740`）之外全是 `super.xxx`；默认值来自 `ScrollView`（`:107-130`）。`scrollDirection = Axis.vertical`、`reverse = false`、`shrinkWrap = false`、`anchor = 0.0`、`clipBehavior = Clip.hardEdge`。缓存相关的 `cacheExtent` 已被标 `@Deprecated`（`:733-737`，注释写 "Use scrollCacheExtent instead. This feature was deprecated after v3.41.0-0.0.pre."），取而代之的是 `scrollCacheExtent`（`:369`）。`buildViewport` 里还留着兼容分支。`scrollCacheExtent ?? (cacheExtent != null ? ScrollCacheExtent.pixels(cacheExtent!) : null)`（`:478-479`）。
 
 **新写代码直接用 `scrollCacheExtent`，不要再写 `cacheExtent` + `cacheExtentStyle` 那一对。** 这是 3.44.8 源码与大量现有资料不一致的一处，第 47 篇给过同一结论的渲染层锚点。
 

@@ -16,7 +16,7 @@ tags:
 
 路由干的事说起来并不复杂，无非管好页面怎么跳、怎么返回以及状态怎么恢复。
 
-页面少的时候，`Navigator.push` / `Navigator.pop` 完全够用。一旦超过 20 个页面，再叠加上深链接、登录拦截和嵌套导航（底部 Tab 加子页面栈），命令式路由很快就会变得难管。Flutter 路由 2.0（Navigator 2.0）和 GoRouter 都是为了解决这些工程问题而出现的。
+页面少的时候，`Navigator.push` / `Navigator.pop` 完全够用。一旦超过 20 个页面，再叠加上深链接、登录拦截和嵌套导航（底部 Tab + 子页面栈），命令式路由很快就会变得难管。Flutter 路由 2.0（Navigator 2.0）和 GoRouter 都是为了解决这些工程问题而出现的。
 
 所以别把它仅仅看成调用 push 跳页面，背后还得想清楚怎么把路由架构设计得可维护、可扩展、可测试。
 
@@ -195,7 +195,7 @@ class ScaffoldWithNavBar extends StatelessWidget {
 }
 ```
 
-如果手写 BottomNavigationBar 加 IndexedStack，每个 Tab 维护不了自己的子路由栈，切 Tab 时子页面状态容易丢，深链接也没法直接定位到某个 Tab 的子页面。用 `StatefulShellRoute` 就能给每个 Branch 分配独立的 Navigator 栈。
+如果手写 BottomNavigationBar + IndexedStack，每个 Tab 维护不了自己的子路由栈，切 Tab 时子页面状态容易丢，深链接也没法直接定位到某个 Tab 的子页面。用 `StatefulShellRoute` 就能给每个 Branch 分配独立的 Navigator 栈。
 
 #### 重定向（Redirect）
 

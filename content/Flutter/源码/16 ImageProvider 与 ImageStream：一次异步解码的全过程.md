@@ -386,7 +386,7 @@ void _handleImageFrame(ImageInfo imageInfo, bool synchronousCall) {
 
 用一张 1x1 的 PNG，先后 `resolve` 两次并各挂一个 listener，再比较两个 stream 的 `completer`。
 
-预计 `resolveStreamForKey` 里 `imageCache.putIfAbsent` 返回的是同一个 `ImageStreamCompleter`（`image_cache.dart:330-336` 的 `_pendingImages` 分支或 `:342-352` 的 `_cache` 分支），所以第二个请求不会触发第二次 `loadImage`。
+**预测**：`resolveStreamForKey` 里 `imageCache.putIfAbsent` 返回的是同一个 `ImageStreamCompleter`（`image_cache.dart:330-336` 的 `_pendingImages` 分支或 `:342-352` 的 `_cache` 分支），所以第二个请求不会触发第二次 `loadImage`。
 
 运行后的输出如下。
 
@@ -412,7 +412,7 @@ await Future<void>.delayed(const Duration(milliseconds: 50));
 print('s1.completer==s2.completer: ${s1.completer == s2.completer}');
 ```
 
-预计两个 `MemoryImage` 的字节内容完全一样，`MemoryImage` 应该按内容比较，所以 `p1 == p2` 为 true、命中同一份缓存。
+**预测**：两个 `MemoryImage` 的字节内容完全一样，`MemoryImage` 应该按内容比较，所以 `p1 == p2` 为 true、命中同一份缓存。
 
 运行后的输出如下。
 
@@ -440,7 +440,7 @@ print('after addListener: completer=${stream.completer}');
 // 验证：此时 listener 没有被告知任何东西，因为它只是被暂存
 ```
 
-预计 `ImageStream()` 的 `completer` 为 null（`image_stream.dart:334`），`addListener` 走 `_listeners ??= []` 分支（`:383-384`），不会有任何回调。
+**预测**：`ImageStream()` 的 `completer` 为 null（`image_stream.dart:334`），`addListener` 走 `_listeners ??= []` 分支（`:383-384`），不会有任何回调。
 
 运行后的输出如下。
 
@@ -504,7 +504,7 @@ void _maybeDispose() {
 }
 ```
 
-没有 listener、没有 keepAlive 句柄，整个 completer 直接释放。包括已经解码好的 `_currentImage`。这是"图片内存不会无限增长"的最后一道闸门。
+没有 listener、没有 keepAlive 句柄，整个 completer 直接释放，包括已经解码好的 `_currentImage`。这是"图片内存不会无限增长"的最后一道闸门。
 
 ## 七、结论
 

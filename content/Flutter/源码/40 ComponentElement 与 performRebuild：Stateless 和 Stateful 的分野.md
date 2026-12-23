@@ -335,7 +335,7 @@ grep -rn "_firstBuild" framework.dart
 
 既然它是给 `StatefulElement` 留的钩子，实现数应该很少。
 
-运行结果（共 4 处）。
+**实际**（共 4 处）：
 
 ```text
 5797:  void _firstBuild() {                              ← ComponentElement 的定义
@@ -360,9 +360,9 @@ class Boom extends StatelessWidget {
 }
 ```
 
-预计异常会向上冒泡，整个 app 崩掉。
+**预测**：异常会向上冒泡，整个 app 崩掉。
 
-实际运行时，屏幕上出现红色错误块，控制台打印完整的 `FlutterErrorDetails`（含 `building Boom` 的描述），**app 继续运行**。
+**实际**：屏幕上出现红色错误块，控制台打印完整的 `FlutterErrorDetails`（含 `building Boom` 的描述），**app 继续运行**。
 
 这是 `performRebuild` 里 `try/catch` + `ErrorWidget.builder` 的效果。第一段 `try` 在 `:5812`，`catch` 在 `:5824`，`ErrorWidget.builder` 在 `:5826`。注意它捕获的范围只包住 `build()`，**不包住 `updateChild`**。后者有自己的一段 `try`（`:5840`）/ `catch`（`:5843`），因为"孩子挂不上去"和"build 抛异常"是两类不同的故障。
 
@@ -384,9 +384,9 @@ class Ancestor extends InheritedWidget {
 
 在 `_TraceStatefulState.build` 里加一行 `context.dependOnInheritedWidgetOfExactType<Ancestor>();`（注册依赖）。
 
-预计祖先的 `data` 变了，`didChangeDependencies` 会立即在祖先重建的过程中被调。
+**预测**：祖先的 `data` 变了，`didChangeDependencies` 会立即在祖先重建的过程中被调。
 
-实际运行时，`Element.didChangeDependencies`（`:5190`）在祖先重建时被调用，但它只 `markNeedsBuild()` 并置 `_didChangeDependencies = true`；`State.didChangeDependencies` 的日志出现在**本帧晚些时候**，由 `StatefulElement.performRebuild`（`:5977`）补调，紧接着才是 `build`。
+**实际**：`Element.didChangeDependencies`（`:5190`）在祖先重建时被调用，但它只 `markNeedsBuild()` 并置 `_didChangeDependencies = true`；`State.didChangeDependencies` 的日志出现在**本帧晚些时候**，由 `StatefulElement.performRebuild`（`:5977`）补调，紧接着才是 `build`。
 
 这个"请求"与"兑现"分离的设计，让 `didChangeDependencies` 可以安全地在一个 Element 处于不活跃状态时被触发（那时它不会 build，也就不会惊动 `State`）。日志上的表现是 `didChangeDependencies` 和 `build` **永远成对相邻**，中间不会插入别的东西。
 
@@ -398,7 +398,7 @@ awk '/^class StatelessElement/,/^}/' packages/flutter/lib/src/widgets/framework.
 
 `StatelessElement` 也要 build，可以在它的继承链上找 `performRebuild`。
 
-实际运行时，无输出。`StatelessElement` 类体只有构造函数、`build` 和 `update`。`performRebuild` 与 `_firstBuild` 都来自父类。
+**实际**：无输出。`StatelessElement` 类体只有构造函数、`build` 和 `update`。`performRebuild` 与 `_firstBuild` 都来自父类。
 
 这是本文最省事的结论，**读 `StatelessElement` 只需要读 4 行有效代码**。它的全部内容就是"`build` 转发给 widget""`update` 强制 rebuild"。所有真正的工作都在 `ComponentElement` 里。
 

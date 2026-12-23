@@ -170,7 +170,7 @@ Dart 侧 BoostNavigator.instance.push('xxx', withContainer: true)
    └── 否 → pushNativeRoute：交给原生 delegate 分发原生页面
 ```
 
-Flutter 端采用集中路由表。该项目里的 100+ 条路由统一按常量加工厂两层管理，没有散落在各个页面中。`RouteConfigKey` 负责维护路由名，避免到处写裸字符串，`RouteMap.routerMap` 则集中注册页面工厂。
+Flutter 端采用集中路由表。该项目里的 100+ 条路由统一按“常量 + 工厂”两层管理，没有散落在各个页面中。`RouteConfigKey` 负责维护路由名，避免到处写裸字符串，`RouteMap.routerMap` 则集中注册页面工厂。
 
 ```dart
 // lib/route/route_config_key.dart（100+ 条常量）+ lib/route/route_map.dart
@@ -313,7 +313,7 @@ ThrioNavigator.pop();
 
 #### 自建方案
 
-自建方案通常基于 `FlutterEngineGroup` 加自定义路由管理，重点在于维护自己的引擎池，通过 `getEngine(entryPoint)` 按入口缓存派生引擎，再用 `releaseEngine` 显式销毁。这类方案比较适合对混合栈有定制需求的大型团队。
+自建方案通常基于 `FlutterEngineGroup` + 自定义路由管理，重点在于维护自己的引擎池，通过 `getEngine(entryPoint)` 按入口缓存派生引擎，再用 `releaseEngine` 显式销毁。这类方案比较适合对混合栈有定制需求的大型团队。
 
 只有当 FlutterBoost 和 Thrio 都满足不了自定义转场、复杂栈同步策略这类需求，同时团队原生开发人力充足、要求完全掌控时，才值得考虑自建。它的风险也很现实，维护成本高，每次 Flutter 大版本升级都可能要自己跟进适配。
 
@@ -432,7 +432,7 @@ class AppLifecycleObserver with GlobalPageVisibilityObserver {
 
 #### 6.1 Channel 命名规范：包名前缀
 
-自建 channel 统一按应用包名加用途的格式命名，和开源插件的命名空间隔开。方法名则用 enum 集中管理，直接取 `type.name` 当方法名，避免到处散落裸字符串，三端核对时也有一份明确的清单。
+自建 channel 统一按“应用包名 + 用途”的格式命名，和开源插件的命名空间隔开。方法名则用 enum 集中管理，直接取 `type.name` 当方法名，避免到处散落裸字符串，三端核对时也有一份明确的清单。
 
 ```dart
 static const _methodChannelPlatform =
@@ -603,7 +603,7 @@ App 启动 → 创建引擎（尽早 or 按需？）→ Flutter 页面开关 →
 
 不预热，用户第一次进 Flutter 页面时才创建引擎。省启动时间，代价是首次打开慢。
 
-**策略三 引擎复用加动态释放**
+**策略三：引擎复用 + 动态释放**
 
 ```kotlin
 // 这段必须在原生侧实现：Dart 没有任何管理引擎生命周期的公开 API，

@@ -430,7 +430,7 @@ grep -n "Deprecated" -A3 widgets/viewport.dart | grep -n "cacheExtent"
 grep -n "sealed class ScrollCacheExtent" rendering/viewport.dart
 ```
 
-实际运行时，`widgets/viewport.dart:67-77` 的 `this.cacheExtent` 与 `this.cacheExtentStyle` 都带 `@Deprecated('Use scrollCacheExtent instead. This feature was deprecated after v3.41.0-0.0.pre.')`；`rendering/viewport.dart:42` 是 `sealed class ScrollCacheExtent`，两个工厂 `ScrollCacheExtent.pixels`（`:46`）与 `ScrollCacheExtent.viewport`（`:55`）。
+**实际**：`widgets/viewport.dart:67-77` 的 `this.cacheExtent` 与 `this.cacheExtentStyle` 都带 `@Deprecated('Use scrollCacheExtent instead. This feature was deprecated after v3.41.0-0.0.pre.')`；`rendering/viewport.dart:42` 是 `sealed class ScrollCacheExtent`，两个工厂 `ScrollCacheExtent.pixels`（`:46`）与 `ScrollCacheExtent.viewport`（`:55`）。
 
 `RenderViewportBase.cacheExtent` 的 getter/setter（`rendering/viewport.dart:554` / `:560`）反而**没有**被弃用。弃用的是 `Viewport` widget 上那一对参数。3.41 起推荐的写法是下面这样。
 

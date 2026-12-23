@@ -415,7 +415,7 @@ try {
 }
 ```
 
-预计会抛出 `FlutterError`，消息里包含 `Binding mixin instance is null but bindings are already initialized.`
+**预测**：会抛出 `FlutterError`，消息里包含 `Binding mixin instance is null but bindings are already initialized.`
 
 运行后的输出如下。
 

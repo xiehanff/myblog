@@ -350,9 +350,9 @@ cd $(dirname $(dirname $(which flutter)))/packages/flutter/lib/src/widgets
 grep -n "Widget.canUpdate" framework.dart
 ```
 
-预计 `canUpdate` 只在 `updateChild` 里出现一次。
+**预测**：`canUpdate` 只在 `updateChild` 里出现一次。
 
-运行结果（共 12 处命中）。
+**实际**（共 12 处命中）：
 
 ```text
 382:  static bool canUpdate(...) {            ← 定义
@@ -384,9 +384,9 @@ grep -n "Widget.canUpdate" framework.dart
 
 用第二节 Demo 里的 `Probe`（已经带了 `deactivate` / `dispose` 日志），把 `_mode` 从 0 切到 2（`Probe` → `SizedBox`），看日志顺序。
 
-预计换掉这个 Widget 时，`deactivate` 和 `dispose` 会紧接着前后脚被调用。
+**预测**：换掉这个 Widget 时，`deactivate` 和 `dispose` 会紧接着前后脚被调用。
 
-实际运行时，`deactivate` 在父的 `performRebuild` 过程中（`updateChild` → `deactivateChild` → `_inactiveElements.add` → `_deactivateRecursively`）立即被调用；`dispose` 要等到**这一帧的 `drawFrame` 末尾** `buildOwner.finalizeTree()` 才被调用。中间隔着整个 layout / paint 阶段。
+**实际**：`deactivate` 在父的 `performRebuild` 过程中（`updateChild` → `deactivateChild` → `_inactiveElements.add` → `_deactivateRecursively`）立即被调用；`dispose` 要等到**这一帧的 `drawFrame` 末尾** `buildOwner.finalizeTree()` 才被调用。中间隔着整个 layout / paint 阶段。
 
 这就是"`deactivate` 时可以等一等，`dispose` 时必须真释放"的由来。如果有人在本帧内用 `GlobalKey` 把这个 Element 认领回去（`_retakeInactiveElement` → `_inactiveElements.remove`），`dispose` 就永远不会被调用。`State` 完整地跟着走了。
 
@@ -399,7 +399,7 @@ grep -n "_elements.add\|_elements.remove\|_elements.clear\|_elements = " \
 
 既然 `deactivate` 是递归的，Set 里应该装了整个子树的所有 Element。
 
-实际运行时，`add` 里只有两处 `_elements.add(element)`，参数都是 `add` 收到的那个 `element`，也就是子树根。后代只被 `_deactivateRecursively` 改了 `_lifecycleState`，没有进 Set。
+**实际**：`add` 里只有两处 `_elements.add(element)`，参数都是 `add` 收到的那个 `element`，也就是子树根。后代只被 `_deactivateRecursively` 改了 `_lifecycleState`，没有进 Set。
 
 这个设计省内存，也让 `_unmountAll` 的顺序处理变简单（只需对"根"排序，`_unmount` 自己递归）。但它带来一个必须记住的结论。**`_inactiveElements` 里找得到的是子树根；想找后代得走 `visitChildren`。**
 
@@ -410,7 +410,7 @@ cd $(dirname $(dirname $(which flutter)))/packages/flutter/lib/src/widgets
 sed -n '4203,4214p' framework.dart
 ```
 
-预计尾部扫描应该和头部扫描长得差不多。
+**预测**：尾部扫描应该和头部扫描长得差不多。
 
 运行后的输出如下。
 

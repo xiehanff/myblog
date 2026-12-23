@@ -308,7 +308,7 @@ print('rtl=${l.resolve(TextDirection.rtl)}');
 print('horizontal=${g.horizontal} collapsedSize=${g.collapsedSize}');
 ```
 
-预计 `EdgeInsetsDirectional` 在两个方向下 left/right 数值互换。`EdgeInsets` 两个方向输出完全相同。`g.horizontal` 应该是 16（12+4）。
+**预测**：`EdgeInsetsDirectional` 在两个方向下 left/right 数值互换。`EdgeInsets` 两个方向输出完全相同。`g.horizontal` 应该是 16（12+4）。
 
 运行后的输出如下。
 
@@ -337,7 +337,7 @@ final same = const EdgeInsets.only(left: 10) + const EdgeInsets.all(3);
 print('${same.runtimeType}');
 ```
 
-预计 `add` 混合类型应该返回 `_MixedEdgeInsets`。`subtract` 同类型应该走短路返回 `EdgeInsets`。ltr 下 left 应为 10+5=15，rtl 下应为 10 与 right 5。
+**预测**：`add` 混合类型应该返回 `_MixedEdgeInsets`。`subtract` 同类型应该走短路返回 `EdgeInsets`。ltr 下 left 应为 10+5=15，rtl 下应为 10 与 right 5。
 
 运行后的输出如下。
 

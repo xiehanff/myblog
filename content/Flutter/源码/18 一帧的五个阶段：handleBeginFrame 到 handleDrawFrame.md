@@ -329,9 +329,9 @@ nested transient    : SchedulerPhase.transientCallbacks
 persistent callback : SchedulerPhase.persistentCallbacks
 ```
 
-预计四类回调读到四种 phase。`midFrameMicrotasks` 能被 microtask 观察到。在瞬态回调里注册的瞬态回调落到下一帧。
+**预测**：四类回调读到四种 phase。`midFrameMicrotasks` 能被 microtask 观察到。在瞬态回调里注册的瞬态回调落到下一帧。
 
-实际运行时，全部与预测一致。`nested transient` 出现在第二帧，且读到的 phase 依然是 `transientCallbacks`。
+**实际**：全部与预测一致。`nested transient` 出现在第二帧，且读到的 phase 依然是 `transientCallbacks`。
 
 这里有一个反直觉点，**microtask 确实观察到了 `midFrameMicrotasks`**。也就是说这个"没有框架代码"的阶段并非不可观测，只要你在瞬态回调里排微任务就一定落在这里。
 
@@ -366,7 +366,7 @@ frame1 transient#1: 已取消 2
 
 做法，在第一个 post-frame 回调内部再注册第二个 post-frame 回调，并打印注册时的 `hasScheduledFrame`。
 
-预计两者都会在"下一帧"执行。
+**预测**：两者都会在"下一帧"执行。
 
 运行后的输出如下。
 
@@ -392,9 +392,9 @@ postFrame 注册于 postFrame 阶段 → 需要下一帧
 grep -n "handleBeginFrame\|handleDrawFrame" packages/flutter_test/lib/src/binding.dart | head
 ```
 
-预计测试框架会像引擎一样调用这两个方法。
+**预测**：测试框架会像引擎一样调用这两个方法。
 
-实际运行时，这条命令会返回十几行，其中与本节相关的是 `flutter_test/lib/src/binding.dart:2256-2261`。
+**实际**：这条命令会返回十几行，其中与本节相关的是 `flutter_test/lib/src/binding.dart:2256-2261`。
 
 ```dart
 // flutter_test/lib/src/binding.dart:2256-2261
@@ -416,7 +416,7 @@ grep -n "handleBeginFrame\|handleDrawFrame" packages/flutter_test/lib/src/bindin
 grep -n "resetEpoch" packages/flutter/lib/src/scheduler/binding.dart
 ```
 
-实际运行时，`timeDilation` 的 setter（`:45`）在赋值前调用 `SchedulerBinding._instance?.resetEpoch();`，`resetEpoch`（`:1103`）把 `_epochStart` 设成"当前已换算的时间"并清空 `_firstRawTimeStampInEpoch`。
+**实际**：`timeDilation` 的 setter（`:45`）在赋值前调用 `SchedulerBinding._instance?.resetEpoch();`，`resetEpoch`（`:1103`）把 `_epochStart` 设成"当前已换算的时间"并清空 `_firstRawTimeStampInEpoch`。
 
 不这么做的话，把 `timeDilation` 从 10 调回 1 会让时间戳突然倒退，而所有帧回调都假设时间戳单调递增。`_epochStart` 的文档（`:1086-1102`）是本层最好的"为什么需要 epoch"说明，值得整段读。
 

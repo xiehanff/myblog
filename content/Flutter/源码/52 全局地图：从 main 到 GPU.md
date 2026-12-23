@@ -373,7 +373,7 @@ find /Users/hax/fvm/default -name "*.cc" | wc -l
 ls /Users/hax/fvm/default/bin/cache/artifacts/engine/darwin-x64/
 ```
 
-预计 Dart 侧声明应该在本地；C++ 应该只有二进制。
+**预测**：Dart 侧声明应该在本地；C++ 应该只有二进制。
 
 运行后的输出如下。
 
@@ -456,7 +456,7 @@ cd /Users/hax/fvm/default/packages/flutter/lib/src
 grep -rn --include="*.dart" -E "(onBeginFrame|onDrawFrame) ?[?]?=" .
 ```
 
-实际运行时，唯一一条真正的赋值是
+**实际**：唯一一条真正的赋值是
 
 ```text
 scheduler/binding.dart:889:    platformDispatcher.onBeginFrame ??= _handleBeginFrame;
@@ -474,7 +474,7 @@ grep -n "scene.dispose()" packages/flutter/lib/src/rendering/view.dart
 grep -n "abstract class Scene\|base class _NativeScene" bin/cache/pkg/sky_engine/lib/ui/compositing.dart
 ```
 
-实际运行时，`rendering/view.dart:362` 是 `scene.dispose();`；`ui/compositing.dart:12` 是 `abstract class Scene`，`:37` 是 `base class _NativeScene extends NativeFieldWrapperClass1 implements Scene`。
+**实际**：`rendering/view.dart:362` 是 `scene.dispose();`；`ui/compositing.dart:12` 是 `abstract class Scene`，`:37` 是 `base class _NativeScene extends NativeFieldWrapperClass1 implements Scene`。
 
 `Scene` 的实现在 `dart:ui` 里是 `_NativeScene`，继承自 `NativeFieldWrapperClass1`（**持有 native 指针的 Dart 包装类**）。这就是"必须手工 dispose"的原因，也是"这里已经是 native 资源"的信号。`Layer` 不需要 dispose（`LayerHandle` 只是引用计数），`Element` / `RenderObject` 由框架管理生命周期。
 

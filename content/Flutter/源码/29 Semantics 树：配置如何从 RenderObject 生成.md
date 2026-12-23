@@ -382,7 +382,7 @@ void _handleSemanticsEnabledChanged() {
 
 改什么，分别用两种写法渲染同一个 `Semantics(label: 'outer')`，申请 `SemanticsHandle` 后遍历打印每个节点的 `id` / `mergeAllDescendantsIntoThisNode` / `isPartOfNodeMerging` / `label`。
 
-预计两种写法应该产出同样的树，因为属性完全一样。
+**预测**：两种写法应该产出同样的树，因为属性完全一样。
 
 运行后的输出如下。
 
@@ -412,7 +412,7 @@ merge            #5 merges=true isPartOfNodeMerging=true label="outer"
 
 改什么，`GestureDetector(onTap: ...)` 包一个 `Text('tap me')`，然后用 `RenderObject.debugSemantics` 和叶节点数据观察。
 
-预计 `GestureDetector` 应该产生自己的语义节点，因为它的 `RenderSemanticsGestureHandler` 看起来"很特别"。
+**预测**：`GestureDetector` 应该产生自己的语义节点，因为它的 `RenderSemanticsGestureHandler` 看起来"很特别"。
 
 运行后的输出如下。
 
@@ -450,7 +450,7 @@ LEAF #4 label="tap me" actions=1 merges=false
 
 改什么，把实验 1 的 `SemanticsBinding.instance.ensureSemantics()` 去掉，再取 `rootSemanticsNode`。
 
-预计树结构应该照旧，只是不往引擎发送。
+**预测**：树结构应该照旧，只是不往引擎发送。
 
 源码依据，`SemanticsBinding.semanticsEnabled`（`semantics/binding.dart:64-67`）为 false 时，`PipelineOwner._updateSemanticsOwner`（`rendering/object.dart:1396-1409`）不会创建 `SemanticsOwner`，`semanticsOwner` 保持为 null，因此拿不到 `rootSemanticsNode`。（这一条是本文唯一没有运行验证的实验，结论来自源码。）
 

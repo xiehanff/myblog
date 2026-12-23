@@ -469,7 +469,7 @@ cd /Users/hax/fvm/default/packages/flutter/lib/src
 grep -rn "extends ScrollPhysics\b" --include="*.dart" .
 ```
 
-实际运行时，`widgets/scroll_physics.dart` 里有 5 个公开子类（`RangeMaintainingScrollPhysics:567`、`BouncingScrollPhysics:678`、`ClampingScrollPhysics:836`、`AlwaysScrollableScrollPhysics:946`、`NeverScrollableScrollPhysics:969`），另有 4 个散落在别处。`FixedExtentScrollPhysics`（`list_wheel_scroll_view.dart:479`）、`PageScrollPhysics`（`page_view.dart:564`）、`CarouselScrollPhysics`（`material/carousel.dart:1501`）、`_NeverUserScrollableScrollPhysics`（`editable_text.dart:6174`）。
+**实际**：`widgets/scroll_physics.dart` 里有 5 个公开子类（`RangeMaintainingScrollPhysics:567`、`BouncingScrollPhysics:678`、`ClampingScrollPhysics:836`、`AlwaysScrollableScrollPhysics:946`、`NeverScrollableScrollPhysics:969`），另有 4 个散落在别处。`FixedExtentScrollPhysics`（`list_wheel_scroll_view.dart:479`）、`PageScrollPhysics`（`page_view.dart:564`）、`CarouselScrollPhysics`（`material/carousel.dart:1501`）、`_NeverUserScrollableScrollPhysics`（`editable_text.dart:6174`）。
 
 `PageScrollPhysics` 与 `CarouselScrollPhysics` 正是 4.6 节那条 `parent` 链的实际使用者。它们把"翻页吸附"这个行为插在平台物理**之前**，平台的越界行为仍然生效。这也是为什么 `parent` 链先查询外层，再逐级查找。总是替换成单个值就丢掉了这层组合关系。
 

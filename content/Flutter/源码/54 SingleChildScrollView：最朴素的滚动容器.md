@@ -424,9 +424,9 @@ LAB2 B(list builder) jumpTo(5000) 后 builds=57
 LAB2 B(list builder) 新增 index 区间 = 7..56（连续 50 个）
 ```
 
-预计 A 组会一次建完所有 item；B 组只建可见的那几个。
+**预测**：A 组会一次建完所有 item；B 组只建可见的那几个。
 
-实际运行时，A 组首次挂载就把 200 个 item 全建了，之后再滚也不增加；B 组首次只建 7 个。
+**实际**：A 组首次挂载就把 200 个 item 全建了，之后再滚也不增加；B 组首次只建 7 个。
 
 A 组的 200 就是本节最贵的那个数字。**"内容总高"必须先知道，而 `Column` 只能靠把每个孩子都量一遍才知道**（`:502`）。B 组首次的 7 个是 `(视口 400 + 默认 cacheExtent 250) / 100 = 6.5` 向上取整的结果（`defaultCacheExtent` 在 `rendering/viewport.dart:289`），完整算法是第 48 篇的 `RenderSliverList.performLayout`（`rendering/sliver_list.dart:46`、`:53-55`），本文不重复。
 
@@ -453,9 +453,9 @@ LAB3 clip=Clip.none      未滚动 clipLayers=0
 LAB3 clip=Clip.none      滚到 500 clipLayers=0 describeApproximatePaintClip=null
 ```
 
-预计 `Clip.none` 时不裁剪，`Clip.hardEdge` 时滚出视口的部分被切掉。
+**预测**：`Clip.none` 时不裁剪，`Clip.hardEdge` 时滚出视口的部分被切掉。
 
-实际运行时，`Clip.hardEdge` 下**没滚动时就已经有裁剪层**，且裁剪矩形始终是 `0,0,400,400`。
+**实际**：`Clip.hardEdge` 下**没滚动时就已经有裁剪层**，且裁剪矩形始终是 `0,0,400,400`。
 
 裁剪的判断在 `_shouldClipAtPaintOffset`（`:529-545`）。
 

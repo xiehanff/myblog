@@ -348,7 +348,7 @@ grep -n "double? _pixels" widgets/scroll_position.dart
 
 如果 controller 是持有者，第 1 条应该命中字段声明。
 
-实际运行时，第 1 条**零命中**（`scroll_controller.dart` 里唯一带 `offset` 的私有字段是 `_lastUpdatedOffset`，它只服务于 `_NestedScrollController` 的"记住上一次偏移"，`:405`）。第 2 条命中 `widgets/scroll_position.dart:265`。
+**实际**：第 1 条**零命中**（`scroll_controller.dart` 里唯一带 `offset` 的私有字段是 `_lastUpdatedOffset`，它只服务于 `_NestedScrollController` 的"记住上一次偏移"，`:405`）。第 2 条命中 `widgets/scroll_position.dart:265`。
 
 这是"位置在 position 里"最直接的证据。`_lastUpdatedOffset` 这个例外也值得注意。它是 `ScrollController` 里唯一与数值有关的字段，用来在多个 position 之间切换时恢复上次的值，主状态仍由各个 position 保存。
 
@@ -365,7 +365,7 @@ print('runtimeType=${controller.position.runtimeType}');
 print('is ViewportOffset=${controller.position is ViewportOffset}');
 ```
 
-预计 `positions.length` 为 1；`runtimeType` 可能是 `ScrollPosition`。
+**预测**：`positions.length` 为 1；`runtimeType` 可能是 `ScrollPosition`。
 
 运行后的输出如下。
 
@@ -386,9 +386,9 @@ LAB after-repump identical=true
 LAB after-remove hasClients=false length=0
 ```
 
-预计每次 `build` 都会 `_updatePosition` 造一个新的，所以应该不同。
+**预测**：每次 `build` 都会 `_updatePosition` 造一个新的，所以应该不同。
 
-实际运行时，相同。而 `Scrollable` 被从树上摘掉后，`hasClients` 变 false、`_positions` 变空。
+**实际**：相同。而 `Scrollable` 被从树上摘掉后，`hasClients` 变 false、`_positions` 变空。
 
 预测错了，原因是 `didUpdateWidget` 里有一道闸门。
 

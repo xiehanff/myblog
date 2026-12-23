@@ -277,7 +277,7 @@ for (final HitTestEntry entry in result.path) {
 
 如果"引擎直接给 Listener 发事件"，路径里应该只有 Listener 一个 target。
 
-运行结果（输出，`GestureDetector` 包一个 `SizedBox`）。
+**实际**（输出，`GestureDetector` 包一个 `SizedBox`）：
 
 ```text
 PATH: RenderPointerListener      transform=[0][1,0,0,-350.0][1][0,1,0,-250.0]...
@@ -300,7 +300,7 @@ PATH: AutomatedTestWidgetsFlutterBinding transform=单位矩阵   ← 就是 Ges
 debugPrintHitTestResults = true;   // gestures/debug.dart:20
 ```
 
-预计应该只打印几个 widget。
+**预测**：应该只打印几个 widget。
 
 下面摘录了部分运行结果。
 

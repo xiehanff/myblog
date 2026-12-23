@@ -392,7 +392,7 @@ LAB15 chain=0:Material | 1:AnimatedPhysicalModel | 2:PhysicalModel |
 
 既然 `type == canvas && shape == null` 走快路径，第一层应该是 `AnimatedPhysicalModel`。
 
-实际运行时，正是。链上的 `AnimatedPhysicalModel` / `PhysicalModel` / `NotificationListener` / `AnimatedDefaultTextStyle` / `DefaultTextStyle` 全是 widgets 层的；只有第 4 层 `_InkFeatures` 是 material 私有的。
+**实际**：正是。链上的 `AnimatedPhysicalModel` / `PhysicalModel` / `NotificationListener` / `AnimatedDefaultTextStyle` / `DefaultTextStyle` 全是 widgets 层的；只有第 4 层 `_InkFeatures` 是 material 私有的。
 
 这一行输出把"`Material` 是组合器"变成了可核对的事实。另外注意 `DefaultTextStyle` 外面还有 `Builder` 和 `Actions`。它们来自 `MaterialApp` 的 `WidgetsApp`，不在 `Material` 的 build 里。
 

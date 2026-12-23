@@ -352,7 +352,7 @@ log.add('muted=false: isActive=${ticker.isActive} isTicking=${ticker.isTicking}'
 await tester.pump(const Duration(milliseconds: 16));
 ```
 
-预计 `start()` 之后立刻 `isActive` 为 true。第一次 `elapsed` 是 16ms（距 start 过了一帧）。静音后 `isTicking` 变 false 但 `isActive` 不变。
+**预测**：`start()` 之后立刻 `isActive` 为 true。第一次 `elapsed` 是 16ms（距 start 过了一帧）。静音后 `isTicking` 变 false 但 `isActive` 不变。
 
 运行后的输出如下。
 
@@ -401,9 +401,9 @@ grep -n "platformDispatcher" ticker.dart  # 0 命中
 grep -n "SchedulerBinding" ticker.dart    # 13 命中（4 条是文档注释，其余只在 6 个调用/属性上）
 ```
 
-预计 Ticker 会读引擎的刷新率或 vsync 周期。
+**预测**：Ticker 会读引擎的刷新率或 vsync 周期。
 
-实际运行时，`ticker.dart` 里 `vsync`、`platformDispatcher`、`onBeginFrame`、刷新率相关标识全部零命中。
+**实际**：`ticker.dart` 里 `vsync`、`platformDispatcher`、`onBeginFrame`、刷新率相关标识全部零命中。
 
 Ticker 对外的全部依赖就是 `SchedulerBinding` 的四个方法。`scheduleFrame`（`:296`）、`scheduleForcedFrame`（`:294`）、`scheduleFrameCallback`（`:298`）、`cancelFrameCallbackWithId`（`:314`），加上读 `framesEnabled`/`schedulerPhase`/`currentFrameTimeStamp` 三个属性。Ticker 的节奏来自引擎提供给 `SchedulerBinding` 的 vsync。
 
@@ -413,7 +413,7 @@ Ticker 对外的全部依赖就是 `SchedulerBinding` 的四个方法。`schedul
 grep -rn "\.muted = " packages/flutter/lib/src --include="*.dart"
 ```
 
-实际运行时，`lib/src` 里写 `muted` 的地方只有三处，全在同一个文件。
+**实际**：`lib/src` 里写 `muted` 的地方只有三处，全在同一个文件。
 
 ```text
 widgets/ticker_provider.dart:389      _ticker!.muted = !values.enabled;        // Single. 的 _updateTicker

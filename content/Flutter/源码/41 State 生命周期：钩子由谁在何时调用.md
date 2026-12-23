@@ -389,7 +389,7 @@ for h in initState didChangeDependencies didUpdateWidget deactivate activate dis
 done
 ```
 
-预计每个钩子应该只有一处调用（除了 `didChangeDependencies`）。
+**预测**：每个钩子应该只有一处调用（除了 `didChangeDependencies`）。
 
 运行后的输出如下。
 
@@ -411,7 +411,7 @@ reassemble               1
 
 既然没有依赖，`didChangeDependencies` 不应该被调。
 
-实际运行时，第一帧的日志是 `1. initState` → `2. didChangeDependencies` → `build`。**没有依赖也调了。**
+**实际**：第一帧的日志是 `1. initState` → `2. didChangeDependencies` → `build`。**没有依赖也调了。**
 
 因为调用点在 `StatefulElement._firstBuild:5968`，它是无条件的。这也是为什么"在 `didChangeDependencies` 里注册依赖"这个写法能工作。首次挂载时它一定会被执行一次。
 
@@ -419,7 +419,7 @@ reassemble               1
 
 用第三十九篇的 `ReparentLab`（把 `Leaf` 换成这里的 `Flow`），并且让 `Flow` 的 `didChangeDependencies` 里注册一个 `InheritedWidget` 依赖。
 
-预计 `deactivate` → `activate` → `didChangeDependencies` → `build`。
+**预测**：`deactivate` → `activate` → `didChangeDependencies` → `build`。
 
 运行后的输出如下。
 
@@ -450,7 +450,7 @@ void dispose() {
 }
 ```
 
-预计 `State.mounted` 应该是 `false`（"已经从树上移除了"），`context.widget` 应该能正常读到。
+**预测**：`State.mounted` 应该是 `false`（"已经从树上移除了"），`context.widget` 应该能正常读到。
 
 运行后的输出如下。
 

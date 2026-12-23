@@ -216,7 +216,7 @@ grep -rn "^import" packages/flutter/lib/src/animation/*.dart
 grep -in "cupertino" packages/flutter/lib/src/animation/curves.dart
 ```
 
-实际运行时，只有两行，`:11` 的 import 和 `:1491` 的一处 dartdoc 引用。**这条边是一份文档依赖，不是代码依赖**。上一层的 material/cupertino 反过来依赖整个 animation，所以这里形成了一个真实的 import 环（README 里提到的"少量反向引用"就包括这一条）。
+**实际**：只有两行，`:11` 的 import 和 `:1491` 的一处 dartdoc 引用。**这条边是一份文档依赖，不是代码依赖**。上一层的 material/cupertino 反过来依赖整个 animation，所以这里形成了一个真实的 import 环（README 里提到的"少量反向引用"就包括这一条）。
 
 ## 五、核心对象：三个核心接口的职责对比
 
@@ -252,9 +252,9 @@ cd packages/flutter/lib/src/animation
 grep -ln "Ticker\|Simulation\|SchedulerBinding" *.dart
 ```
 
-预计 `Animation` 这个名字暗示它应该与时间有关，那么 `animation.dart` 和 `animations.dart` 里应该会出现时间相关的东西。
+**预测**：`Animation` 这个名字暗示它应该与时间有关，那么 `animation.dart` 和 `animations.dart` 里应该会出现时间相关的东西。
 
-实际运行时，命中两个文件。`animation.dart` 与 `animation_controller.dart`。但把 `animation.dart` 的命中打出来看。
+**实际**：命中两个文件：`animation.dart` 与 `animation_controller.dart`。但把 `animation.dart` 的命中打出来看：
 
 ```bash
 grep -n "Ticker" animation.dart
@@ -278,7 +278,7 @@ grep -c "Ticker\|Simulation" animations.dart curves.dart listener_helpers.dart t
 sed -n '203,255p' packages/flutter/lib/src/animation/animation.dart | grep -n "void \|get "
 ```
 
-实际运行时，`addListener` / `removeListener` / `addStatusListener` / `removeStatusListener` / `status` / `value` 六个，其余都是基于 `status` 计算的派生 getter。
+**实际**：`addListener` / `removeListener` / `addStatusListener` / `removeStatusListener` / `status` / `value` 六个，其余都是基于 `status` 计算的派生 getter。
 
 接口小是刻意的，正因为它只有"值 + 状态 + 监听"三件事，`Animation` 才能同时被 `AnimationController`（真值源）、`CurvedAnimation`（转发 + 变换）、`AlwaysStoppedAnimation`（常数）实现，而消费者（`FadeTransition`、`SlideTransition`、`AnimatedBuilder`）完全不需要知道背后是哪一个。
 
@@ -290,7 +290,7 @@ grep -n "class Curve extends\|abstract class Animatable" packages/flutter/lib/sr
 
 既然 `Curve.transform(double t)` 和 `Animatable.transform(double t)` 长得一样，`Curve` 可能是 `Animatable<double>` 的子类。
 
-实际运行时，`animation/curves.dart:75` 是 `abstract class Curve extends ParametricCurve<double>`；`tween.dart:34` 是 `abstract class Animatable<T>`。两者没有任何继承关系。
+**实际**：`animation/curves.dart:75` 是 `abstract class Curve extends ParametricCurve<double>`；`tween.dart:34` 是 `abstract class Animatable<T>`。两者没有任何继承关系。
 
 这是一个典型的"鸭子类型巧合"。`Curve` 和 `Animatable` 都能"给定 t 返回值"，但它们的语义不同。`Curve` 有**端点契约**（0→0、1→1）和后向兼容的 `transformInternal` 分层，`Animatable` 没有这些。要在它们之间搭桥，必须有 `CurveTween` 这个适配器（第 22 篇）。**这也是框架里"两个接口长得像但不共用父类"时，通常意味着它们的契约不同**的一个例子。
 
@@ -303,7 +303,7 @@ c.value = 0.5;
 debugPrint('${viaTween.value} ${viaWidget.value} ${Curves.easeIn.transform(0.5)}');
 ```
 
-运行结果（输出，`c.value == 0.5` 时）。
+**实际**（输出，`c.value == 0.5` 时）：
 
 ```text
 0.31640625 0.31640625 0.31640625
@@ -319,7 +319,7 @@ debugPrint(kAlwaysDismissedAnimation.status.toString());   // AnimationStatus.di
 debugPrint(const AlwaysStoppedAnimation<double>(0.5).status.toString()); // AnimationStatus.forward
 ```
 
-实际运行时，三者分别输出 `completed` / `dismissed` / `forward`。
+**实际**：三者分别输出 `completed` / `dismissed` / `forward`。
 
 `AlwaysStoppedAnimation` 的 即使它始终停在同一个值，`status` 也会保持 `forward`（`animations.dart:117`），不会变成 `completed`。这是**空对象模式的副作用**。它必须挑一个"不表示结束"的状态，否则依赖 `status == completed` 做收尾逻辑的 widget 会在第一帧就误判动画结束。`kAlwaysCompleteAnimation` 则相反。它就是要伪装成"已完成"。**名字里已经写明了期望的 `status`，选择哪一个取决于你希望消费方怎么理解这个动画。**
 

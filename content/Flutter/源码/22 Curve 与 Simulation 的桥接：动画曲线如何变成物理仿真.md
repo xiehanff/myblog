@@ -401,9 +401,9 @@ grep -n "double x(double time\|double dx(double time\|bool isDone(double time" \
 
 （注意模式末尾不闭合括号，这样 `x(double timeInSeconds)` 也能命中。）
 
-预计曲线仿真可能是"特殊的一个"，接口与物理仿真不同。
+**预测**：曲线仿真可能是"特殊的一个"，接口与物理仿真不同。
 
-实际运行时，`simulation.dart:41/44/47` 定义接口；`clamped_simulation.dart:59/62/65`、`gravity_simulation.dart:84/87/90`、`spring_simulation.dart:241/250/259`、`friction_simulation.dart:118/129/158` 与同文件的 `BoundedFrictionSimulation`（`:187`/`:192`），以及 `animation_controller.dart:984/994/1000`（插值）与 `1036/1053/1056`（重复）。**每一个都是同一组三个签名**。
+**实际**：`simulation.dart:41/44/47` 定义接口；`clamped_simulation.dart:59/62/65`、`gravity_simulation.dart:84/87/90`、`spring_simulation.dart:241/250/259`、`friction_simulation.dart:118/129/158` 与同文件的 `BoundedFrictionSimulation`（`:187`/`:192`），以及 `animation_controller.dart:984/994/1000`（插值）与 `1036/1053/1056`（重复）。**每一个都是同一组三个签名**。
 
 `ClampedSimulation` 这类"装饰器仿真"的存在进一步说明这个接口是可组合的。`AnimationController` 只认识这三个方法名，因此"曲线动画"和"弹簧动画"在它眼里没有区别。**这就是接缝的位置，也是它唯一需要的位置。**
 

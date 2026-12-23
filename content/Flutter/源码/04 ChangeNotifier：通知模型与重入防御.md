@@ -280,7 +280,7 @@ debugPrint('$log');   // [first, first, late]
 
 如果循环用实时的 `_count` 做上界，`late` 会在第一次就被调用。
 
-实际运行时，第一次只输出 `[first]`。因为循环上界是进入时的快照 `end`。
+**实际**：第一次只输出 `[first]`。因为循环上界是进入时的快照 `end`。
 
 ### 实验 2：通知期间移除的监听者，立刻不再被调用
 
@@ -343,7 +343,7 @@ try {
 }
 ```
 
-预计 `dispose` 里那条 `_notificationCallStackDepth == 0` 的断言会抛出 `AssertionError`，所以应该被 `catch` 捕获。
+**预测**：`dispose` 里那条 `_notificationCallStackDepth == 0` 的断言会抛出 `AssertionError`，所以应该被 `catch` 捕获。
 
 运行后的输出如下。
 

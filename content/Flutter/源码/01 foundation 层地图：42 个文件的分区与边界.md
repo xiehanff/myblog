@@ -204,9 +204,9 @@ grep -rl "import 'dart:ui'" foundation | sort
 grep -rn "^import '\.\./" foundation | sort
 ```
 
-预计跨越 `dart:ui` 的应该是个位数，跨层的应该几乎没有。
+**预测**：跨越 `dart:ui` 的应该是个位数，跨层的应该几乎没有。
 
-实际运行时，第 1 条输出 5 个文件（`binding` / `change_notifier` / `debug` / `diagnostics` / `memory_allocations`），第 2 条输出 1 个文件（`_error_dumper_web.dart`，Web 专用）。
+**实际**：第 1 条输出 5 个文件（`binding` / `change_notifier` / `debug` / `diagnostics` / `memory_allocations`），第 2 条输出 1 个文件（`_error_dumper_web.dart`，Web 专用）。
 
 这个封闭性是"最底层"这个身份的定义，不是描述。
 

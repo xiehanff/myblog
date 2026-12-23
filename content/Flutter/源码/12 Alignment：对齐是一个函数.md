@@ -292,7 +292,7 @@ for (final a in <Alignment>[Alignment.topLeft, Alignment.center, Alignment.botto
 }
 ```
 
-预计两个方法的公式一模一样，只要传入的数值相等，输出就应该逐位相同。
+**预测**：两个方法的公式一模一样，只要传入的数值相等，输出就应该逐位相同。
 
 运行后的输出如下。
 
@@ -318,7 +318,7 @@ print(Alignment.bottomRight.inscribe(const Size(50, 50), rect));
 print(Alignment.center.inscribe(const Size(300, 300), rect));
 ```
 
-预计居中的 50×50 应该落在 rect 中心（175,175）。`topLeft` 应贴在 (100,100)。子比父大时结果矩形应该超出 rect。
+**预测**：居中的 50×50 应该落在 rect 中心（175,175）。`topLeft` 应贴在 (100,100)。子比父大时结果矩形应该超出 rect。
 
 运行后的输出如下。
 
@@ -341,7 +341,7 @@ print(Alignment.center.resolve(TextDirection.rtl));
 print(const Alignment(1, 0).resolve(TextDirection.rtl));
 ```
 
-预计 `topStart` 在 rtl 下应解成"右上"；`Alignment(1,0)` 在 rtl 下**不变**（它是字面坐标）。
+**预测**：`topStart` 在 rtl 下应解成"右上"；`Alignment(1,0)` 在 rtl 下**不变**（它是字面坐标）。
 
 运行后的输出如下。
 

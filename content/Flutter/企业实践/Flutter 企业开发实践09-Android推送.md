@@ -607,7 +607,7 @@ if (HuaweiApiAvailability.getInstance().isHuaweiMobileServicesAvailable(context)
 
 ### 坑3：OPPO 不支持透传
 
-设计推送方案时必须把 OPPO 不支持透传考虑进去。IM 类 App 常见做法是在 OPPO 设备上走通知栏消息加离线消息拉取，用户点开 App 后再补拉一次历史消息。
+设计推送方案时必须把 OPPO 不支持透传考虑进去。IM 类 App 常见做法是在 OPPO 设备上走“通知栏消息 + 离线消息拉取”，用户点开 App 后再补拉一次历史消息。
 
 ### 坑4：通知渠道未创建
 

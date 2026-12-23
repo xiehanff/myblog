@@ -462,7 +462,7 @@ await tester.pumpWidget(
 );
 ```
 
-预计 `Center` 会在主轴方向上把自己撑开，好让孩子居中。
+**预测**：`Center` 会在主轴方向上把自己撑开，好让孩子居中。
 
 运行后的输出如下。
 
@@ -489,7 +489,7 @@ await tester.pumpWidget(
 );
 ```
 
-预计 `Expanded` 会给 `Center` 一个确定的槽位，`Center` 在槽位内居中。
+**预测**：`Expanded` 会给 `Center` 一个确定的槽位，`Center` 在槽位内居中。
 
 运行后的输出如下。
 
@@ -527,9 +527,9 @@ await tester.pumpWidget(
 debugDumpRenderTree();   // rendering/binding.dart:709
 ```
 
-预计渲染树里看不到 `Flexible` / `Expanded` 的节点，但孩子的 `parentData` 里会带上 `flex` / `fit`，`offset` 已经被 `RenderFlex` 写好。
+**预测**：渲染树里看不到 `Flexible` / `Expanded` 的节点，但孩子的 `parentData` 里会带上 `flex` / `fit`，`offset` 已经被 `RenderFlex` 写好。
 
-运行结果（输出，只截 `RenderFlex` 以下）。
+**实际**（输出，只截 `RenderFlex` 以下）：
 
 ```text
      └─child: RenderFlex#9e884
@@ -583,7 +583,7 @@ await tester.pumpWidget(
 );
 ```
 
-预计 debug 下会有一条指名道姓的诊断，指出 `Expanded` 的位置不对。
+**预测**：debug 下会有一条指名道姓的诊断，指出 `Expanded` 的位置不对。
 
 下面摘录了部分运行结果。
 

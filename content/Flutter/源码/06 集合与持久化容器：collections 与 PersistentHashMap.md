@@ -247,9 +247,9 @@ debugPrint('${listEquals<List<int>>(<List<int>>[inner], <List<int>>[inner])}'); 
 debugPrint('${listEquals<List<int>>(<List<int>>[<int>[1]], <List<int>>[<int>[1]])}'); // false 不同实例
 ```
 
-预计两个 `[[1]]` 内容完全一样，应该相等。
+**预测**：两个 `[[1]]` 内容完全一样，应该相等。
 
-实际运行时，`false`。内层 `List` 的 `==` 是身份比较，两个不同的 `[1]` 实例不相等。
+**实际**：`false`。内层 `List` 的 `==` 是身份比较，两个不同的 `[1]` 实例不相等。
 
 这解释了框架里一个高频写法。比较配置对象的列表之前，元素类型必须自己重写 `==`（比如 `TextStyle`、`ShapeBorder` 都重写了）。
 
@@ -272,9 +272,9 @@ for (final int size in <int>[31, 40]) {
 }
 ```
 
-预计两个规模走的是不同算法分支（`_insertionSort` 与归并），稳定性表现可能不一致。
+**预测**：两个规模走的是不同算法分支（`_insertionSort` 与归并），稳定性表现可能不一致。
 
-实际运行时，两个规模都稳定。两条分支都刻意保证了稳定性。
+**实际**：两个规模都稳定。两条分支都刻意保证了稳定性。
 
 ### 实验 3：`put` 的三种返回值形态
 
@@ -305,7 +305,7 @@ cd $(dirname $(dirname $(which flutter)))/packages/flutter/lib/src
 grep -rn "PersistentHashMap" --include="*.dart" . | grep -v "foundation/persistent_hash_map.dart"
 ```
 
-实际运行时，只有两处命中，都在 `widgets/framework.dart`。字段声明 `:5042` 与 `_updateInheritance` 里的 `:6261-6262`。
+**实际**：只有两处命中，都在 `widgets/framework.dart`：字段声明 `:5042` 与 `_updateInheritance` 里的 `:6261-6262`。
 
 这是"专用容器"的字面意义。417 行实现，服务一个场景。
 

@@ -482,7 +482,7 @@ NotificationListener<ScrollNotification>(
 )
 ```
 
-预计 `Notification.dispatch` 从 `Scrollable` 的 context 出发沿祖先链逐级向上（`widgets/framework.dart:3494-3498`）。版本 A 里自建监听器离 `Scrollable` 更近，应该**先于**内置监听器收到；版本 B 里它离得更远，应该**后于**内置监听器收到。
+**预测**：`Notification.dispatch` 从 `Scrollable` 的 context 出发沿祖先链逐级向上（`widgets/framework.dart:3494-3498`）。版本 A 里自建监听器离 `Scrollable` 更近，应该**先于**内置监听器收到；版本 B 里它离得更远，应该**后于**内置监听器收到。
 
 实际（按源码路径推演），每次拖动产生的序列是 `ScrollStartNotification → 若干 ScrollUpdateNotification / OverscrollNotification → ScrollEndNotification`。两个版本都收到完整序列，因为两处 handler 都返回 `false`（内置那处在 `refresh_indicator.dart:483`）。
 

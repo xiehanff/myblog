@@ -336,7 +336,7 @@ grep -rn "AbstractNode" packages/ --include="*.dart"
 2. `wrapped: true`
 3. `wrapped: false`
 
-预计套上一层 `Padding` 之后，叶子的父节点变深了，所以叶子自己的 depth 应该 +1；再拆掉 `Padding` 后，depth 应该回到原值。
+**预测**：套上一层 `Padding` 之后，叶子的父节点变深了，所以叶子自己的 depth 应该 +1；再拆掉 `Padding` 后，depth 应该回到原值。
 
 运行后的输出如下。
 
@@ -360,7 +360,7 @@ grep -rn "\.depth" packages/flutter/lib/src/widgets/framework.dart | grep -v "^.
 
 如果 depth 有"层级"含义，应该能看到拿它做算术的地方（比如 `== parent.depth + 1`）。
 
-实际运行时，命中集中在 `mount` 计算初值、`_updateDepth` 做比较、`_sort` 做排序三处，没有任何一处把它当层级使用。
+**实际**：命中集中在 `mount` 计算初值、`_updateDepth` 做比较、`_sort` 做排序三处，没有任何一处把它当层级使用。
 
 ### 实验 4：一个容易踩的坑（测量方式本身）
 

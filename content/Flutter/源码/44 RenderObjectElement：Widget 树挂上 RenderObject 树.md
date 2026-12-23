@@ -447,7 +447,7 @@ grep -n "Object? slotFor(" -A 5 framework.dart
 
 如果 `slot` 是下标，类型应该是 `int?`。
 
-实际运行时，类型是 `Object?`（`:3597`）；默认值是 `IndexedSlot<Element?>(newChildIndex, previousChild)`（`slotFor` 在 `:4136`）。
+**实际**：类型是 `Object?`（`:3597`）；默认值是 `IndexedSlot<Element?>(newChildIndex, previousChild)`（`slotFor` 在 `:4136`）。
 
 `slotFor` 还允许调用方传 `slots` 参数直接指定。`SlottedMultiChildRenderObjectWidget` 就是这么用的（`slotted_render_object_widget.dart`）。**所以 `slot` 是一个"由父定义语义"的不透明值**。`MultiChild` 用 `IndexedSlot`，`SlottedMultiChild` 用自定义的 slot 类型，`SingleChild` 用 `null`。
 
@@ -457,9 +457,9 @@ grep -n "Object? slotFor(" -A 5 framework.dart
 grep -n "Element? get renderObjectAttachingChild" packages/flutter/lib/src/widgets/framework.dart
 ```
 
-预计一个 getter 应该只有一个实现（默认 + 覆写）。
+**预测**：一个 getter 应该只有一个实现（默认 + 覆写）。
 
-运行结果（共 3 处）。
+**实际**（共 3 处）：
 
 ```text
 3805:  Element? get renderObjectAttachingChild {   ← Element 默认：沿父链**向上**找
@@ -494,7 +494,7 @@ grep -n "PipelineOwner? get owner\|void attach(PipelineOwner owner)\|_rootNode?.
 grep -n "insertRenderObjectChild(renderObject" packages/flutter/lib/src/widgets/framework.dart
 ```
 
-预计三件套应该会被多处调用（`mount` / `update` / `attach`）。
+**预测**：三件套应该会被多处调用（`mount` / `update` / `attach`）。
 
 运行后的输出如下。
 

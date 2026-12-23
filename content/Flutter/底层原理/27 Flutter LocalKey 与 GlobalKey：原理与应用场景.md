@@ -39,7 +39,7 @@ LocalKey 是在局部范围内（通常是同一父 Widget 的直接子 Widget �
    ValueKey<String>('unique-id')
    ```
 
-2. ObjectKey 根据对象身份判断 Key 相等。它用 `identical` 判定是否为同一个实例，无须调用对象的 `==`。这是它与 ValueKey 的核心区别。两个内容相等的对象会生成两个不同的 ObjectKey）
+2. ObjectKey 根据对象身份判断 Key 相等。它用 `identical` 判定是否为同一个实例，无须调用对象的 `==`。这是它与 ValueKey 的核心区别。两个内容相等的对象会生成两个不同的 ObjectKey。
    ```dart
    ObjectKey(myObject)
    ```

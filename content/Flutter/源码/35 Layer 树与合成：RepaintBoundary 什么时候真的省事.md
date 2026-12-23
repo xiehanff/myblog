@@ -340,7 +340,7 @@ cd /Users/hax/fvm/default/packages/flutter/lib/src
 grep -rn --include="*.dart" "bool get isRepaintBoundary => true" . | sort
 ```
 
-预计应该只有 `RenderRepaintBoundary` 一处（`RepaintBoundary` Widget 的唯一实现）。
+**预测**：应该只有 `RenderRepaintBoundary` 一处（`RepaintBoundary` Widget 的唯一实现）。
 
 实际输出为 14 条命中，11 个文件。
 
@@ -369,9 +369,9 @@ widgets/two_dimensional_viewport.dart:807
 有 RepaintBoundary: 5 帧后 subject 重画次数增量 = 0
 ```
 
-预计加边界后应该减少，但可能还有零星几次（比如首帧）。
+**预测**：加边界后应该减少，但可能还有零星几次（比如首帧）。
 
-实际运行时，5 → 0，完全归零。
+**实际**：5 → 0，完全归零。
 
 为什么取消边界后只统计到 5 次重画？因为 `TickerBox.markNeedsPaint()` 走到最近的 repaint boundary（测试环境里是 `RenderView`），由那个边界带整棵子树重画一次。**每个脏节点只贡献"一次"父边界的重画**。这也是"为什么宁可多设边界"的直觉来源。一条链上只要有一个节点脏，它到最近边界之间的整片子树都要重画。
 
@@ -386,9 +386,9 @@ innerTicks=false outerBoundary=true   inner(sym=0,asym=20)  outer(sym=1,asym=30)
 innerTicks=true  outerBoundary=true   inner(sym=0,asym=20)  outer(sym=1,asym=30)
 ```
 
-预计 `outerBoundary=true` 且内外都重画时，`symmetric` 应该明显上升（父子同时重画 = 边界冗余）。
+**预测**：`outerBoundary=true` 且内外都重画时，`symmetric` 应该明显上升（父子同时重画 = 边界冗余）。
 
-实际运行时，四种配置下 `inner` 的 `symmetric` 全是 0、`asymmetric` 全是 20；只有外层边界在 `outerBoundary=true` 时出现 1 次 `symmetric`。
+**实际**：四种配置下 `inner` 的 `symmetric` 全是 0、`asymmetric` 全是 20；只有外层边界在 `outerBoundary=true` 时出现 1 次 `symmetric`。
 
 这里只给机制与一组观测值，不做归因结论。机制上 `symmetric` 只在 `_compositeChild` 走 `repaintCompositedChild(debugAlsoPaintedParent: true)` 那一支时才加（`object.dart:136` + `object.dart:275`），即"父边界重画时正好把子边界一起画掉"。观测值表明这个条件比文档语气暗示的更苛刻，要下更稳的结论需要更多配置的对照实验。
 
@@ -400,9 +400,9 @@ sed -n '579,594p' object.dart      # pushClipRect 的两个分支
 grep -n "isRepaintBoundary || alwaysNeedsCompositing" object.dart
 ```
 
-预计 `pushClipRect` 应该总是创建一个 `ClipRectLayer`（毕竟名字里就有 Clip）。
+**预测**：`pushClipRect` 应该总是创建一个 `ClipRectLayer`（毕竟名字里就有 Clip）。
 
-实际运行时，`object.dart:579-582` 是 `Clip.none` 直接画并返回 null。`object.dart:584-590` 是 `needsCompositing` 为 true 时建层。`object.dart:592` 是 `needsCompositing` 为 false 时走 `clipRectAndPaint`（canvas 裁剪）**并返回 null**。而 `object.dart:3240` 是那行 `if (isRepaintBoundary || alwaysNeedsCompositing)`。
+**实际**：`object.dart:579-582` 是 `Clip.none` 直接画并返回 null。`object.dart:584-590` 是 `needsCompositing` 为 true 时建层。`object.dart:592` 是 `needsCompositing` 为 false 时走 `clipRectAndPaint`（canvas 裁剪）**并返回 null**。而 `object.dart:3240` 是那行 `if (isRepaintBoundary || alwaysNeedsCompositing)`。
 
 一个 `ClipRect` 是否产生图层，取决于它上面有没有 repaint boundary。所以**加 `RepaintBoundary` 会改变子树的图层结构，不只是重画范围**。这也是"边界加多了反而可能变慢"的一条具体路径。图层多了，合成阶段的工作量也上去了。
 
@@ -414,9 +414,9 @@ sed -n '160,169p' object.dart
 sed -n '3112,3115p' object.dart
 ```
 
-预计重画一个边界时，新建一个 `OffsetLayer` 也不影响正确性。
+**预测**：重画一个边界时，新建一个 `OffsetLayer` 也不影响正确性。
 
-实际运行时，`object.dart:162-167` 是一条 `identical(updatedLayer, childLayer)` 断言，失败会抛 "created a new layer instance ... instead of reusing the existing layer"。`object.dart:168` 还有一条 `assert(debugOldOffset == updatedLayer.offset)`。而 `updateCompositedLayer` 的默认实现（`object.dart:3112-3115`）就是 `return oldLayer ?? OffsetLayer();`。
+**实际**：`object.dart:162-167` 是一条 `identical(updatedLayer, childLayer)` 断言，失败会抛 "created a new layer instance ... instead of reusing the existing layer"。`object.dart:168` 还有一条 `assert(debugOldOffset == updatedLayer.offset)`。而 `updateCompositedLayer` 的默认实现（`object.dart:3112-3115`）就是 `return oldLayer ?? OffsetLayer();`。
 
 **自定义 repaint boundary（重写 `isRepaintBoundary` 为 true）时必须重写 `updateCompositedLayer` 并复用传入的 `oldLayer`**，否则 debug 模式直接崩。同时不能碰 `offset`。它由 `_compositeChild` 的 `childOffsetLayer.offset = offset`（`object.dart:290`）管理。
 

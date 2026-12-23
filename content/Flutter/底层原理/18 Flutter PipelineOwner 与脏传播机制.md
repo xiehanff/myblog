@@ -550,7 +550,7 @@ void markNeedsPaint() {
 }
 ```
 
-这段代码和 `markNeedsLayout` 的结构几乎对称。都是"已标记就早退 → 置脏 → 是边界就登记自己，不是就递归找父节点"。区别只在"边界"的定义。布局用的是 `_isRelayoutBoundary`（动态计算），绘制用的是 `isRepaintBoundary`（由子类声明，如 `RenderRepaintBoundary` 固定返回 true）。
+这段代码和 `markNeedsLayout` 的结构几乎对称，都是“已标记就早退 → 置脏 → 是边界就登记自己，不是就递归找父节点”。区别只在“边界”的定义：布局用的是 `_isRelayoutBoundary`（动态计算），绘制用的是 `isRepaintBoundary`（由子类声明，如 `RenderRepaintBoundary` 固定返回 true）。
 
 `_wasRepaintBoundary` 记录的是"上一次 paint 时是不是重绘边界"。如果一个节点刚变成重绘边界、还没有属于自己的 layer，就不能直接登记，要先向上找能画的祖先。
 

@@ -190,7 +190,7 @@ void _tryToResolveArena(int pointer, _GestureArena state) {
 | ≥2 个成员且有 `eagerWinner` | `_resolveInFavorOf(eagerWinner)` | 同步 |
 | ≥2 个成员且无 `eagerWinner` | 什么都不做，等后续 `reject` 或 `sweep` | — |
 
-只有 1 个识别器时，"默认获胜"走的是 `scheduleMicrotask`，不是同步调用。第 6 节的实验 1 会给出这个差别的证据。`close` 返回后日志仍是空的，让出一个微任务后才出现 `accept`。这个设计让"单一识别器"和"多识别器"在对调用方可见的时序上一致。都是异步出结果。
+只有 1 个识别器时，"默认获胜"走的是 `scheduleMicrotask`，不是同步调用。第 6 节的实验 1 会给出这个差别的证据：`close` 返回后日志仍是空的，让出一个微任务后才出现 `accept`。这个设计让"单一识别器"和"多识别器"在对调用方可见的时序上一致。都是异步出结果。
 
 ### 4.4 投票：开着和关了的处理完全不同
 
@@ -357,7 +357,7 @@ void acceptGesture(int pointer) {
 
 改什么，直接驱动 `GestureArenaManager`，分别构造"单成员关场"、"关场后 sweep"、"hold 后 sweep 再 release"、"开放期内 accept"、"关场后 reject"五种场景。
 
-预计 `close`/`sweep` 应该是同步把所有回调发完。
+**预测**：`close`/`sweep` 应该是同步把所有回调发完。
 
 运行后的输出如下。
 
@@ -387,7 +387,7 @@ E reject 后（微任务）: e1=[e1.accept] e2=[e2.reject]
 
 改什么，把 `debugPrintGestureArenaDiagnostics`（`gestures/debug.dart:35`）置为 true，跑一次只有 `onTap` 的 `GestureDetector`。
 
-预计应该只有"开竞技场 / 加成员 / 关竞技场"。
+**预测**：应该只有"开竞技场 / 加成员 / 关竞技场"。
 
 运行后的输出如下。
 
@@ -421,7 +421,7 @@ Gesture arena 1 ❙ Delaying sweep with 2 members.
 
 改什么，在实验 3 的界面上 tap 一次，只 `pump()` 一帧打印回调，再 `pump(400ms)` 打印一次。
 
-预计 `onTap` 应该在 up 的同一帧就触发。
+**预测**：`onTap` 应该在 up 的同一帧就触发。
 
 运行后的输出如下。
 

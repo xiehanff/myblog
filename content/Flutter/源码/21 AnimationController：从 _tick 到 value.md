@@ -133,7 +133,7 @@ TickerFuture _animateToInternal(double target, {Duration? duration, Curve curve 
 | `directionDuration` 三元选择 | 反向且有 `reverseDuration` 时用它，否则用 `duration` |
 | `scale` 的 0.05 | 无障碍"减少动画"开启时把时长压到 5%，注释写明理由：框架无法处理零时长动画，而"无限重复动画"模式在零时长下会变成死循环 |
 
-`stop()` 在构造 simulation **之前**调用，这保证了 `assert(!isAnimating)` 在 `_startSimulation` 里成立。**`animateTo` 会先取消上一个动画**。包括上一次调用返回的 `TickerFuture`。
+`stop()` 在构造 simulation **之前**调用，这保证了 `assert(!isAnimating)` 在 `_startSimulation` 里成立。**`animateTo` 会先取消上一个动画**，包括上一次调用返回的 `TickerFuture`。
 
 `scale` 最终折进了 simulation 的时长，并没有乘在时间戳上。
 
@@ -386,9 +386,9 @@ await tester.pump();                 // elapsed = 0
 await tester.pump(const Duration(milliseconds: 25));
 ```
 
-预计 `forward()` 应该总是跑满 `duration`（100ms），所以 25ms 时值是 0.625（线性插值 0.5 → 1.0 走了 1/4）。
+**预测**：`forward()` 应该总是跑满 `duration`（100ms），所以 25ms 时值是 0.625（线性插值 0.5 → 1.0 走了 1/4）。
 
-实际运行时，`+25ms` 时 `value=0.75`，`+30ms` 时 `value=1.0, status=completed`。
+**实际**：`+25ms` 时 `value=0.75`，`+30ms` 时 `value=1.0, status=completed`。
 
 `value = 0.75` 说明 25ms 已经走完了一半路程，也就是**总时长被折算成了 50ms**（100ms × 剩余比例 0.5）。这正是 `_animateToInternal` 里 `remainingFraction` 的效果（`:663`）。**所有 `forward`/`reverse`/`animateTo` 的时长都是"剩余距离所需的时间"，不是固定值。**
 

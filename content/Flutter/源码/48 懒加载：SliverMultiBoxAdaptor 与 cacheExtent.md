@@ -359,7 +359,7 @@ void collectGarbage(int leadingGarbage, int trailingGarbage) {
 }
 ```
 
-第 3 步是桶的清理规则，也是 keepAlive 的**释放路径**。`wantKeepAlive` 变 false → `AutomaticKeepAliveClientMixin.updateKeepAlive` 释放 `KeepAliveHandle` → `AutomaticKeepAlive` 把 `KeepAlive` 的 parentData 改成 false → `SliverMultiBoxAdaptorParentData.keepAlive` 变 false → 下一次 `collectGarbage` 时从桶里移除。取消 keepAlive 后，要等下一次布局才会销毁。**
+第 3 步是桶的清理规则，也是 keepAlive 的**释放路径**。`wantKeepAlive` 变 false → `AutomaticKeepAliveClientMixin.updateKeepAlive` 释放 `KeepAliveHandle` → `AutomaticKeepAlive` 把 `KeepAlive` 的 parentData 改成 false → `SliverMultiBoxAdaptorParentData.keepAlive` 变 false → 下一次 `collectGarbage` 时从桶里移除。取消 keepAlive 后，要等下一次布局才会销毁。
 
 ### 4.6 不知道总长怎么办：`estimateMaxScrollOffset`
 
@@ -429,9 +429,9 @@ LAB13 cache=250  built=9
 LAB13 cache=1000 built=16
 ```
 
-预计 `cacheExtent` 会影响旁边的 item，但没想到是精确的算术关系。
+**预测**：`cacheExtent` 会影响旁边的 item，但没想到是精确的算术关系。
 
-实际运行时，完全等于 `(视口长度 + cacheExtent) / itemExtent` 向上取整。`600/100 = 6`、`850/100 = 8.5 → 9`、`1600/100 = 16`。
+**实际**：完全等于 `(视口长度 + cacheExtent) / itemExtent` 向上取整。`600/100 = 6`、`850/100 = 8.5 → 9`、`1600/100 = 16`。
 
 这组数字是"懒加载是一个数值区间裁剪"最直接的证据。第二档（默认 250）落在 8.5，所以是 9 个。**多出来的那半个 item 就是"缓存区"的作用**。另外注意口径。`built` 计数在这里能当"存活数"读，前提是**从头到尾没滚动**、区间只扩不缩。新增的每次 builder 调用都恰好对应一个新 child。一般情形下它是累计调用数。child 被回收后重建会再 +1（`createChild` 对已存在的 index 也会先 `_build`），keepAlive 桶里复活的不 +1，所以不能直接当存活数。观测存活数的正确姿势是实验 2 的遍历渲染 child（`firstChild` / `childAfter`）或实验 3 的 `init 数 − dispose 数`。
 
@@ -457,9 +457,9 @@ LAB14 after jump 5000     item0.present=1      dispose=8
 LAB14 back to 0           init=29 dispose=20   item0.present=1
 ```
 
-预计跳到 5000 之后，index 0 应该被销毁（`dispose` 应该 +9）。
+**预测**：跳到 5000 之后，index 0 应该被销毁（`dispose` 应该 +9）。
 
-实际运行时，`dispose` 只有 **8**。9 个 child 里有 8 个被销毁，**index 0 活着**，而且 `item0.present=1`（`skipOffstage: false` 时才找得到，因为它已在 `_keepAliveBucket` 里、不在渲染子列表中）。
+**实际**：`dispose` 只有 **8**。9 个 child 里有 8 个被销毁，**index 0 活着**，而且 `item0.present=1`（`skipOffstage: false` 时才找得到，因为它已在 `_keepAliveBucket` 里、不在渲染子列表中）。
 
 三个数字把 5.2 节的表逐个坐实了。回到 0 之后 `init=29`。多出来的 init 都是滚动过程中新建的；而 `item0` 从头到尾只 init 过一次。
 

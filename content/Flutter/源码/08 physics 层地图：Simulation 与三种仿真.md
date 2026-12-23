@@ -359,7 +359,7 @@ grep -rln "dart:math" physics/*.dart
 grep -rn "^import" physics/*.dart
 ```
 
-预计第 1 条应该是 0。第 2 条应该只有用到指数/对数的那几个文件。第 3 条应该只有 `foundation` + 同目录文件。
+**预测**：第 1 条应该是 0。第 2 条应该只有用到指数/对数的那几个文件。第 3 条应该只有 `foundation` + 同目录文件。
 
 运行后的输出如下。
 
@@ -405,7 +405,7 @@ print('withDampingRatio(ratio:1) -> '
     '${SpringSimulation(SpringDescription.withDampingRatio(mass: 1.0, stiffness: 200.0, ratio: 1.0), 0.0, 100.0, 0.0).type}');
 ```
 
-预计判别式是 `c² - 4mk = c² - 800`。`c=5` 与 `c=28` 应落 `underDamped`（28 < √800 ≈ 28.2843），`c=40` 应落 `overDamped`；把 `c` 精确设为 `√800` 应该拿到 `criticallyDamped`。
+**预测**：判别式是 `c² - 4mk = c² - 800`。`c=5` 与 `c=28` 应落 `underDamped`（28 < √800 ≈ 28.2843），`c=40` 应落 `overDamped`；把 `c` 精确设为 `√800` 应该拿到 `criticallyDamped`。
 
 运行后的输出如下。
 
@@ -463,7 +463,7 @@ for (final t in <double>[1.0, 2.0, 3.0]) {
 }
 ```
 
-预计 `ScrollSpringSimulation.x` 在 `isDone` 为真时返回精确终点（`spring_simulation.dart:279-280`），而 `SpringSimulation` 返回解析解本身。后者应该差一点点。
+**预测**：`ScrollSpringSimulation.x` 在 `isDone` 为真时返回精确终点（`spring_simulation.dart:279-280`），而 `SpringSimulation` 返回解析解本身。后者应该差一点点。
 
 运行后的输出如下。
 

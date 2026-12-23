@@ -620,7 +620,7 @@ FVM 换过版本之后，旧的 `pubspec.lock` 可能引着新版本不兼容的
 
 ### 多环境方案怎么选？
 
-就看环境差异有多大。差异大（API、包名、图标、推送 Key 全都不一样）就用 Flavor 加多入口文件，它能同时把 Dart 端和原生端配好。差异小（就几个 API 地址不同）用 dart-define 会更省事。实际项目里通常一起用，Flavor 定大类（dev/staging/production），dart-define 做同环境内的微调。
+就看环境差异有多大。差异大（API、包名、图标、推送 Key 全都不一样）就用 Flavor + 多入口文件，它能同时把 Dart 端和原生端配好。差异小（就几个 API 地址不同）用 dart-define 会更省事。实际项目里通常一起用，Flavor 定大类（dev/staging/production），dart-define 做同环境内的微调。
 
 ### 包体积优化做了哪些？
 

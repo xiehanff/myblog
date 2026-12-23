@@ -342,7 +342,7 @@ SizedBox(
 
 用 `tester.renderObject<RenderFlex>(find.byType(Row))` 读出孩子尺寸与偏移。
 
-预计 `Flexible` 只用了 20，省下 130，`Expanded` 应该拿到 150 + 130 = 280；第二个 `SizedBox(width: 20)` 应该也保持 20。
+**预测**：`Flexible` 只用了 20，省下 130，`Expanded` 应该拿到 150 + 130 = 280；第二个 `SizedBox(width: 20)` 应该也保持 20。
 
 运行后的输出如下。
 
@@ -367,7 +367,7 @@ SizedBox(width: 150, height: 50, child: Row(children: <Widget>[
 ]))
 ```
 
-预计控制台输出 `overflowed by 50 pixels`。
+**预测**：控制台输出 `overflowed by 50 pixels`。
 
 运行后的输出如下。
 
@@ -390,7 +390,7 @@ SizedBox(width: 100, height: 20, child: Row(children: <Widget>[
 
 再用同一棵树下连续 pump 三帧，把溢出量从 0.5 加到 2.0，统计 `FlutterError.onError` 的触发次数。
 
-预计三个溢出量应该各报一次，共 3 次。
+**预测**：三个溢出量应该各报一次，共 3 次。
 
 运行后的输出如下。
 
@@ -414,9 +414,9 @@ SizedBox(width: 150, height: 50, child: Row(
 ))
 ```
 
-预计 `center` 应该让内容向中间溢出（两边各露一部分）。
+**预测**：`center` 应该让内容向中间溢出（两边各露一部分）。
 
-实际运行时，`mainAxisFreeSpace` 是 `150 - 200 = -50`，`remainingSpace = math.max(0.0, -50) = 0`（`flex.dart:1339`），所以 `_distributeSpace` 收到 0，`leadingSpace = 0`（源码依据，`flex.dart:1336-1347`）。运行结果印证。
+**实际**：`mainAxisFreeSpace` 是 `150 - 200 = -50`，`remainingSpace = math.max(0.0, -50) = 0`（`flex.dart:1339`），所以 `_distributeSpace` 收到 0，`leadingSpace = 0`（源码依据，`flex.dart:1336-1347`）。运行结果印证。
 
 ```text
 row size=Size(150.0, 50.0)

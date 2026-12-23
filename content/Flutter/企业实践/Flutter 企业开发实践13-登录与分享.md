@@ -468,7 +468,7 @@ Future<void> onTapGuestLogin() async {
 
 - 登录结果需要早点对象化。游客登录能复用密码登录通道，前提是返回结果保留了业务返回码（`wxNeedBindPhone`/`bindOtherDevice`），只返回一个简单的 bool 处理不了这些分支。
 - 收口逻辑保持唯一。密码、验证码、微信和游客几种方式最终都汇聚到同一个 `_getUserInfo(tokenModel)`，完成保存 token、拉取用户信息和触发全局 `loginSuccess()`，这样第 5 节的 Token 管理逻辑只需要写一遍。
-- 抽象力度看规模决定。登录方式不超过四种且共用同一套服务端返回码协议时，控制器加返回码分支比 Strategy 模式更直接。等登录方式继续增加或者出现多套异构协议，再往 Strategy 演进也不晚。
+- 抽象力度看规模决定。登录方式不超过四种且共用同一套服务端返回码协议时，“控制器 + 返回码分支”比 Strategy 模式更直接。等登录方式继续增加或者出现多套异构协议，再往 Strategy 演进也不晚。
 
 #### 不这么做会怎样？
 
@@ -1130,7 +1130,7 @@ Apple 审核指南 4.8 规定，只要 App 支持任何第三方社交登录服�
 ### 设计一个统一登录架构，如何处理多平台差异、Token 管理和账号合并？
 
 1. 统一抽象层，通过 `AuthService` 接口配合 `LoginStrategy` 策略模式，让每种登录方式对应一个策略实现，业务层只调用 `AuthService.login(method)`。
-2. Token 管理，配合安全存储（Keychain / EncryptedSharedPreferences）、双 Token 机制、基于 Completer 加锁的并发安全刷新管理器以及拦截器自动 401 重试。
+2. Token 管理，配合安全存储（Keychain / EncryptedSharedPreferences）、双 Token 机制、基于 Completer + 锁的并发安全刷新管理器以及拦截器自动 401 重试。
 3. 账号合并，服务端用 `user_auths` 表关联多个绑定记录，登录时查询已有绑定，未匹配上则进入注册和绑定流程，并提供绑定已有账号的入口。
 4. 平台差异，iOS 端展示 Apple Sign In（Android 不展示），微信和 QQ 登录前检测客户端是否安装，未安装就隐藏对应入口。
 5. 降级方案，第三方登录失败时回落到手机号登录，保障用户还能正常登录。

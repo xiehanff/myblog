@@ -415,7 +415,7 @@ class StalePainter extends CustomPainter {
 
 在 240x80 的 `CustomPaint` 里分别跑两个 painter。
 
-预计正确版的渐变端点按 240x80 求值，参数域覆盖整个宽度；错误版的端点按 100x100 的 kSquare 求值，绘制 240 宽矩形时 x > 100 的区域落在端点之外。framework 侧能证明的只有 tileMode 被原样传给 `ui.Gradient.linear`（`gradient.dart:432-440`），那块区域具体显示什么颜色是 `clamp` 的引擎采样语义，不在本文源码证据范围内。
+**预测**：正确版的渐变端点按 240x80 求值，参数域覆盖整个宽度；错误版的端点按 100x100 的 kSquare 求值，绘制 240 宽矩形时 x > 100 的区域落在端点之外。framework 侧能证明的只有 tileMode 被原样传给 `ui.Gradient.linear`（`gradient.dart:432-440`），那块区域具体显示什么颜色是 `clamp` 的引擎采样语义，不在本文源码证据范围内。
 
 实际（按源码路径推演），shader 的端点坐标在 `createShader(kSquare)` 时已经折算完成。`begin.resolve(ltr).withinRect(kSquare)` 落在 `(0, 50)`、`end` 落在 `(100, 50)`（`alignment.dart:435-439` 的 `withinRect` 是纯算术，可以手算）。用它绘制 240 宽矩形时，超出 `[0, 100]` 的区域如何取色是 dart:ui 行为，本文只能推到这里。验证方式。把两个 painter 并排放进同一个 `Row`，肉眼对比右侧颜色分布。
 
@@ -447,7 +447,7 @@ class _DemoState extends State<Demo> {
 }
 ```
 
-预计中间帧是"`BoxDecoration.lerp` 的产物对象"。`color` 与 `gradient` 各自向对方方向插值（`Color.lerp` 与 `Gradient.lerp`，`box_decoration.dart:308-314`）。换成两端异族渐变（`LinearGradient` → `RadialGradient`）时，前半程是 a 的透明化、后半程是 b 的不透明化（`gradient.dart:327` 的兜底），视觉上先淡出再淡入。
+**预测**：中间帧是"`BoxDecoration.lerp` 的产物对象"。`color` 与 `gradient` 各自向对方方向插值（`Color.lerp` 与 `Gradient.lerp`，`box_decoration.dart:308-314`）。换成两端异族渐变（`LinearGradient` → `RadialGradient`）时，前半程是 a 的透明化、后半程是 b 的不透明化（`gradient.dart:327` 的兜底），视觉上先淡出再淡入。
 
 实际（按源码路径推演），中间帧 `DecorationTween.lerp` → `Decoration.lerp` 产出新的 `BoxDecoration` 实例（`decoration.dart:148-152` 在 t=0/t=1 直接返回端点对象，不新建）；中间帧实例与上一帧 `==` 不成立（字段在插值），setter 这才 `dispose` 旧 painter、`markNeedsPaint`（`proxy_box.dart:2413-2418`）。每次都先经过 `==` 短路，值没变就不重建。验证方式。在两端之间插一个自定义 `Decoration` 子类，在 `createBoxPainter` 里 `debugPrint`，动画期间应看到中间帧逐帧一条日志（首尾端点帧不必然有）。
 
@@ -462,9 +462,9 @@ grep -n "decoration.isComplex\|setIsComplexHint" rendering/proxy_box.dart
 grep -n "isComplexHint" rendering/layer.dart
 ```
 
-预计 `isComplex` 会触发某种缓存或 RepaintBoundary 的自动创建。
+**预测**：`isComplex` 会触发某种缓存或 RepaintBoundary 的自动创建。
 
-实际运行时，消费链只有三跳，且与 RepaintBoundary 无关。
+**实际**：消费链只有三跳，且与 RepaintBoundary 无关。
 
 ```text
 Decoration.isComplex（decoration.dart:72，默认 false）

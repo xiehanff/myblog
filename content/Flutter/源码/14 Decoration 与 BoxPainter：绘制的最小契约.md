@@ -377,9 +377,9 @@ class LeakyPainter extends BoxPainter {
 }
 ```
 
-预计 `RenderDecoratedBox.paint` 在装饰前后各取一次 `canvas.getSaveCount()`，应该抛 `FlutterError`。
+**预测**：`RenderDecoratedBox.paint` 在装饰前后各取一次 `canvas.getSaveCount()`，应该抛 `FlutterError`。
 
-实际运行时，抛出了 `FlutterError`，错误里包含 `ErrorSummary('LeakyDecoration painter had mismatching save and restore calls.')`、说明 save/restore 必须配对的 `ErrorDescription`、以及 `The decoration was` / `The painter was` 两条诊断属性（`rendering/proxy_box.dart:2483-2507`）。
+**实际**：抛出了 `FlutterError`，错误里包含 `ErrorSummary('LeakyDecoration painter had mismatching save and restore calls.')`、说明 save/restore 必须配对的 `ErrorDescription`、以及 `The decoration was` / `The painter was` 两条诊断属性（`rendering/proxy_box.dart:2483-2507`）。
 
 这条断言只在 debug 下存在（包在 `assert(() {...}())` 里），release 下整块被剥除。所以**"忘了 restore 的 painter 在 debug 下会响亮报错，在 release 下会静默污染后续绘制"**。写自定义 `Decoration` 时务必把 `save` / `restore` 成对写。
 
@@ -392,7 +392,7 @@ print(const BoxDecoration(shape: BoxShape.circle)
     .getClipPath(const Rect.fromLTWH(0, 0, 10, 10), TextDirection.ltr));
 ```
 
-预计 `Decoration.getClipPath` 的默认实现抛 `UnsupportedError`（`decoration.dart:194-198`），`BoxDecoration` 大概没覆写它，应该抛。
+**预测**：`Decoration.getClipPath` 的默认实现抛 `UnsupportedError`（`decoration.dart:194-198`），`BoxDecoration` 大概没覆写它，应该抛。
 
 实际输出为**两次都返回了 `Path`，没有抛异常。**
 
@@ -407,7 +407,7 @@ final r0 = Decoration.lerp(const LeakyDecoration(), const BoxDecoration(), 0.0);
 print('${r0.runtimeType}');
 ```
 
-预计两个类互不认识的 `lerp` 会走 `decoration.dart:156` 的兜底；`t = 0.5` 时不满足 `t < 0.5`，所以走 `b.lerpFrom(null, (0.5-0.5)*2.0)` = `b.lerpFrom(null, 0.0)`，即 `BoxDecoration.scale(0.0)`。
+**预测**：两个类互不认识的 `lerp` 会走 `decoration.dart:156` 的兜底；`t = 0.5` 时不满足 `t < 0.5`，所以走 `b.lerpFrom(null, (0.5-0.5)*2.0)` = `b.lerpFrom(null, 0.0)`，即 `BoxDecoration.scale(0.0)`。
 
 运行后的输出如下。
 
@@ -433,7 +433,7 @@ print('BorderSide(width:0).strokeInset=${const BorderSide(width: 0).strokeInset}
 print(const Border(top: BorderSide(width: 4), left: BorderSide(width: 8)).dimensions);
 ```
 
-预计默认 `strokeAlign = -1`，`strokeInset` 应等于 `width`。`width: 0` 时应为 0。非均匀边框的 `dimensions` 应逐边不同。
+**预测**：默认 `strokeAlign = -1`，`strokeInset` 应等于 `width`。`width: 0` 时应为 0。非均匀边框的 `dimensions` 应逐边不同。
 
 运行后的输出如下。
 

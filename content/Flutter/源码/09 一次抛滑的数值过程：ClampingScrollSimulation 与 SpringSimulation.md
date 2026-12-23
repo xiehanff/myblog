@@ -385,7 +385,7 @@ for (final t in <double>[0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.5, 2.0, 3.0]) {
 }
 ```
 
-预计 `x` 单调逼近 3177.622，`dx` 单调降到 0；`1.5s` 之后 `isDone` 为 true（因为算出的时长是 1.4987s），之后 `x` 和 `dx` 都不再变化。
+**预测**：`x` 单调逼近 3177.622，`dx` 单调降到 0；`1.5s` 之后 `isDone` 为 true（因为算出的时长是 1.4987s），之后 `x` 和 `dx` 都不再变化。
 
 运行后的输出如下。
 
@@ -414,7 +414,7 @@ for (int i = 0; i < 12; i++) {
 }
 ```
 
-预计抛滑段的总位移应该等于 `ClampingScrollSimulation(position: x, velocity: 3000)` 的 `x(∞) - x`，即 §4.4 表里的 **1308.921** 像素。
+**预测**：抛滑段的总位移应该等于 `ClampingScrollSimulation(position: x, velocity: 3000)` 的 `x(∞) - x`，即 §4.4 表里的 **1308.921** 像素。
 
 下面摘录了部分运行结果。
 
@@ -444,7 +444,7 @@ for (int i = 0; i < 12; i++) {
 }
 ```
 
-预计 `position.outOfRange` 为 true，命中分支 1，走 `ScrollSpringSimulation`。位置应该从 9700 指数式收敛到 9400，且**最终精确等于 9400**（因为 `ScrollSpringSimulation` 重写了 `x` 做 snap），活动类型是 `BallisticScrollActivity`。
+**预测**：`position.outOfRange` 为 true，命中分支 1，走 `ScrollSpringSimulation`。位置应该从 9700 指数式收敛到 9400，且**最终精确等于 9400**（因为 `ScrollSpringSimulation` 重写了 `x` 做 snap），活动类型是 `BallisticScrollActivity`。
 
 下面摘录了部分运行结果。
 

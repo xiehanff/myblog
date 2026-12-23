@@ -303,7 +303,7 @@ print('ext=$ext');
 print('toARGB32=${ext.toARGB32().toRadixString(16)}');
 ```
 
-预计 `0x33/0xFF` 与 `0x66/0xFF` 应该给出 `0.2` 和 `0.4`。`extendedSRGB` 允许 `r=1.2` 这种越界值。`toARGB32()` 必须把越界值压回 `[0,255]`。
+**预测**：`0x33/0xFF` 与 `0x66/0xFF` 应该给出 `0.2` 和 `0.4`。`extendedSRGB` 允许 `r=1.2` 这种越界值。`toARGB32()` 必须把越界值压回 `[0,255]`。
 
 运行后的输出如下。
 
@@ -325,7 +325,7 @@ try { print(ext.computeLuminance()); } catch (e) { print('THREW: ${e.runtimeType
 try { Color.alphaBlend(ext, ext); } catch (e) { print('alphaBlend THREW: ${e.runtimeType}'); }
 ```
 
-预计源码里有 `assert(colorSpace != ColorSpace.extendedSRGB)`，debug 模式下应该抛异常。
+**预测**：源码里有 `assert(colorSpace != ColorSpace.extendedSRGB)`，debug 模式下应该抛异常。
 
 运行后的输出如下。
 
@@ -348,7 +348,7 @@ final clamped = ext.withValues(colorSpace: ColorSpace.sRGB);
 print('space=${clamped.colorSpace} r=${clamped.r} g=${clamped.g} b=${clamped.b}');
 ```
 
-预计 `withValues` 的文档说"the component values are updated before transforming them to the provided `ColorSpace`"，所以两次返回的 `colorSpace` 都应该是目标值。
+**预测**：`withValues` 的文档说"the component values are updated before transforming them to the provided `ColorSpace`"，所以两次返回的 `colorSpace` 都应该是目标值。
 
 运行后的输出如下。
 
@@ -382,7 +382,7 @@ print('$hsl back=${hsl.toColor()}');
 print('hsv.withHue(0)=${hsv.withHue(0)}');
 ```
 
-预计 `fromColor` 之后 `toColor` 应该回到原色；`withHue` 只改色相，其它三项不变。
+**预测**：`fromColor` 之后 `toColor` 应该回到原色；`withHue` 只改色相，其它三项不变。
 
 运行后的输出如下。
 

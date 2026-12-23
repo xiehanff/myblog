@@ -165,9 +165,9 @@ debugPrint('${const ValueKey<int>(1) == const ValueKey<num>(1)}'); // false
 debugPrint('${const TagKey('a') == const ValueKey<String>('a')}'); // false
 ```
 
-预计第二个比较，`ValueKey<int>(1)` 和 `ValueKey<num>(1)` 的 `value` 都是 `1`，如果不看 `runtimeType` 就会相等。
+**预测**：第二个比较，`ValueKey<int>(1)` 和 `ValueKey<num>(1)` 的 `value` 都是 `1`，如果不看 `runtimeType` 就会相等。
 
-实际运行时，`false`。`runtimeType` 是 `ValueKey<int>` 与 `ValueKey<num>`，第一行判断直接返回。
+**实际**：`false`。`runtimeType` 是 `ValueKey<int>` 与 `ValueKey<num>`，第一行判断直接返回。
 
 ### 实验 2：State 到底跟着谁走
 
@@ -227,9 +227,9 @@ class ReorderLab extends StatelessWidget {
 2. 把 `reverse` 改为 `true` 并重建页面
 3. 观察
 
-预计交换顺序后，`a:1` 应该还在，因为它有 Key，`canUpdate` 在旧列表里能匹配到 key 为 `'a'` 的那个 Element。
+**预测**：交换顺序后，`a:1` 应该还在，因为它有 Key，`canUpdate` 在旧列表里能匹配到 key 为 `'a'` 的那个 Element。
 
-实际运行时，`withKeys: true` 时，屏幕上仍是 `a:1` 和 `b:0`，计数跟着标签走了；`withKeys: false` 时，屏幕上变成 `b:1` 和 `a:0`，计数留在原来的位置上，只是标签换成了 `b`。
+**实际**：`withKeys: true` 时，屏幕上仍是 `a:1` 和 `b:0`，计数跟着标签走了；`withKeys: false` 时，屏幕上变成 `b:1` 和 `a:0`，计数留在原来的位置上，只是标签换成了 `b`。
 
 这就是 `Widget.canUpdate` 那两行代码的全部后果。不带 Key 时两个 `CounterChip` 的 `key` 都是 `null`，`null == null` 成立，`runtimeType` 也相同，于是位置 0 的新 Widget 被判定为"可以更新位置 0 的旧 Element"。复用了 Element，也就复用了它里面的 `State`。
 

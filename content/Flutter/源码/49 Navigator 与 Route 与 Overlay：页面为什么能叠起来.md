@@ -389,9 +389,9 @@ LAB4 after push renderChildren=3 _OverlayEntryWidget=3 barriers(onstage)=1 barri
 LAB4 home onstage=0 home any=1
 ```
 
-预计两个页面应该产生 4 个 entry（每页 barrier + scope）。
+**预测**：两个页面应该产生 4 个 entry（每页 barrier + scope）。
 
-实际运行时，push 之后只有 **3** 个 `_OverlayEntryWidget`、`_RenderTheater` 的 render child 也是 3。
+**实际**：push 之后只有 **3** 个 `_OverlayEntryWidget`、`_RenderTheater` 的 render child 也是 3。
 
 按 4.4 节那段 `build` 的逻辑推演就能对上。`_entries` 从底到顶是
 
@@ -413,7 +413,7 @@ grep -n "Overlay(" widgets/navigator.dart | head
 grep -n "Overlay(" widgets/app.dart | head
 ```
 
-实际运行时，`navigator.dart:5939` 是 `NavigatorState.build` 里那个唯一的 `Overlay(`；`widgets/app.dart` 里 `WidgetsApp` 也用 `Overlay` 把 Navigator 与 debug banner 叠在一起。
+**实际**：`navigator.dart:5939` 是 `NavigatorState.build` 里那个唯一的 `Overlay(`；`widgets/app.dart` 里 `WidgetsApp` 也用 `Overlay` 把 Navigator 与 debug banner 叠在一起。
 
 `Navigator` 与 `Overlay` 都是普通 widget，没有"必须由框架创建"的特权。这也是 `MaterialApp.builder` 能拿到 `navigator` 参数再自己包一层的原因（第二节的 Demo 就是照这个写的）。
 
@@ -423,7 +423,7 @@ grep -n "Overlay(" widgets/app.dart | head
 grep -n "List<OverlayEntry> get overlayEntries" widgets/navigator.dart widgets/routes.dart
 ```
 
-实际运行时，`navigator.dart:247` 是 `=> const <OverlayEntry>[]`；`routes.dart:64` 是 `=> _overlayEntries`（`OverlayRoute` 的覆写）。
+**实际**：`navigator.dart:247` 是 `=> const <OverlayEntry>[]`；`routes.dart:64` 是 `=> _overlayEntries`（`OverlayRoute` 的覆写）。
 
 两行代码把继承链的必要性说清了。**想被画出来就必须经过 `OverlayRoute`**。这也解释了 `_RouteEntry.handlePush` 里那句 `assert(route.overlayEntries.isNotEmpty)`（`navigator.dart:3242`）为什么放在 `install()` 之后立刻执行。它是在检查"你确实是 OverlayRoute 的后代"。
 
@@ -434,7 +434,7 @@ grep -n "enum _RouteLifecycle" widgets/navigator.dart
 sed -n '3109,3145p' widgets/navigator.dart
 ```
 
-实际运行时，`navigator.dart:3109` 起是 `_RouteLifecycle`，包含 `add` / `adding` / `push` / `pushReplace` / `replace` / `pushing` / `idle` / `pop` / `popping` / `remove` / `dispose` / `complete` 等取值。
+**实际**：`navigator.dart:3109` 起是 `_RouteLifecycle`，包含 `add` / `adding` / `push` / `pushReplace` / `replace` / `pushing` / `idle` / `pop` / `popping` / `remove` / `dispose` / `complete` 等取值。
 
 这个状态机的分支数（十几个）远多于"push / pop"两个动作的直觉。多出来的状态主要是两类。**动画进行中**（`pushing` / `popping`）与**静默增删**（`add` / `remove` / `complete`，被 `canRemoveOrAdd` 控制）。`_flushHistoryUpdates` 里那个 `canRemoveOrAdd` 变量的作用是**一旦在栈顶遇到"完全遮住下面的 route"，它下面的 route 的增删就不需要播放动画了**。这是"从深层页面直接跳回首页"能瞬时的原因。
 
