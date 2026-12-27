@@ -6,17 +6,17 @@
 > 关联项目封装（不在本仓库）: `lib/widgets/ym_easy_refresh.dart`
 > 前置阅读: [39 NestedScrollView 源码解读](39 Flutter NestedScrollView 源码解读：外层 Header 与内层列表如何协同.md) · 后续案例: [41 刷新闪烁 Bug 排障复盘](41 从下拉刷新闪烁 Bug 到滚动体系：一次 Flutter 排障复盘.md)
 
-EasyRefresh 表面上是一个“下拉刷新、上拉加载”的容器，内部实际做了三件事：
+EasyRefresh 表面上是一个“下拉刷新、上拉加载”的容器，内部实际做了三件事。
 
 1. 给 ScrollView 注入自定义 `_ERScrollPhysics`；
 2. 用 `HeaderNotifier` 和 `FooterNotifier` 记录越界位移与任务状态；
 3. 用 Stack 把 Header/Footer 的视觉组件叠加在滚动内容上。
 
-因此，EasyRefresh 的 Bug 往往出在滚动物理、异步任务和动画生命周期交叉后的时序上，而不是某个 loading widget。
+EasyRefresh 出现异常时，可以沿着滚动物理、异步任务和动画生命周期核对先后顺序。从单个 loading widget 的表现往往看不出原因。
 
 ## 本章目标与完成标准
 
-阅读后应当能够：
+读完可以用下面几项检查自己的理解。
 
 1. 沿 `EasyRefresh → _ERScrollPhysics → IndicatorNotifier` 画出一次刷新的调用链；
 2. 区分 `triggerOffset`、`offset`、`overExtent` 和 `processedDuration` 的职责；
@@ -30,7 +30,7 @@ EasyRefresh 表面上是一个“下拉刷新、上拉加载”的容器，内�
 
 ## 一、从公开 API 看到内部结构
 
-`EasyRefresh` 有普通 child 构造和 builder 构造：
+`EasyRefresh` 有普通 child 构造和 builder 构造。
 
 下面是删去非核心参数后的简化声明，不是可以直接复制的完整构造函数签名。`childBuilder` 只把最终的 `ScrollPhysics` 交给调用方，源码明确说明这套 physics 不会自动向子树作用域传播。
 
@@ -54,7 +54,7 @@ EasyRefresh.builder({
 
 普通构造适合单一 ScrollView；`builder` 用于 NestedScrollView 等需要把生成的 physics 显式传给 outer/inner 的场景。`isNested` 只改变 notifier 对 NestedScrollView 坐标的处理，不会替调用方把 physics 接到两个 position 上。
 
-项目封装 `YMEasyRefresh.nested` 做了三件额外工作：
+项目封装 `YMEasyRefresh.nested` 做了三件额外工作。
 
 - `isNested: true`
 - `triggerAxis: Axis.vertical`
@@ -66,7 +66,7 @@ EasyRefresh.builder({
 
 ## 二、`_EasyRefreshState` 的初始化
 
-EasyRefresh 的 State 创建两套 notifier：
+EasyRefresh 的 State 创建两套 notifier。
 
 下面只摘出它们之间的依赖关系，省略了 `EasyRefreshData.userOffsetNotifier`、`onCanRefresh`、`onCanLoad`、`canProcessAfterNoMore` 和等待策略等必需或非核心参数；它是源码阅读片段，不是可直接粘贴的构造代码。
 
@@ -91,7 +91,7 @@ _data = EasyRefreshData(
 );
 ```
 
-两者共享一个 `userOffsetNotifier`。它只反映 physics 更新的阶段信号，并不代表指针事件的完整状态：`applyPhysicsToUserOffset` 开始处理用户 delta 时设为 `true`，`createBallisticSimulation` 开始处理释放/回弹时设为 `false`。因此外部 `jumpTo`、`goBallistic(0)` 或 activity 切换也可能改变它观察到的时序：
+两者共享一个 `userOffsetNotifier`。它只反映 physics 更新的阶段信号，并不代表指针事件的完整状态。`applyPhysicsToUserOffset` 开始处理用户 delta 时设为 `true`，`createBallisticSimulation` 开始处理释放/回弹时设为 `false`。因此外部 `jumpTo`、`goBallistic(0)` 或 activity 切换也可能改变它观察到的时序。
 
 | 值 | 语义 |
 | --- | --- |
@@ -102,7 +102,7 @@ _data = EasyRefreshData(
 
 ### Header/Footer 的默认替换
 
-当 `onRefresh == null` 时，EasyRefresh 会先使用显式传入的 `notRefreshHeader`；没有传入时才创建一个复制部分配置的 `NotRefreshHeader`。下面只展示后一个 fallback 分支：
+当 `onRefresh == null` 时，EasyRefresh 会先使用显式传入的 `notRefreshHeader`；没有传入时才创建一个复制部分配置的 `NotRefreshHeader`。下面只展示后一个 fallback 分支。
 
 ```dart
 Header get _header {
@@ -127,7 +127,7 @@ Header get _header {
 
 ## 三、`_ERScrollPhysics` 是核心
 
-`_ERScrollPhysics` 继承 `BouncingScrollPhysics`，默认 parent 是 `AlwaysScrollableScrollPhysics`：
+`_ERScrollPhysics` 继承 `BouncingScrollPhysics`，默认 parent 是 `AlwaysScrollableScrollPhysics`。
 
 ```dart
 class _ERScrollPhysics extends BouncingScrollPhysics {
@@ -140,7 +140,7 @@ class _ERScrollPhysics extends BouncingScrollPhysics {
 }
 ```
 
-它覆盖了三个决定交互的入口：
+它覆盖了三个决定交互的入口如下。
 
 - `applyPhysicsToUserOffset`
 - `applyBoundaryConditions`
@@ -148,7 +148,7 @@ class _ERScrollPhysics extends BouncingScrollPhysics {
 
 ### 3.1 `applyPhysicsToUserOffset`
 
-用户拖动时，physics 先判断是否已经越界，或者 Header/Footer 是否处于 clamping 越界状态：
+用户拖动时，physics 先判断是否已经越界，或者 Header/Footer 是否处于 clamping 越界状态。
 
 `applyPhysicsToUserOffset` 会先把 `userOffsetNotifier` 设为 `true`，再决定是否应用摩擦系数；它返回的是本次手势实际消费的 delta，不是直接写入 `ScrollPosition.pixels`。
 
@@ -160,7 +160,7 @@ if (!(position.outOfRange ||
 }
 ```
 
-如果正在越界，就按摩擦系数缩小手指位移；如果 Header 是 clamping 模式，还会把 Header 自己已经消费的位移加回计算坐标：
+如果正在越界，就按摩擦系数缩小手指位移；如果 Header 是 clamping 模式，还会把 Header 自己已经消费的位移加回计算坐标。
 
 ```dart
 if (headerNotifier.clamping && headerNotifier.outOfRange) {
@@ -168,11 +168,11 @@ if (headerNotifier.clamping && headerNotifier.outOfRange) {
 }
 ```
 
-这解释了一个视觉现象：Header 在变，列表的 `pixels` 却不一定变。位移被 Header notifier 消费了。
+这解释了一个视觉现象。Header 在变，列表的 `pixels` 却不一定变。位移被 Header notifier 消费了。
 
 ### 3.2 `applyBoundaryConditions`
 
-顶部 `clamping == true` 的分支是关键：
+顶部 `clamping == true` 的分支是关键。
 
 下面只保留命中顶部边界的主分支，实际源码还包含 NestedScrollView 在 `userOffsetNotifier == false` 时的特殊条件。
 
@@ -186,7 +186,7 @@ if (value < position.minScrollExtent &&
 
 `ScrollPosition.setPixels` 会把 physics 返回的 boundary 值从目标值中扣除。因而 `return value - minScrollExtent` 表示这段越界被 physics 接管，实际 `pixels` 仍停在 `minScrollExtent`，随后 `_updateIndicatorOffset` 更新 Header 位移；它不只是一个“收到越界通知”的回调。
 
-当 Header 已经有 offset，且没有进入 modeLocked 时，EasyRefresh 还会继续把变化拦住：
+当 Header 已经有 offset，且没有进入 modeLocked 时，EasyRefresh 还会继续把变化拦住。
 
 ```dart
 else if (headerNotifier._offset > 0 &&
@@ -199,14 +199,14 @@ else if (headerNotifier._offset > 0 &&
 
 ### 3.3 `createBallisticSimulation`
 
-松手或外部 activity 结束后，EasyRefresh 会先通知 Header/Footer：
+松手或外部 activity 结束后，EasyRefresh 会先通知 Header/Footer。
 
 ```dart
 headerNotifier._updateBySimulation(position, velocity);
 footerNotifier._updateBySimulation(position, velocity);
 ```
 
-然后使用组合后的越界范围创建 `BouncingScrollSimulation`：
+然后使用组合后的越界范围创建 `BouncingScrollSimulation`。
 
 ```dart
 simulation = BouncingScrollSimulation(
@@ -219,7 +219,7 @@ simulation = BouncingScrollSimulation(
 );
 ```
 
-`overExtent` 只是传给 `BouncingScrollSimulation` 的额外 leading/trailing extent，不会永久修改 `ScrollPosition.min/maxScrollExtent`。只有存在 task 且满足可处理条件时，它才会返回 `actualTriggerOffset`；典型情况是 `ready`、`processing`/`processed`（`modeLocked`）或启用 `infiniteOffset`。`noMoreLocked` 还要分情况：当 `infiniteOffset == null` 时，getter 会提前返回 0；只有配置了 `infiniteOffset`，它才会进入返回 `actualTriggerOffset` 的分支。`done` 本身不属于 `modeLocked`，不能写成“进入 done 就一定返回触发距离”。
+`overExtent` 只是传给 `BouncingScrollSimulation` 的额外 leading/trailing extent，不会永久修改 `ScrollPosition.min/maxScrollExtent`。只有存在 task 且满足可处理条件时，它才会返回 `actualTriggerOffset`。典型情况是 `ready`、`processing`/`processed`（`modeLocked`）或启用 `infiniteOffset`。`noMoreLocked` 还要分情况。当 `infiniteOffset == null` 时，getter 会提前返回 0。只有配置了 `infiniteOffset`，它才会进入返回 `actualTriggerOffset` 的分支。`done` 本身不属于 `modeLocked`，不能写成“进入 done 就一定返回触发距离”。
 
 真正创建 simulation 还受 velocity、tolerance、当前位置和 indicator 状态快照等条件控制，文章中的代码只展示了构造参数。
 
@@ -227,7 +227,7 @@ simulation = BouncingScrollSimulation(
 
 ## 四、IndicatorNotifier 状态机
 
-Header 和 Footer 共享 `IndicatorNotifier` 的大部分实现。忽略 secondary 功能的 `secondaryArmed/secondaryReady/secondaryOpen/secondaryClosing` 分支后，普通刷新主路径是：
+Header 和 Footer 共享 `IndicatorNotifier` 的大部分实现。去掉 `secondaryArmed/secondaryReady/secondaryOpen/secondaryClosing` 这条支线后，可以看到普通刷新的状态转换顺序。
 
 ```text
 inactive       没有越界
@@ -243,18 +243,18 @@ done           结束动画完成
 
 ### 4.1 拖动阶段
 
-`_updateOffset` 先计算当前越界位移，再调用 `_updateMode`：
+`_updateOffset` 先计算当前越界位移，再调用 `_updateMode`。
 
 ```dart
 _offset = _calculateOffset(position, value);
 _updateMode(oldOffset);
 ```
 
-拖动阶段中，`_offset < actualTriggerOffset` 时进入 `drag`；达到或超过阈值且手指仍按住时，未开启 `triggerWhenReach` 会进入 `armed`，开启后会直接进入 `processing`；释放后的等值分支见 4.2。
+拖动阶段中，`_offset < actualTriggerOffset` 时进入 `drag`。达到或超过阈值且手指仍按住时，未开启 `triggerWhenReach` 会进入 `armed`，开启后会直接进入 `processing`。释放后的等值分支见 4.2。
 
 ### 4.2 松手阶段
 
-`userOffsetNotifier` 从 true 变成 false 后，`_updateBySimulation` 会根据 `_releaseOffset` 和 `triggerWhenRelease` 选择：
+`userOffsetNotifier` 从 true 变成 false 后，`_updateBySimulation` 会根据 `_releaseOffset` 和 `triggerWhenRelease` 选择。
 
 - `ready`：先回弹到触发距离，再进入 processing
 - `processing`：松手立即启动任务
@@ -262,7 +262,7 @@ _updateMode(oldOffset);
 
 下面只展示 `_offset > actualTriggerOffset` 且已经释放后的分支；`_updateMode` 外层还会分别处理小于、等于阈值的情况。
 
-源码中的分支：
+源码的相关实现如下。
 
 ```dart
 if (_releaseOffset > actualTriggerOffset) {
@@ -277,11 +277,11 @@ if (_releaseOffset > actualTriggerOffset) {
 }
 ```
 
-上面的 `if` 只展示释放位移超过阈值的分支。完整状态判断是：`_offset < actualTriggerOffset` 时通常是 `drag`；恰好等于阈值时，手指仍按住会进入 `armed`（开启 `triggerWhenReach` 时例外），释放后会进入 `processing`；超过阈值但 `_releaseOffset` 没超过阈值时仍保持 `armed`。`triggerWhenReleaseNoWait` 会启动 task 但不等待其 Future，随后直接把 mode 置为 `done`，适用于不需要异步完成通知的场景。
+上面的 `if` 只展示释放位移超过阈值的分支。完整状态判断是`_offset < actualTriggerOffset` 时通常是 `drag`。恰好等于阈值时，手指仍按住会进入 `armed`（开启 `triggerWhenReach` 时例外），释放后会进入 `processing`。超过阈值但 `_releaseOffset` 没超过阈值时仍保持 `armed`。`triggerWhenReleaseNoWait` 会启动 task 但不等待其 Future，随后直接把 mode 置为 `done`，适用于不需要异步完成通知的场景。
 
 ### 4.3 任务完成阶段
 
-当 `_waitTaskResult == true`（默认值）时，`_onTask` 等待刷新或加载 Future：
+当 `_waitTaskResult == true`（默认值）时，`_onTask` 等待刷新或加载 Future。
 
 ```dart
 final res = await Future.sync(_task!);
@@ -295,7 +295,7 @@ _setMode(IndicatorMode.processed);
 
 如果 `EasyRefreshController.controlFinishRefresh` 或 `controlFinishLoad` 为 `true`，对应 notifier 的 `_waitTaskResult` 会变为 `false`。这时 `_onTask` 只启动 task，不等待 Future；业务代码必须调用 `finishRefresh`/`finishLoad`，由 `_finishTask` 设置结果并推进到 `processed`。因此“Future 完成后进入 processed”只适用于默认等待路径。
 
-`processed` 并不是“已经收起”。它会等待 `processedDuration`，然后进入 `done`：
+`processed` 并不是“已经收起”。它会等待 `processedDuration`，然后进入 `done`。
 
 ```dart
 void _scheduleProcessedCompletion(IndicatorMode oldMode) {
@@ -317,13 +317,13 @@ void _scheduleProcessedCompletion(IndicatorMode oldMode) {
 
 ## 五、为什么 `clamping` 容易出时序 Bug
 
-`clamping == true` 时，IndicatorNotifier 会创建一个独立的 `AnimationController`：
+`clamping == true` 时，IndicatorNotifier 会创建一个独立的 `AnimationController`。
 
 ```dart
 _clampingAnimationController = AnimationController.unbounded(vsync: vsync);
 ```
 
-动画 tick 中持续根据 ScrollPosition 的 pixels 计算 Header offset：
+动画 tick 中持续根据 ScrollPosition 的 pixels 计算 Header offset。
 
 ```dart
 final mOffset = calculateOffsetWithPixels(position, controller.value);
@@ -332,7 +332,7 @@ _updateMode();
 notifyListeners();
 ```
 
-`_startClampingAnimation` 又有一个互斥保护：
+`_startClampingAnimation` 又有一个互斥保护。
 
 ```dart
 if (_offset <= 0 || _clampingAnimationController!.isAnimating) {
@@ -340,7 +340,7 @@ if (_offset <= 0 || _clampingAnimationController!.isAnimating) {
 }
 ```
 
-于是可能出现下面的竞争：
+于是可能出现下面的竞争。
 
 ```text
 手指松开
@@ -360,9 +360,9 @@ animation A 仍 isAnimating, B 被 return 掉
 offset 停在触发距离, 状态无法回到 inactive
 ```
 
-如果 `processedDuration` 为零，完成态在下一帧就会执行；如果请求又很快完成，A/B 两个动画竞争的时间窗口更大。把 processedDuration 改大或改小只能改变概率，不能消除两个动画控制器之间的竞争。
+如果 `processedDuration` 为零，完成态在下一帧就会执行；如果请求又很快完成，A/B 两个动画竞争的时间窗口更大。改大或改小 processedDuration 会改变问题出现的概率，两个动画控制器仍会竞争。
 
-这类 Bug 的特征通常是：
+这类时序问题往往表现为一次很短的视觉跳变。
 
 - 指示器某一帧突然消失
 - 屏幕进入一段时间静止
@@ -375,7 +375,7 @@ offset 停在触发距离, 状态无法回到 inactive
 
 在 NestedScrollView 中，EasyRefresh 的 `_ERScrollPhysics` 会被传给 outer 和 inner。Flutter 的 `_NestedScrollCoordinator` 在手势、activity 和 ballistic 阶段同时操作两类 position。
 
-EasyRefresh 通过这两个扩展判断位置：
+EasyRefresh 通过这两个扩展判断位置。
 
 ```dart
 bool get isNestedOuter =>
@@ -389,7 +389,7 @@ bool get isNestedInner =>
 
 `isNested` 为 true 时，HeaderNotifier 会根据 outer/inner 的 viewport 和位置选择不同的计算路径。一个外部 `jumpTo` 不只是移动一个列表，NestedScrollCoordinator 可能同时调用 outer 与多个 inner 的 `localJumpTo`，最后再 `goBallistic(0)`。
 
-因此要特别警惕这些操作出现在刷新 Future 期间：
+刷新 Future 未结束前，做下列操作可能打断原有流程。
 
 - 列表数据替换
 - 依据旧 pixels 的滚动锚定
@@ -402,7 +402,7 @@ bool get isNestedInner =>
 
 ## 七、Footer-only 模式的正确理解
 
-当页面只希望 EasyRefresh 负责上拉加载时，关键是让 Header 没有刷新任务，而不是把 Header 颜色设透明：
+如果只用 EasyRefresh 做上拉加载，可以让 Header 不再接收刷新任务。把 Header 颜色设为透明只会隐藏画面，刷新任务仍会运行。
 
 ```dart
 EasyRefresh.builder(
@@ -423,7 +423,7 @@ EasyRefresh.builder(
 
 `BuilderFooter.position` 在 3.5.1 中是可选参数，默认值为 `IndicatorPosition.above`，因此上面的简化示例可以编译。若要明确表达“Footer 只参与 notifier/physics，不由 EasyRefresh 构建视觉组件”，可以显式设置 `position: IndicatorPosition.custom`；这不会改变 `onLoad` 和 Footer 状态机的职责。
 
-下拉刷新由系统组件处理：
+下拉刷新由系统组件处理，相关代码如下。
 
 ```dart
 RefreshIndicator(
@@ -435,13 +435,13 @@ RefreshIndicator(
 )
 ```
 
-系统刷新和 EasyRefresh 的 load notifier 不共用 Header 状态机，但仍共用 NestedScrollView 的滚动物理，所以必须验证：
+系统刷新和 EasyRefresh 的 load notifier 分别管理状态，但仍共用 NestedScrollView 的滚动物理。改动后要检查两个方向的通知和状态恢复是否都能完成。
 
 1. 顶部 overscroll 能被系统 RefreshIndicator 收到；
 2. 底部 overscroll 仍能被 EasyRefresh Footer 收到；
 3. 刷新后 Footer 的 `noMore` 状态被清理。
 
-EasyRefresh 原本在自己的 `_onRefresh` 中执行：
+原本由 EasyRefresh 负责刷新时，`_onRefresh` 会按下面的逻辑重置 Footer。
 
 ```dart
 if (widget.resetAfterRefresh) {
@@ -449,7 +449,7 @@ if (widget.resetAfterRefresh) {
 }
 ```
 
-一旦刷新改由系统 RefreshIndicator 触发，这段代码不会执行。项目侧需要保留一个 `EasyRefreshController`，在系统刷新完成后调用：
+改用系统 RefreshIndicator 后，这段代码不会执行。项目侧可以保留一个 `EasyRefreshController`，在系统刷新完成后手动重置 Footer。
 
 ```dart
 _easyRefreshController.resetFooter();
@@ -461,7 +461,7 @@ _easyRefreshController.resetFooter();
 
 ## 八、系统 RefreshIndicator 的阈值为什么仍然很长
 
-拆掉 EasyRefresh Header 后，闪烁消失了，但同城页先后暴露出两个新问题：
+拆掉 EasyRefresh Header 后，闪烁消失了，但同城页先后暴露出两个新问题。
 
 1. inner 列表通知在该页面到达外层时 `depth == 2`，系统默认谓词只接受 `depth == 0`，导致指示器和回调不能完整响应；
 2. 放开通知后，小距离下拉能看到指示器，松手却只会收回，必须拖很远才调用 `onRefresh`。
@@ -470,14 +470,14 @@ _easyRefreshController.resetFooter();
 
 ### 8.1 触发距离来自 viewportDimension
 
-`refresh_indicator.dart` 中有两个常量：
+`refresh_indicator.dart` 中有两个常量。
 
 ```dart
 const double _kDragContainerExtentPercentage = 0.25;
 const double _kDragSizeFactorLimit = 1.5;
 ```
 
-拖动更新进入 `_checkDragOffset`：
+拖动更新进入 `_checkDragOffset`。
 
 ```dart
 double newValue =
@@ -486,7 +486,7 @@ double newValue =
 _positionController.value = clampDouble(newValue, 0.0, 1.0);
 ```
 
-指示器在较短距离时就开始显现；继续拖动后会进入 `armed`。松手处理还有第二道检查：
+指示器在拖动较短距离时就开始出现，继续拖动会进入 `armed`。手指松开后，框架还会根据下面的条件决定是否触发刷新。
 
 ```dart
 case RefreshIndicatorStatus.armed:
@@ -503,14 +503,14 @@ case RefreshIndicatorStatus.armed:
 
 这些常量和 `_checkDragOffset` 都是 SDK 私有实现。复制整份 `RefreshIndicator` 或修改 Flutter SDK 会带来维护分叉；只调 `edgeOffset`/`displacement` 又改变不了阈值。
 
-项目保留系统绘制、吸附和完成动画，只补一条较短的公开触发路径：
+项目保留系统绘制、吸附和完成动画，只补一条较短的公开触发路径。
 
 1. `Listener` 记录手指向下的逻辑像素距离；
 2. 内层 `NotificationListener` 确认拖动从页面顶部开始；
 3. 达到与原 EasyRefresh 一致的 70px 后，在 `ScrollEndNotification` 冒泡到系统监听器之前调用 `RefreshIndicatorState.show()`；
 4. `show()` 是 Flutter 公开 API，仍由系统执行 `snap → refresh → done` 和 `onRefresh` Future。
 
-核心结构：
+核心结构如下。
 
 ```dart
 const refreshTriggerOffset = 70.0;
@@ -543,7 +543,7 @@ RefreshIndicator(
 
 ## 九、阅读源码后的调试方法
 
-不要只打印“刷新开始/刷新结束”。至少记录：
+不要只打印“刷新开始/刷新结束”。至少记录。
 
 ```text
 header.mode
@@ -558,7 +558,7 @@ position.min/maxScrollExtent
 position.activity.runtimeType
 ```
 
-然后按时间轴对齐：
+然后按时间轴对齐。
 
 | 时刻 | 观察重点 |
 | --- | --- |
@@ -569,7 +569,7 @@ position.activity.runtimeType
 | 收起结束 | mode 是否 inactive，offset 是否归零 |
 | 再次下拉 | Header/Footer 是否仍可 process |
 
-如果屏幕只“闪一下”，先确认是 widget 重建还是 notifier offset 改变。逐帧录屏与状态日志对齐后，通常能区分：
+如果屏幕只“闪一下”，先确认是 widget 重建还是 notifier offset 改变。逐帧录屏与状态日志对齐后，通常能区分。
 
 - 视觉层重建
 - 滚动坐标跳变
@@ -584,7 +584,7 @@ position.activity.runtimeType
 2. `clamping` Header 会消费越界位移，并通过独立 AnimationController 控制回弹。
 3. `processedDuration`、`triggerWhenRelease` 影响时序，但不是所有死锁的根治点。
 4. NestedScrollView 中 outer/inner 的 activity 必须和 EasyRefresh notifier 一起分析。
-5. 下拉与上拉可以拆成两个组件，但要明确谁拥有哪一段 overscroll，以及谁负责状态复位。
+5. 下拉和上拉可以各用一个组件，让两边分别管理自己的 overscroll 和状态复位。
 6. 当一个三方组件同时接管顶部和底部时，先读它的 physics，再决定是否只保留其中一个方向。
 
 7. Flutter `RefreshIndicator.displacement` 控制停靠位置，不控制触发距离；3.44.8 的默认触发距离来自 viewport 比例。

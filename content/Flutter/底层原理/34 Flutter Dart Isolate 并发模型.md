@@ -4,16 +4,16 @@
 
 ## 概念总览
 
-准确的说法是：**Dart 的每个 Isolate 内部是单线程的**——一个 Isolate 里的所有 Dart 代码默认在同一个线程（Flutter 中即主 isolate 所在线程）上顺序执行。这意味着任何 CPU 密集型计算都会阻塞 UI，导致掉帧和卡顿。但多个 Isolate 之间可以真正并行（跑在不同 CPU 核上），所以 Dart 并非"没有并行能力"，只是并行单元是 Isolate 而不是线程。
+准确的说法是**Dart 的每个 Isolate 内部是单线程的**。一个 Isolate 里的所有 Dart 代码默认在同一个线程（Flutter 中即主 isolate 所在线程）上顺序执行。这意味着任何 CPU 密集型计算都会阻塞 UI，导致掉帧和卡顿。多个 Isolate 可以在不同 CPU 核上并行执行 Dart 代码。应用用来组织这类并行任务的单位是 Isolate。
 
-Isolate 是 Dart 解决这个问题的核心机制：**一个拥有独立堆内存和事件循环的 Dart 执行环境**。它不共享可变内存，而是通过消息传递（Message Passing）通信，本质上是 Actor 并发模型在 Dart 中的实现。
+Isolate 给 Dart 代码提供独立的堆内存和事件循环。Isolate 通过消息传递（Message Passing）通信，各自持有可变状态。这是 Dart 用来实现 Actor 并发模型的方式。
 
-> 关于事件循环、微任务队列与 async/await 的调度细节，可参考官方文档：[Concurrency in Dart](https://dart.dev/language/concurrency)。
+> 关于事件循环、微任务队列与 async/await 的调度细节，可参考官方文档。[Concurrency in Dart](https://dart.dev/language/concurrency)。
 
-在 Flutter 中需要区分两个层面的"多线程"：
+Flutter 中的线程和 Isolate 对应两个不同层面。
 
-- **Engine 层的 C++ 线程**：Platform Thread、UI Thread、Raster Thread、IO Thread——这些由 Engine 管理，不是 Dart Isolate（Flutter 3.29 起 UI 线程正逐步并入 Platform Thread，见 1.6 节）
-- **Dart 层的 Isolate**：由 `Isolate.spawn`、`compute()` 等创建，是 Dart 代码级别的并发单元
+- Engine 层的 C++ 线程（Platform Thread、UI Thread、Raster Thread、IO Thread。这些由 Engine 管理，不是 Dart Isolate（Flutter 3.29 起 UI 线程正逐步并入 Platform Thread，见 1.6 节））
+- Dart 层的 Isolate（由 `Isolate.spawn`、`compute()` 等创建，是 Dart 代码级别的并发单元）
 
 两者不在同一层面，不要混淆。根 Isolate 运行在 Engine 提供的线程上，子 Isolate 则由 Dart VM 自己的线程池调度；Dart 代码无法直接操作 Engine 的 C++ 线程。
 
@@ -23,7 +23,7 @@ Isolate 是 Dart 解决这个问题的核心机制：**一个拥有独立堆内�
 
 ### 1.1 Dart 是单线程模型
 
-Dart 的执行模型是**单线程 + 事件循环（Event Loop）**：
+Dart 的执行模型是**单线程 + 事件循环（Event Loop）**。
 
 ```mermaid
 graph TD
@@ -58,7 +58,7 @@ Flutter 要求每帧（约 16.67ms @ 60fps）内完成所有 Dart 侧工作（bu
 
 ### 1.3 Isolate 的本质
 
-Isolate 是 Dart 中"隔离的执行环境"的简称。每个 Isolate 拥有：
+Isolate 是 Dart 中"隔离的执行环境"的简称。每个 Isolate 拥有。
 
 | 资源 | 说明 |
 |------|------|
@@ -67,11 +67,11 @@ Isolate 是 Dart 中"隔离的执行环境"的简称。每个 Isolate 拥有：
 | 独立的 GC（垃圾回收器） | 各自回收各自的堆 |
 | 独占的执行线程 | 同一时刻一个 Isolate 的代码只在一个线程上运行；底层 OS 线程来自 Dart VM 的线程池，会被多个 Isolate 复用 |
 
-名字中的 "Isolate"（隔离）正是对这一设计的精确描述：**内存完全隔离，不共享状态**。
+名字中的 "Isolate"（隔离）正是对这一设计的精确描述。**内存完全隔离，不共享状态**。
 
 ### 1.4 Isolate vs Thread
 
-这是最容易混淆的一点：
+这是最容易混淆的一点。
 
 | 特性 | Thread（线程） | Isolate（隔离区） |
 |------|---------------|------------------|
@@ -82,7 +82,7 @@ Isolate 是 Dart 中"隔离的执行环境"的简称。每个 Isolate 拥有：
 | 开销 | 创建开销较小 | 相对较大（独立堆、GC；同 Group 内已大幅优化，见 1.5 节） |
 | 适合场景 | 需要共享大量数据的并行计算 | 需要安全并发的独立任务 |
 
-Isolate 的设计哲学是：**通过消除共享来消除并发问题**。你不需要锁、不需要互斥量、不需要原子操作——因为根本没有共享状态。代价是通信必须通过消息传递和序列化。
+Isolate 的设计哲学是**通过消除共享来消除并发问题**。你不需要锁、不需要互斥量、不需要原子操作，因为根本没有共享状态。代价是通信必须通过消息传递和序列化。
 
 ### 1.5 Dart VM 的 Isolate 实现
 
@@ -110,20 +110,20 @@ Isolate 的设计哲学是：**通过消除共享来消除并发问题**。你�
 
 每个 Isolate 在 Dart VM 中是一个独立的执行单元，拥有上述所有资源。VM 负责线程分配和 Isolate 调度。
 
-**Isolate Group：共享堆的 Isolate 组（Dart 2.15+）**。这是理解现代 Dart Isolate 行为的关键：
+Isolate Group。共享堆的 Isolate 组（Dart 2.15+）。这是理解现代 Dart Isolate 行为的关键。
 
 - 通过 `Isolate.spawn` 创建的 Isolate 与创建者属于**同一个 Isolate Group**；`Isolate.spawnUri` 创建的则属于新的 Group
-- 同组 Isolate 共享一个托管堆（managed heap）：代码、内部数据结构、不可变对象（如字符串字面量）在组内共享，因此 spawn 同组 Isolate 非常轻量——官方数据是比旧版快 **100 倍以上**、内存占用低 **10~100 倍**
-- **可变对象仍然不允许跨 Isolate 共享**，消息传递依旧是"拷贝/转移"语义（例外：`Isolate.exit` 可以在同组内直接转移结果对象，见文末补充）
-- 消息传递规则也与 Group 相关：同组内几乎可以发送任意对象，跨组只能发送基本类型（详见第二节）
+- 同组 Isolate 共享一个托管堆（managed heap）。代码、内部数据结构、不可变对象（如字符串字面量）在组内共享，因此 spawn 同组 Isolate 非常轻量。官方数据是比旧版快 **100 倍以上**、内存占用低 **10~100 倍**
+- **可变对象仍然不允许跨 Isolate 共享**，消息传递依旧是"拷贝/转移"语义（例外，`Isolate.exit` 可以在同组内直接转移结果对象，见文末补充）
+- 消息传递规则也与 Group 相关。同组内几乎可以发送任意对象，跨组只能发送基本类型（详见第二节）
 
-> 这解释了一个常见疑惑：既然"内存完全隔离"，为什么传一个自定义对象不用序列化成 JSON？因为隔离的是**可变状态**，而不是物理内存——同组 Isolate 共享堆，VM 只需保证发送的消息对象被复制（或转移），接收方拿到的永远是自己的私有副本。
+> 这解释了一个常见疑惑。传自定义对象时无需先转成 JSON，因为 Isolate 隔离的是可变状态，实现不要求所有物理内存完全分开。同组 Isolate 共享堆，VM 只需保证发送的消息对象被复制（或转移），接收方拿到的永远是自己的私有副本。
 
 官方说明见 [dart.dev - Performance and isolate groups](https://dart.dev/language/concurrency#performance-and-isolate-groups) 与 [Dart 2.15 发布公告](https://dart.dev/blog/announcing-dart-2-15)。
 
 ### 1.6 Flutter 中的多线程（Engine C++ 线程）
 
-在 Flutter Engine 层面，有几个关键的 C++ 线程。它们是 Engine 内部概念，**不是 Dart Isolate**：
+在 Flutter Engine 层面，有几个关键的 C++ 线程。它们是 Engine 内部概念，**不是 Dart Isolate**。
 
 | 线程 | 职责 | 与 Dart Isolate 的关系 |
 |------|------|----------------------|
@@ -132,7 +132,7 @@ Isolate 的设计哲学是：**通过消除共享来消除并发问题**。你�
 | **Raster Thread** | 栅格化 layer tree，调用 Skia / Impeller | 不运行 Dart 代码 |
 | **IO Thread** | 图片解码、纹理上传等耗时 I/O | 不运行 Dart 代码 |
 
-**重要版本变化：UI 线程与平台线程的合并**。Flutter 正在把 UI 线程并入平台线程（合并后 UI 线程被移除，根 Isolate 的 Dart 代码直接运行在原生平台主线程上），目的是让 Dart 能通过 FFI 同步调用平台 API、消除两个线程间消息往返的延迟与一致性问题：
+重要版本变化，UI 线程与平台线程的合并。Flutter 正在把 UI 线程并入平台线程（合并后 UI 线程被移除，根 Isolate 的 Dart 代码直接运行在原生平台主线程上），目的是让 Dart 能通过 FFI 同步调用平台 API、消除两个线程间消息往返的延迟与一致性问题。
 
 | 平台 | 默认合并的版本 |
 |------|--------------|
@@ -150,15 +150,14 @@ Isolate 的设计哲学是：**通过消除共享来消除并发问题**。你�
 
 ### 2.1 每个 Isolate 拥有的独立资源
 
-当通过 `Isolate.spawn` 手动创建一个新的 Isolate 时（`compute()` / `Isolate.run()` 内部同样会 spawn，只是用完即毁），它拥有：
+当通过 `Isolate.spawn` 手动创建一个新的 Isolate 时（`compute()` / `Isolate.run()` 内部同样会 spawn，只是用完即毁），它拥有。
 
-- **独立的堆内存（Heap）**：有自己的 New Space（年轻代）和 Old Space（老年代）
-- **独立的事件循环**：有独立的 Event Queue 和 Microtask Queue
-- **独立的 GC**：各自进行垃圾回收，互不影响
-- **独立的 Microtask Queue**：`scheduleMicrotask` 创建的微任务只在当前 Isolate 内执行
-- **独立的 Zone**：每个 Isolate 有自己的 root zone
+- 独立的堆内存（Heap）（有自己的 New Space（年轻代）和 Old Space（老年代））
+- 独立的事件循环（有独立的 Event Queue 和 Microtask Queue）
+- 独立的 GC（各自进行垃圾回收，互不影响）
+- 独立的 Microtask Queue（`scheduleMicrotask` 创建的微任务只在当前 Isolate 内执行）
+- 独立的 Zone（每个 Isolate 有自己的 root zone）
 
-这意味着：
 
 ```dart
 // 在主 Isolate 中
@@ -172,17 +171,17 @@ final myList = [1, 2, 3];
 
 ### 2.2 隔离的后果
 
-内存隔离带来的限制：
+内存隔离带来的限制。
 
-1. **不能直接访问其他 Isolate 的对象**：没有共享内存，没有全局引用
-2. **不能共享内存**：没有 `shared_ptr`、没有 `unsafe` 指针、没有 `volatile`——Dart 根本不提供跨 Isolate 的内存共享原语（特殊 API 除外）
-3. **对象传递需要拷贝**：从一个 Isolate 发送对象到另一个 Isolate 时，对象图会被复制（或转移）过去，接收方拿到的是独立副本
+1. 不能直接访问其他 Isolate 的对象（没有共享内存，没有全局引用）
+2. 不能共享内存（没有 `shared_ptr`、没有 `unsafe` 指针、没有 `volatile`。Dart 根本不提供跨 Isolate 的内存共享原语（特殊 API 除外））
+3. 对象传递需要拷贝（从一个 Isolate 发送对象到另一个 Isolate 时，对象图会被复制（或转移）过去，接收方拿到的是独立副本）
 
 ### 2.3 对象传递的序列化规则
 
-Isolate 间传递消息时，Dart VM 对不同类型有不同处理方式。规则按发送方与接收方是否在同一个 Isolate Group 而不同（`Isolate.spawn` 创建的同组、`spawnUri` 创建的跨组）：
+Isolate 间传递消息时，Dart VM 对不同类型有不同处理方式。规则按发送方与接收方是否在同一个 Isolate Group 而不同（`Isolate.spawn` 创建的同组、`spawnUri` 创建的跨组）。
 
-**同一个 Isolate Group 内（`Isolate.spawn`，最常见的场景）**——几乎可以发送任意对象：
+同一个 Isolate Group 内（`Isolate.spawn`，最常见的场景）。几乎可以发送任意对象。
 
 | 类型 | 处理方式 | 说明 |
 |------|---------|------|
@@ -195,11 +194,11 @@ Isolate 间传递消息时，Dart VM 对不同类型有不同处理方式。规�
 | 闭包 / 函数对象 | 复制（Dart 2.15+） | 连同捕获的上下文一起复制（有隐式捕获风险，见 3.3 节） |
 | `StackTrace` 对象 | 复制（Dart 2.15+） | — |
 
-**不可发送的例外**（无论是否同组）：携带 native 资源的对象（如打开的 `Socket`、`File` 句柄）、`ReceivePort`、`Finalizer` / `NativeFinalizer`、`DynamicLibrary`（FFI）、以及被 `@pragma('vm:isolate-unsendable')` 标记的类的实例。发送它们会在运行时报 `Illegal argument in isolate message` 之类的错误。
+不可发送的例外（无论是否同组），携带 native 资源的对象（如打开的 `Socket`、`File` 句柄）、`ReceivePort`、`Finalizer` / `NativeFinalizer`、`DynamicLibrary`（FFI）、以及被 `@pragma('vm:isolate-unsendable')` 标记的类的实例。发送它们会在运行时报 `Illegal argument in isolate message` 之类的错误。
 
-**跨 Isolate Group（`spawnUri`）**——只能发送"到处都能发"的基本类型：`null`、`bool`、`int`、`double`、`String`、由字面量或标准构造器创建的 `List` / `Map` / `Set`、`TransferableTypedData`、`Capability`、`SendPort`，以及描述上述类型的 `Type` 对象。自定义类实例**不可**跨组发送——因为它属于发送方 Group 的代码，目标 Isolate 没有这个类。
+跨 Isolate Group（`spawnUri`）。只能发送"到处都能发"的基本类型。`null`、`bool`、`int`、`double`、`String`、由字面量或标准构造器创建的 `List` / `Map` / `Set`、`TransferableTypedData`、`Capability`、`SendPort`，以及描述上述类型的 `Type` 对象。自定义类实例**不可**跨组发送，因为它属于发送方 Group 的代码，目标 Isolate 没有这个类。
 
-**关于自定义对象**：
+关于自定义对象
 
 ```dart
 class User {
@@ -216,15 +215,15 @@ final user2 = await compute(_cloneUser, user); // 子 Isolate 收到的是独立
 final message = {'name': user.name, 'age': user.age};
 ```
 
-> **能发的前提是"接收方认识这个对象"且"对象不攥着 native 资源"**。日常开发里 `compute()` / `Isolate.spawn` 都是同 Group，直接发即可；只有跨 Group 或想让消息与具体类解耦（比如发给由 `spawnUri` 启动的通用 worker）时才需要拆成 Map。
+> 能发的前提是"接收方认识这个对象"且"对象不攥着 native 资源"。日常开发里 `compute()` / `Isolate.spawn` 都是同 Group，直接发即可；只有跨 Group 或想让消息与具体类解耦（比如发给由 `spawnUri` 启动的通用 worker）时才需要拆成 Map。
 
 ### 2.4 为什么不能共享对象引用
 
-注意精确表述：同一 Isolate Group 内的 Isolate **确实共享同一个堆**，但只共享代码和不可变对象；**可变对象**绝不允许被两个 Isolate 同时引用——这是设计选择，更是 GC 安全性的要求。如果两个 Isolate 可以持有同一个可变对象的引用，那么：
+注意精确表述，同一 Isolate Group 内的 Isolate **确实共享同一个堆**，但只共享代码和不可变对象；**可变对象**绝不允许被两个 Isolate 同时引用。这是设计选择，更是 GC 安全性的要求。如果两个 Isolate 可以持有同一个可变对象的引用，那么。
 
-- GC 无法独立回收——需要跨 Isolate 的 GC 协调（Stop-The-World）
-- 移动式 GC 无法安全工作——一个 Isolate 正在用的对象可能被另一个 Isolate 的 GC 移走
-- 内存可见性问题——类似多线程中 cache coherency 的困难
+- GC 无法独立回收，需要跨 Isolate 的 GC 协调（Stop-The-World）
+- 移动式 GC 无法安全工作。一个 Isolate 正在用的对象可能被另一个 Isolate 的 GC 移走
+- 内存可见性问题，类似多线程中 cache coherency 的困难
 
 Dart 通过完全隔离彻底消除了这些复杂性。
 
@@ -258,7 +257,7 @@ Future<void> main() async {
 
 ### 3.2 Isolate.spawnUri
 
-`Isolate.spawnUri` 可以从独立的 Dart 文件创建 Isolate，适用于模块化场景：
+`Isolate.spawnUri` 可以从独立的 Dart 文件创建 Isolate，适用于模块化场景。
 
 ```dart
 // worker.dart
@@ -292,11 +291,11 @@ Future<void> main() async {
 }
 ```
 
-> 注意：`spawnUri` 在 Flutter 中不太常用，因为 Flutter 的构建系统不会自动把 worker.dart 打包进去。更常见的做法是用 `Isolate.spawn` + 顶层函数。
+> `spawnUri` 在 Flutter 中不太常用，因为 Flutter 的构建系统不会自动把 worker.dart 打包进去。更常见的做法是用 `Isolate.spawn` + 顶层函数。
 
 ### 3.3 entryPoint 的签名要求
 
-`Isolate.spawn` 的 `entryPoint` 参数必须是**能用单个位置参数调用**的函数——最典型的就是顶层函数或静态方法：
+`Isolate.spawn` 的 `entryPoint` 参数必须是**能用单个位置参数调用**的函数。最典型的就是顶层函数或静态方法。
 
 ```dart
 // ✅ 顶层函数（推荐）
@@ -323,16 +322,16 @@ Future<void> main() async {
 }
 ```
 
-- 由于 Dart VM 对闭包捕获上下文的实现方式，闭包可能**隐式携带比预期更多的状态**（包括没被用到的变量），导致多余的拷贝、内存浪费，甚至因为拖进了不可发送对象而在运行时失败（跟踪 issue：[dartbug.com/36983](http://dartbug.com/36983)）
+- 由于 Dart VM 对闭包捕获上下文的实现方式，闭包可能**隐式携带比预期更多的状态**（包括没被用到的变量），导致多余的拷贝、内存浪费，甚至因为拖进了不可发送对象而在运行时失败（跟踪 issue，[dartbug.com/36983](http://dartbug.com/36983)）
 - 顶层函数 / 静态方法不捕获任何上下文，行为完全可控，也让 `Isolate.run` / `compute` 的调试名（debugName）更清晰
 
-所以实践准则是：**entryPoint 用顶层函数或静态方法，把所有需要的数据放进 message 里传过去**——这既是老版本 Dart 的硬性要求，也是新版本下的最佳实践。
+所以实践准则是**entryPoint 用顶层函数或静态方法，把所有需要的数据放进 message 里传过去**。老版本 Dart 强制要求这样写，新版本也建议采用同样的写法。
 
 ### 3.4 生命周期管理
 
-Isolate 提供了完整的生命周期管理 API：
+Isolate 提供了完整的生命周期管理 API。
 
-**监听退出**：
+监听退出
 
 ```dart
 void main() async {
@@ -353,7 +352,7 @@ void main() async {
 }
 ```
 
-**监听错误**：
+监听错误
 
 ```dart
 void main() async {
@@ -375,7 +374,7 @@ void main() async {
 }
 ```
 
-**终止 Isolate**：
+终止 Isolate
 
 ```dart
 // 优先级参数
@@ -383,9 +382,9 @@ isolate.kill(priority: Isolate.immediate);       // 立即终止
 isolate.kill(priority: Isolate.beforeNextEvent); // 在下一个事件前终止（默认）
 ```
 
-**暂停与恢复**：
+暂停与恢复
 
-暂停和恢复需要用同一个 `Capability` 作为"凭证"——`resume()` 必须传入当初 `pause()` 时使用的凭证（`pause()` 省略参数时会新建并返回一个凭证，注意接住它）：
+暂停和恢复需要用同一个 `Capability` 作为"凭证"。`resume()` 必须传入当初 `pause()` 时使用的凭证（`pause()` 省略参数时会新建并返回一个凭证，注意接住它）。
 
 ```dart
 // 用同一个 Capability 配对 pause / resume
@@ -400,7 +399,7 @@ isolate.resume(cap);
 
 ### 3.5 完整的双向通信模式
 
-双向通信是最常用的 Isolate 交互模式。核心思路是**双方各自创建 ReceivePort，并交换 SendPort**：
+两个 Isolate 要双向通信，可以各自创建 ReceivePort，再把对应的 SendPort 发给对方。
 
 ```
 Main Isolate                          Child Isolate
@@ -417,7 +416,7 @@ Main Isolate                          Child Isolate
     │          ...                          │
 ```
 
-完整代码示例：
+完整代码示例如下。
 
 ```dart
 import 'dart:isolate';
@@ -476,7 +475,7 @@ bool _isPrime(int n) {
 }
 ```
 
-主 Isolate 侧：
+主 Isolate 侧。
 
 ```dart
 import 'dart:isolate';
@@ -544,7 +543,7 @@ class WorkerClient {
 }
 ```
 
-使用：
+下面是启动后台任务并接收结果的写法。
 
 ```dart
 void main() async {
@@ -566,7 +565,7 @@ void main() async {
 }
 ```
 
-> 上面的 `WorkerClient` 用 `id` 字段来匹配请求和响应：每次请求递增 `_requestId`，子 Isolate 在响应中原样回传 `id`，主 Isolate 据此找到对应的 `Completer` 并完成它。这是 Isolate 双向通信里最常见的 Request-Response 模式。
+> 上面的 `WorkerClient` 用 `id` 字段来匹配请求和响应。每次请求递增 `_requestId`，子 Isolate 在响应中原样回传 `id`，主 Isolate 据此找到对应的 `Completer` 并完成它。这是 Isolate 双向通信里最常见的 Request-Response 模式。
 
 ---
 
@@ -586,14 +585,14 @@ Future<R> compute<M, R>(ComputeCallback<M, R> callback, M message,
 }
 ```
 
-`Isolate.run()` 是 Dart 2.19+ 提供的 API，它做了以下事情：
+`Isolate.run()` 是 Dart 2.19+ 提供的 API，它做了以下事情。
 
 1. 创建一个新的 Isolate（与当前 Isolate 同 Group，很轻量）
 2. 在新 Isolate 中执行传入的计算函数（可以是闭包）
 3. 计算完成后通过 `Isolate.exit()` 把结果**零拷贝地移交**给调用方（见文末补充节）
 4. 子 Isolate 随即自动销毁，出错时错误会原样抛给调用方
 
-一个平台差异需要注意：在 Web 平台上，**`compute()` 直接在当前事件循环里同步执行 callback，不会创建 Isolate**——因为 Web（dart2js/DDS）不支持 Isolate。API 文档见 [api.flutter.dev - compute](https://api.flutter.dev/flutter/foundation/compute.html)。
+一个平台差异在 Web 平台上，**`compute()` 直接在当前事件循环里同步执行 callback，不会创建 Isolate**，因为 Web（dart2js/DDS）不支持 Isolate。API 文档见 [api.flutter.dev - compute](https://api.flutter.dev/flutter/foundation/compute.html)。
 
 ### 4.2 compute() 的限制
 
@@ -606,7 +605,7 @@ Future<R> compute<M, R>(ComputeCallback<M, R> callback, M message,
 
 ### 4.3 compute() 的适用场景
 
-`compute()` 适合**一次性 CPU 密集型计算**：
+`compute()` 适合**一次性 CPU 密集型计算**。
 
 - 大 JSON 解析
 - 图片处理（裁剪、滤镜）
@@ -697,7 +696,7 @@ Future<Uint8List> processImage(Uint8List originalPixels) async {
 | 适用场景 | 一次性计算 | 长时间运行的后台任务 |
 | Isolate 复用 | 每次新建 | 可以保持 Isolate 持续运行 |
 
-**经验法则**：能用 `compute()` 解决的问题就不要用 `Isolate.spawn`。只有需要多次通信或长时间运行的任务才需要手动管理 Isolate。
+经验法则，能用 `compute()` 解决的问题就不要用 `Isolate.spawn`。只有需要多次通信或长时间运行的任务才需要手动管理 Isolate。
 
 ---
 
@@ -705,7 +704,7 @@ Future<Uint8List> processImage(Uint8List originalPixels) async {
 
 ### 5.1 ReceivePort
 
-`ReceivePort` 是消息的接收端，它实现了 `Stream<dynamic>` 接口（可以像普通 Stream 一样使用）：
+`ReceivePort` 是消息的接收端，它实现了 `Stream<dynamic>` 接口（可以像普通 Stream 一样使用）。
 
 ```dart
 final receivePort = ReceivePort();
@@ -725,15 +724,15 @@ await for (final message in receivePort) {
 receivePort.close();
 ```
 
-`ReceivePort` 有几个特点：
+`ReceivePort` 有几个特点。
 
-- **FIFO 顺序**：消息按发送顺序接收
-- **多来源合并**：同一个 `ReceivePort` 可以接收来自多个 `SendPort` 的消息
-- **流式 API**：因为实现了 `Stream` 接口，可以使用 `map`、`where`、`take` 等流操作
+- FIFO 顺序（消息按发送顺序接收）
+- 多来源合并（同一个 `ReceivePort` 可以接收来自多个 `SendPort` 的消息）
+- 流式 API（因为实现了 `Stream` 接口，可以使用 `map`、`where`、`take` 等流操作）
 
 ### 5.2 SendPort
 
-`SendPort` 是消息的发送端，通过 `ReceivePort.sendPort` 获取：
+`SendPort` 是消息的发送端，通过 `ReceivePort.sendPort` 获取。
 
 ```dart
 final receivePort = ReceivePort();
@@ -747,13 +746,13 @@ sendPort.send({'key': 'value'});
 
 `SendPort` 的特点如下：
 
-- **异步发送**：`send()` 是非阻塞的，立即返回
-- **类型安全**：可以发送任何"可发送"的 Dart 对象（规则见 2.3 节）
-- **单向通道**：`SendPort` 只能发送，不能接收
+- 异步发送（`send()` 是非阻塞的，立即返回）
+- 类型安全（可以发送任何"可发送"的 Dart 对象（规则见 2.3 节））
+- 单向通道（`SendPort` 负责发送，接收由另一端处理）
 
 ### 5.3 ReceivePort.first
 
-`ReceivePort.first` 是一个便利属性，用于只接收第一条消息后自动关闭：
+`ReceivePort.first` 是一个便利属性，用于只接收第一条消息后自动关闭。
 
 ```dart
 final receivePort = ReceivePort();
@@ -768,9 +767,9 @@ print(result);
 
 ### 5.4 消息的序列化与反序列化
 
-当通过 `SendPort.send()` 发送消息时，Dart VM 会进行序列化。不同类型的处理方式不同：
+当通过 `SendPort.send()` 发送消息时，Dart VM 会进行序列化。不同类型的处理方式不同。
 
-**基本类型——直接复制**：
+基本类型，直接复制
 
 ```dart
 sendPort.send(42);          // int
@@ -782,7 +781,7 @@ sendPort.send(null);        // null
 
 这些类型在 Dart VM 内部是固定大小的值类型，复制开销很小。
 
-**SendPort / ReceivePort——特殊处理**：
+SendPort / ReceivePort。特殊处理
 
 ```dart
 // 在子 Isolate 中创建，发送给主 Isolate
@@ -791,9 +790,9 @@ mainSendPort.send(childReceivePort.sendPort);
 // sendPort 对象本身不是"复制"的，而是建立了一个跨 Isolate 的通信通道
 ```
 
-**TransferableTypedData——零拷贝传输（Dart 2.3.2+）**：
+TransferableTypedData。零拷贝传输（Dart 2.3.2+）
 
-对于大型 `TypedData`（如图片的像素数据），普通的 `send()` 会完整复制数据，这可能非常耗时。`TransferableTypedData` 提供了**零拷贝**的传输方式：
+对于大型 `TypedData`（如图片的像素数据），普通的 `send()` 会完整复制数据，这可能非常耗时。`TransferableTypedData` 提供了**零拷贝**的传输方式。
 
 ```dart
 import 'dart:typed_data';
@@ -828,16 +827,16 @@ void receiverMain() async {
 }
 ```
 
-`TransferableTypedData` 的工作原理：
+`TransferableTypedData` 的工作原理。
 
 1. 创建时拷贝一份字节数据并包装（耗时与字节数成正比）
 2. 通过 `SendPort.send()` 发送时，VM **直接转移内存所有权**，发送耗时是常数（O(1)）
-3. 转移后，发送方的 `TransferableTypedData` 包装对象失效——再次 `materialize()` 会抛异常；源 `TypedData` 不受影响
+3. 转移后，发送方的 `TransferableTypedData` 包装对象失效。再次 `materialize()` 会抛异常；源 `TypedData` 不受影响
 4. 接收方通过 `materialize()` 解包（每个 transferable 只能解包一次），得到字节数据
 
-它的价值在于**解耦"准备数据"和"接收数据"的耗时**：让不敏感的一方（如后台 worker）承担 O(N) 的准备成本，让敏感的一方（如 UI Isolate）以 O(1) 拿到数据，避免接收端因大消息拷贝而卡帧。
+它的价值在于**解耦"准备数据"和"接收数据"的耗时**。让不敏感的一方（如后台 worker）承担 O(N) 的准备成本，让敏感的一方（如 UI Isolate）以 O(1) 拿到数据，避免接收端因大消息拷贝而卡帧。
 
-**对比**：
+对比如下。
 
 | 方式 | 10MB 数据传输 | 发送方数据 | 说明 |
 |------|-------------|-----------|------|
@@ -846,7 +845,7 @@ void receiverMain() async {
 
 ### 5.5 各种消息传递模式
 
-**模式一：一次性请求-响应（单向）**
+**模式一，一次性请求-响应（单向）**
 
 ```dart
 Future<int> computeInIsolate(int n) async {
@@ -867,11 +866,11 @@ class _IsolateMessage {
 }
 ```
 
-> 注意：`_IsolateMessage` 是一个自定义类，直接作为 `Isolate.spawn` 的 message 是可以的（Dart 2.15+，同 Group 内 VM 会深拷贝对象图）——前提是它的字段（这里是 `SendPort` 和 `int`）都是可发送类型。含 native 资源或跨 Group 时才必须拆解为 Map。
+> `_IsolateMessage` 是一个自定义类，直接作为 `Isolate.spawn` 的 message 是可以的（Dart 2.15+，同 Group 内 VM 会深拷贝对象图）。前提是它的字段（这里是 `SendPort` 和 `int`）都是可发送类型。含 native 资源或跨 Group 时才必须拆解为 Map。
 
-**模式二：持续通信（双向，参考第三节完整示例）**
+**模式二，持续通信（双向，参考第三节完整示例）**
 
-**模式三：多个 SendPort 写入同一个 ReceivePort**
+**模式三，多个 SendPort 写入同一个 ReceivePort**
 
 ```dart
 final receivePort = ReceivePort();
@@ -906,7 +905,7 @@ void buggyEntry(SendPort sendPort) {
 
 ### 6.2 捕获子 Isolate 的错误
 
-通过设置 `errorsAreFatal: false` 和 `onError`，可以将错误路由到主 Isolate：
+通过设置 `errorsAreFatal: false` 和 `onError`，可以将错误路由到主 Isolate。
 
 ```dart
 import 'dart:isolate';
@@ -938,14 +937,14 @@ Future<void> safeSpawnExample() async {
 }
 ```
 
-错误消息的格式固定为长度为 2 的 List：
+错误消息的格式固定为长度为 2 的 List。
 
 - `errorList[0]`：错误对象的字符串形式（`error.toString()`）
 - `errorList[1]`：堆栈跟踪的字符串形式（无堆栈时为 `null`）
 
 ### 6.3 Isolate.addErrorListener 的替代方案
 
-除了在 `spawn` 时通过 `onError` 设置，还可以在创建 Isolate 后通过 `addErrorListener` 添加：
+除了在 `spawn` 时通过 `onError` 设置，还可以在创建 Isolate 后通过 `addErrorListener` 添加。
 
 ```dart
 final isolate = await Isolate.spawn(entryPoint, receivePort.sendPort);
@@ -963,7 +962,7 @@ errorPort.listen((errorList) {
 
 ### 6.4 主 Isolate 中的错误处理
 
-在子 Isolate 的 `entryPoint` 内部，可以使用 `try-catch` 处理错误并通过 `SendPort` 通知主 Isolate：
+在子 Isolate 的 `entryPoint` 内部，可以使用 `try-catch` 处理错误并通过 `SendPort` 通知主 Isolate。
 
 ```dart
 void safeEntry(SendPort sendPort) {
@@ -1039,7 +1038,7 @@ void workerEntry(SendPort mainSendPort) {
 
 ### 7.1 图片解码
 
-Flutter 内部的 `decodeImageFromList` 已经在 IO 线程执行，不会阻塞 UI 线程。但在某些场景下（如自定义图片处理），你可能需要在 Isolate 中操作：
+Flutter 内部的 `decodeImageFromList` 已经在 IO 线程执行，不会阻塞 UI 线程。但在某些场景下（如自定义图片处理），你可能需要在 Isolate 中操作。
 
 ```dart
 import 'dart:typed_data';
@@ -1090,7 +1089,7 @@ Future<Uint8List> blurImage(Uint8List pixels, int w, int h, double r) {
 }
 ```
 
-> **Isolate.run()** 是 Dart 2.19+ 提供的更简洁的 API，推荐在 Dart SDK >= 2.19 时使用：
+> Dart 2.19+ 提供了更简洁的 **Isolate.run()**。如果 Dart SDK >= 2.19，可以用下面这种写法。
 
 ```dart
 // Dart 2.19+ 的 Isolate.run
@@ -1101,7 +1100,7 @@ final result = await Isolate.run(() {
 
 ### 7.2 JSON 解析
 
-大 JSON 文件的解析是 Isolate 最常见的应用场景之一：
+大 JSON 文件的解析是 Isolate 最常见的应用场景之一。
 
 ```dart
 import 'dart:convert';
@@ -1159,18 +1158,18 @@ class OrderController extends GetxController {
 }
 ```
 
-**性能对比**（解析 10MB JSON 的典型数据）：
+性能对比（解析 10MB JSON 的典型数据）：
 
 | 方式 | 耗时 | UI 影响 |
 |------|------|---------|
 | 主线程直接解析 | ~200-500ms | 严重卡顿（12-30 帧） |
 | `compute()` | ~200-500ms（计算时间相同） | 无卡顿 |
 
-> 注意：`compute()` 不会让计算变快——它只是把计算从 UI 线程移走了。总耗时相同，但 UI 不再阻塞。真正的并行加速需要多个 Isolate 同时工作。
+> `compute()` 不会让计算变快，它只是把计算从 UI 线程移走了。总耗时相同，但 UI 不再阻塞。真正的并行加速需要多个 Isolate 同时工作。
 
 ### 7.3 加密计算
 
-密码学运算（尤其是非对称加密）是 CPU 密集型的，适合放在 Isolate 中：
+密码学运算（尤其是非对称加密）是 CPU 密集型的，适合放在 Isolate 中。
 
 ```dart
 import 'dart:convert';
@@ -1194,7 +1193,7 @@ Future<String> getFileHash(String filePath) async {
 }
 ```
 
-对于特别大的文件，可以分块处理：
+对于特别大的文件，可以分块处理，相关代码如下。
 
 ```dart
 /// 分块计算哈希 —— 顶层函数
@@ -1226,7 +1225,7 @@ Future<String> hashLargeFile(String filePath) async {
 
 ### 7.4 数据库操作
 
-数据库查询本身通常是 IO 密集型，`async/await` 已经足够。但在查询返回大量数据需要处理时，可以用 Isolate 加速：
+数据库查询本身通常是 IO 密集型，`async/await` 已经足够。但在查询返回大量数据需要处理时，可以用 Isolate 加速。
 
 ```dart
 import 'package:flutter/foundation.dart';
@@ -1266,7 +1265,7 @@ Future<List<ProcessedData>> queryAndProcess(Database db, String sql) async {
 
 ### 7.5 Flutter 中的 Isolate 限制
 
-**核心限制：不能在子 Isolate 中调用 Flutter API**：
+核心限制，不能在子 Isolate 中调用 Flutter API
 
 ```dart
 // ❌ 以下代码在子 Isolate 中会崩溃
@@ -1281,9 +1280,9 @@ void badEntry(SendPort sendPort) {
 }
 ```
 
-原因很简单：Flutter 的 UI 系统（Widgets、Elements、RenderObjects）全部绑定在主 Isolate 上。子 Isolate 没有这些绑定，也看不到这棵树。
+原因很简单，Flutter 的 UI 系统（Widgets、Elements、RenderObjects）全部绑定在主 Isolate 上。子 Isolate 没有这些绑定，也看不到这棵树。
 
-**正确做法**：在子 Isolate 中完成计算，通过消息将结果发回主 Isolate，再更新 UI：
+正确做法，在子 Isolate 中完成计算，通过消息将结果发回主 Isolate，再更新 UI。
 
 ```dart
 // ✅ 正确模式
@@ -1300,7 +1299,7 @@ receivePort.listen((result) {
 });
 ```
 
-**`flutter_isolate` 包的扩展能力**：
+`flutter_isolate` 包的扩展能力
 
 `flutter_isolate` 是一个第三方包，允许创建可以访问 Flutter 插件（如 `SharedPreferences`）的 Isolate。但即使使用这个包，仍然不能直接操作 UI 组件。它主要用于需要在后台 Isolate 中使用平台插件（如网络请求、本地存储）的场景。
 
@@ -1313,11 +1312,11 @@ final isolate = await FlutterIsolate.spawn(entryPoint, message);
 
 > 在大多数情况下，`compute()` 或 `Isolate.run()` 已经足够。只有需要后台常驻 + 插件访问时才考虑 `flutter_isolate`。
 
-**平台通道（Platform Channel）与后台 Isolate**：
+平台通道（Platform Channel）与后台 Isolate
 
-平台通道默认只在根 Isolate 可用：Engine 只与根 Isolate 通信，`MethodChannel` 在非根 Isolate 中会路由到 `BackgroundIsolateBinaryMessenger.instance`——若尚未初始化，这里会**直接抛 `StateError`**（错误信息会提示需要先调用 `ensureInitialized`），而不是静默失败。相关官方工具分两类，解决的是两个不同的问题：
+平台通道默认只在根 Isolate 可用。Engine 只与根 Isolate 通信，`MethodChannel` 在非根 Isolate 中会路由到 `BackgroundIsolateBinaryMessenger.instance`。还没初始化就使用时，会抛出 `StateError`，提示先调 `ensureInitialized`。相关官方工具分两类，解决的是两个不同的问题。
 
-1. **`BackgroundIsolateBinaryMessenger`（Flutter 3.7+）**：主 Isolate 先取到 `RootIsolateToken` 随消息传给子 Isolate，子 Isolate 调用 `BackgroundIsolateBinaryMessenger.ensureInitialized(token)` 注册后，就可以在子 Isolate 里**发送平台消息并接收响应**（如 `MethodChannel.invokeMethod`，绝大多数插件因此可用）。但有一个边界：`setMessageHandler` 不被支持，会抛 `UnsupportedError`——平台主动推送的消息始终只送达根 Isolate：
+1. `BackgroundIsolateBinaryMessenger`（Flutter 3.7+）。主 Isolate 先取到 `RootIsolateToken` 随消息传给子 Isolate，子 Isolate 调用 `BackgroundIsolateBinaryMessenger.ensureInitialized(token)` 注册后，就可以在子 Isolate 里**发送平台消息并接收响应**（如 `MethodChannel.invokeMethod`，绝大多数插件因此可用）。但有一个边界。`setMessageHandler` 不被支持，会抛 `UnsupportedError`。平台主动推送的消息始终只送达根 Isolate。
 
 ```dart
 import 'dart:isolate';
@@ -1352,7 +1351,7 @@ Future<void> startBackgroundWorker() async {
 
 文档见 [api.flutter.dev - BackgroundIsolateBinaryMessenger](https://api.flutter.dev/flutter/services/BackgroundIsolateBinaryMessenger-class.html)。
 
-2. **`IsolateNameServer`（仅 Flutter 提供）**：`dart:isolate` 本身没有"跨 Isolate 全局注册表"，Flutter Engine 额外提供了 `IsolateNameServer`，允许用字符串名字注册/查找 `SendPort`，让任意 Isolate（比如新 spawn 的 worker）能找到主 Isolate 的回信端口。注意它只是一个"名字 → SendPort"的注册表，与平台通道无关，也不能让子 Isolate 获得调用插件的能力：
+2. `IsolateNameServer`（仅 Flutter 提供）。`dart:isolate` 本身没有"跨 Isolate 全局注册表"，Flutter Engine 额外提供了 `IsolateNameServer`，允许用字符串名字注册/查找 `SendPort`，让任意 Isolate（比如新 spawn 的 worker）能找到主 Isolate 的回信端口。注意它只是一个"名字 → SendPort"的注册表，与平台通道无关，也不能让子 Isolate 获得调用插件的能力。
 
 ```dart
 import 'dart:ui';
@@ -1372,14 +1371,14 @@ final mainSendPort = IsolateNameServer.lookupPortByName('main-port');
 
 ### 8.1 DevTools 中的 Isolate 查看
 
-在 DevTools 中可以查看当前应用的所有 Isolate：
+在 DevTools 中可以查看当前应用的所有 Isolate。
 
 1. 打开 DevTools（`flutter pub global run devtools` 或 IDE 集成）
 2. 切换到 **CPU Profiler** 页面
 3. 在顶部可以看到所有活跃的 Isolate 列表
 4. 每个 Isolate 的 CPU 使用、内存占用、GC 情况都可以监控
 
-此外，**Memory** 页面可以查看每个 Isolate 的堆内存分配情况，**Timeline** 页面可以看到各 Isolate 的事件执行时序。
+**Memory** 页面可以查看每个 Isolate 的堆内存分配情况，**Timeline** 页面可以看到各 Isolate 的事件执行时序。
 
 ### 8.2 Isolate 的创建开销
 
@@ -1394,9 +1393,9 @@ Isolate 的创建开销主要包括（下表为量级示意，实际数值依平
 | 加载代码 | ~0.1ms | 同 Group 内代码共享，几乎无开销 |
 | **总计** | **~1-2ms** | |
 
-两个官方参考数据：Isolate 的基础内存开销约为 **30KB**（来自 `Isolate.spawn` 的 API 文档）；Dart 2.15 引入 Isolate Group 后，同 Group 内 spawn 新 Isolate 比旧机制快 **100 倍以上**、内存占用低 **10~100 倍**——因为代码和内部数据结构不再需要重新初始化。
+两个官方参考数据，Isolate 的基础内存开销约为 **30KB**（来自 `Isolate.spawn` 的 API 文档）；Dart 2.15 引入 Isolate Group 后，同 Group 内 spawn 新 Isolate 比旧机制快 **100 倍以上**、内存占用低 **10~100 倍**，因为代码和内部数据结构不再需要重新初始化。
 
-另外，Dart VM 内部维护的是**线程池**（不是 Isolate 池）：Isolate 销毁后，其占用的 OS 线程会归还线程池供后续复用。Isolate 对象本身不复用，但从 Dart 代码的角度看，`Isolate.spawn` / `Isolate.run()` 在同 Group 内已经足够便宜，多数场景不需要刻意做池化。
+另外，Dart VM 内部维护的是**线程池**（不是 Isolate 池）。Isolate 销毁后，其占用的 OS 线程会归还线程池供后续复用。Isolate 对象本身不复用，但从 Dart 代码的角度看，`Isolate.spawn` / `Isolate.run()` 在同 Group 内已经足够便宜，多数场景不需要刻意做池化。
 
 ### 8.3 消息传递的延迟
 
@@ -1411,7 +1410,7 @@ Isolate 的创建开销主要包括（下表为量级示意，实际数值依平
 
 ### 8.4 何时用 Isolate vs 何时不该用
 
-**适合用 Isolate 的场景**：
+适合用 Isolate 的场景如下。
 
 - CPU 密集型计算，耗时超过 16ms（一帧的时间）
 - 大 JSON 解析（> 1MB）
@@ -1419,7 +1418,7 @@ Isolate 的创建开销主要包括（下表为量级示意，实际数值依平
 - 加密/哈希计算
 - 复杂数据结构排序/搜索
 
-**不适合用 Isolate 的场景**：
+不适合用 Isolate 的场景如下。
 
 | 场景 | 原因 | 替代方案 |
 |------|------|---------|
@@ -1429,7 +1428,7 @@ Isolate 的创建开销主要包括（下表为量级示意，实际数值依平
 | 极短的计算（< 1ms） | Isolate 创建开销 > 计算本身 | 直接在主线程执行 |
 | 简单的状态更新 | 开销不值得 | `setState` / `update()` |
 
-**决策流程**：
+决策流程如下。
 
 ```
 任务是否超过 16ms？
@@ -1443,7 +1442,7 @@ Isolate 的创建开销主要包括（下表为量级示意，实际数值依平
 
 ### 8.5 Isolate 池（Isolate Pool）模式
 
-当需要频繁执行并发任务时，每次都创建/销毁 Isolate 的开销会累积。Isolate Pool 通过**预先创建多个 Isolate** 并循环利用来解决：
+当需要频繁执行并发任务时，每次都创建/销毁 Isolate 的开销会累积。Isolate Pool 通过**预先创建多个 Isolate** 并循环利用来解决。
 
 ```
 ┌─────────────────────────────────────────────┐
@@ -1461,7 +1460,7 @@ Isolate 的创建开销主要包括（下表为量级示意，实际数值依平
 └─────────────────────────────────────────────┘
 ```
 
-简化版的 Isolate Pool 实现：
+简化版的 Isolate Pool 实现。
 
 ```dart
 import 'dart:async';
@@ -1579,7 +1578,7 @@ dynamic someWork(dynamic param) {
 }
 ```
 
-> **实际项目中**，Isolate Pool 的实现需要考虑更多细节：任务类型分发、错误处理、池大小动态调整、优雅关闭等。生产环境中可以考虑使用现成的包（如 `pool` + `compute`）。
+> **实际项目中**，Isolate Pool 的实现需要考虑更多细节。任务类型分发、错误处理、池大小动态调整、优雅关闭等。生产环境中可以考虑使用现成的包（如 `pool` + `compute`）。
 
 ---
 
@@ -1587,7 +1586,7 @@ dynamic someWork(dynamic param) {
 
 ### 1. "Isolate 就是线程"
 
-不对。Isolate 是**执行环境**（独立堆 + 事件循环 + GC），线程只是它运行所依赖的资源：一个 Isolate 同一时刻只在一个线程上执行，而 OS 线程来自 VM 线程池、可被多个 Isolate 先后复用。Thread 共享进程内存，Isolate 不共享可变状态。Isolate 的隔离性是核心设计，不是实现细节。
+不对。Isolate 是**执行环境**（独立堆 + 事件循环 + GC），线程只是它运行所依赖的资源。一个 Isolate 同一时刻只在一个线程上执行，而 OS 线程来自 VM 线程池、可被多个 Isolate 先后复用。Thread 共享进程内存，Isolate 不共享可变状态。Isolate 的隔离性是核心设计，不是实现细节。
 
 ### 2. "compute() 会自动复用 Isolate"
 
@@ -1599,7 +1598,7 @@ dynamic someWork(dynamic param) {
 
 ### 4. "Isolate 间传递自定义对象很方便 / 很麻烦"
 
-两种极端都不准确。Dart 2.15+ 在同一个 Isolate Group 内（`Isolate.spawn` / `compute` / `Isolate.run`）**可以直接发送自定义对象**，VM 会深拷贝整个对象图，不需要手动转 Map——但要注意对象图里不能含 native 资源（打开的文件、Socket 等）。反过来，"能直接发"不等于"随便发"：发送大对象图照样有拷贝成本，跨 Group（`spawnUri`）时自定义类依然发不了。另外，`entryPoint` 不推荐用闭包，原因在于闭包可能隐式捕获大量非预期状态，而非"闭包无法序列化"（2.15+ 可以）。
+两种极端都不准确。Dart 2.15+ 在同一个 Isolate Group 内（`Isolate.spawn` / `compute` / `Isolate.run`）**可以直接发送自定义对象**，VM 会深拷贝整个对象图，不需要手动转 Map，但要注意对象图里不能含 native 资源（打开的文件、Socket 等）。反过来，"能直接发"不等于"随便发"。发送大对象图照样有拷贝成本，跨 Group（`spawnUri`）时自定义类依然发不了。Dart 2.15+ 可以序列化闭包，但仍建议避免用闭包作 `entryPoint`，因为它可能隐式捕获许多用不到的状态。
 
 ### 5. "用 Isolate 处理网络请求可以提升性能"
 
@@ -1607,7 +1606,7 @@ dynamic someWork(dynamic param) {
 
 ### 6. "async/await 创建了新的线程"
 
-`async/await` 只是语法糖：编译器把它编译成基于 `Future` 的状态机，由 Event Loop 和微任务队列调度，不涉及线程切换。**同一个 Isolate 内**的 Dart 代码始终单线程执行——`await` 期间的"并发"只是事件循环在等待间隙处理别的事件，任何时刻都只有一段代码在跑。只有 `Isolate` 才是真正的并行执行。
+`async/await` 只是语法糖，编译器把它编译成基于 `Future` 的状态机，由 Event Loop 和微任务队列调度，不涉及线程切换。**同一个 Isolate 内**的 Dart 代码始终单线程执行。`await` 期间的"并发"只是事件循环在等待间隙处理别的事件，任何时刻都只有一段代码在跑。只有 `Isolate` 才是真正的并行执行。
 
 ### 7. "Isolate 越多越好"
 
@@ -1633,19 +1632,19 @@ dynamic someWork(dynamic param) {
 
 ### 性能点
 
-- **UI 卡顿**：CPU 密集型计算在主 Isolate 执行超过 16ms 会导致掉帧，应移到子 Isolate
-- **大 JSON 解析**：使用 `compute()` 将解析工作移到子 Isolate
-- **图片处理**：大量像素操作（滤镜、裁剪）应在 Isolate 中完成
-- **Isolate 创建开销**：约 1-2ms，短任务不适合用 Isolate
-- **消息传递延迟**：基本类型几乎无开销，大对象需要考虑 `TransferableTypedData`
-- **内存隔离**：每个 Isolate 有独立堆，避免创建过多 Isolate 导致内存压力
-- **GC 独立**：子 Isolate 的 GC 不会暂停主 Isolate，这是内存隔离的一个重要优势
+- UI 卡顿（CPU 密集型计算在主 Isolate 执行超过 16ms 会导致掉帧，应移到子 Isolate）
+- 大 JSON 解析（使用 `compute()` 将解析工作移到子 Isolate）
+- 图片处理（大量像素操作（滤镜、裁剪）应在 Isolate 中完成）
+- Isolate 创建开销（约 1-2ms，短任务不适合用 Isolate）
+- 消息传递延迟（基本类型几乎无开销，大对象需要考虑 `TransferableTypedData`）
+- 内存隔离（每个 Isolate 有独立堆，避免创建过多 Isolate 导致内存压力）
+- GC 独立（子 Isolate 的 GC 不会暂停主 Isolate，这是内存隔离的一个重要优势）
 
 ---
 
 ## 补充：Isolate.run()（Dart 2.19+）
 
-Dart 2.19 引入了 `Isolate.run()`，它是对 `Isolate.spawn` + `ReceivePort` 的简化封装：
+Dart 2.19 引入了 `Isolate.run()`，它是对 `Isolate.spawn` + `ReceivePort` 的简化封装。
 
 ```dart
 // 之前的方式
@@ -1664,15 +1663,15 @@ Future<int> doWork() {
 }
 ```
 
-`Isolate.run()` 的特点：
+`Isolate.run()` 的特点。
 
 - 接受一个函数（可以是闭包），在新的 Isolate 中执行
 - 自动处理 SendPort/ReceivePort 的创建和销毁
 - 执行完毕后自动销毁 Isolate
 - 子 Isolate 中的未捕获错误会以同样的异常抛给调用方（内部用 `onError` / `onExit` 监听实现）
-- **注意**：闭包会被捕获并在子 Isolate 中执行，但这要求闭包只引用可跨 Isolate 传递的值
+- 闭包会被捕获并在子 Isolate 中执行，但这要求闭包只引用可跨 Isolate 传递的值
 
-**为什么 `Isolate.run()` 回传大结果也很高效：`Isolate.exit()`**。`run()` 的最后一步是调用 `Isolate.exit(port, result)`，而不是普通的 `send()`——它同步终止当前 Isolate，并把 `result` 作为这个 Isolate 的最后一条消息发出。对原生端口，VM 会把结果的对象图**直接移交给接收方而不复制**（接收方常数时间拿到）。这解决了 worker 返回大 JSON 图时"深拷贝比计算还慢"的问题：
+为什么 `Isolate.run()` 回传大结果也很高效。`Isolate.exit()`。`run()` 用 `Isolate.exit(port, result)` 把结果送回并结束 Isolate，一次普通的 `send()` 不会结束当前 Isolate。它同步终止当前 Isolate，并把 `result` 作为这个 Isolate 的最后一条消息发出。对原生端口，VM 会把结果的对象图**直接移交给接收方而不复制**（接收方常数时间拿到）。这解决了 worker 返回大 JSON 图时"深拷贝比计算还慢"的问题。
 
 ```dart
 // 手写 spawn 时也可以显式使用 exit
@@ -1685,4 +1684,4 @@ void workerEntry(SendPort mainPort) {
 
 注意 `exit` 的两个限制：`finally` 块不会执行、已调度的异步任务不会运行；目标端口所属 Isolate 必须与当前 Isolate 同 Group（`spawnUri` 创建的跨 Group 端口会抛错）。文档见 [api.flutter.dev - Isolate.exit](https://api.flutter.dev/flutter/dart-isolate/Isolate/exit.html)。
 
-**`compute()` 与 `Isolate.run()` 怎么选**：Flutter 3.7+ 中 `compute` 内部就是 `Isolate.run`，二者能力几乎相同——Flutter 项目里用 `compute()`（享受 web 平台的兼容降级和 Flutter 生态惯例，还能指定 `debugLabel`），纯 Dart 项目（CLI / 服务端）直接用 `Isolate.run()`。
+`compute()` 与 `Isolate.run()` 怎么选，Flutter 3.7+ 中 `compute` 内部就是 `Isolate.run`，二者能力几乎相同。Flutter 项目里用 `compute()`（享受 web 平台的兼容降级和 Flutter 生态惯例，还能指定 `debugLabel`），纯 Dart 项目（CLI / 服务端）直接用 `Isolate.run()`。

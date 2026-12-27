@@ -1,25 +1,25 @@
 # 52 全局地图：从 main 到 GPU
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · Dart 3.12.2 · Engine revision 0cd610717b
+> Flutter 3.44.8 (058e0af2c2)，Dart 3.12.2 · Engine revision 0cd610717b
 > 源码路径 `packages/flutter/lib/src`（framework，本文只用锚点）；`bin/cache/pkg/sky_engine/lib/ui/`（dart:ui 的 Dart 侧声明，随 SDK 分发）
 
 ## 一、问题
 
-前面 51 篇把 framework 从 `foundation` 一路读到了 `material`。但把它们拼起来时，会撞上一个很实际的问题：
+前面 51 篇把 framework 从 `foundation` 一路读到了 `material`。但把它们拼起来时，会撞上一个很实际的问题。
 
-**`main()` 里的第一行到最后屏幕上的第一个像素之间，到底有多少段？每段归谁管？哪一段这个系列讲过了、哪一段本地根本没有源码？**
+`main()` 里的第一行到最后屏幕上的第一个像素之间，到底有多少段？每段归谁管？哪一段这个系列讲过了、哪一段本地根本没有源码？
 
-最常见的两种错误直觉：
+最常见的两种错误直觉。
 
 第一种是把 `dart:ui` 当成"引擎的黑盒"。实际上 `dart:ui` 的**Dart 侧声明是随 SDK 一起分发的本地文件**（`bin/cache/pkg/sky_engine/lib/ui/`，19 个文件），里面写着完整的类、方法、文档；只有方法的**实现**是 `@Native` 外部函数，指向引擎 C++。
 
-第二种是把"从 `runApp` 到 GPU"当成一条直线。实际它有**两个转折点**：`runApp` 之后并不立刻建树（走的是 `Timer.run`），而"一帧"不是由 framework 自己循环驱动的（由引擎回调 `onBeginFrame` / `onDrawFrame` 触发）。这两处转折决定了"什么时候树才存在"和"动画为什么能驱动重绘"。
+第二种是把"从 `runApp` 到 GPU"当成一条直线。实际它有**两个转折点**。`runApp` 之后并不立刻建树（走的是 `Timer.run`），而"一帧"不是由 framework 自己循环驱动的（由引擎回调 `onBeginFrame` / `onDrawFrame` 触发）。这两处转折决定了"什么时候树才存在"和"动画为什么能驱动重绘"。
 
 本文只给地图和指路。第 45–51 篇已经把每一段的机制讲完了，这一篇的价值是**把段与段之间的接口写清楚**，以及**明确哪些段在本地磁盘上不存在**。
 
 ## 二、最小 Demo
 
-一条能打印出"我走到了哪一段"的最小程序。它同时在三个位置打点：
+一条能打印出"我走到了哪一段"的最小程序。它同时在三个位置打点。
 
 ```dart
 import 'package:flutter/rendering.dart';
@@ -61,7 +61,7 @@ void main() {
 }
 ```
 
-这段程序的两个问题是这一篇的核心，答案都在第六节的实验里：
+这段程序的两个问题是这一篇的核心，答案都在第六节的实验里。
 
 1. **第 2 步打印的 `rootElement` 是 null 吗？** 是（实验 2）。`scheduleAttachRootWidget` 内部是 `Timer.run`，`runApp` 返回时树还不存在。
 2. **`build` 与第 3 步注册的 persistent callback 谁先跑？** build 先（实验 3）。因为 `buildScope` 是 `drawFrame` 的第一步，而 `drawFrame` 由 `RendererBinding.initInstances` 注册的第一个 persistent callback 触发，我们注册的排在它后面。
@@ -97,12 +97,12 @@ void main() {
 
 <figure class="diagram-scroll"><img src="./52 全局地图：从 main 到 GPU.assets/main-to-gpu-complete.svg" alt="从 main 到 GPU 的完整调用链：framework 与 engine 双泳道、挂根和 warm-up 分支、三个跨边界点及 drawFrame 全部阶段"></figure>
 
-图里只有三处"跨边界"：
+图里只有三处"跨边界"。
 1. `platformDispatcher.scheduleFrame()` → `PlatformConfigurationNativeApi::ScheduleFrame`（要帧）
 2. `PlatformDispatcher.onBeginFrame` / `onDrawFrame` 被引擎调用（**帧从外面来**）
 3. `_view.render(scene, ...)` → `PlatformConfigurationNativeApi::Render`（交画面）
 
-常规 vsync 帧由引擎回调驱动——framework **不驱动帧**，它只是"要求一帧"然后"等引擎叫它"。所有"每 16.7ms 跑一次"的说法都要落在这条线上：是引擎在 vsync 信号后回调 `onBeginFrame` / `onDrawFrame`，framework 在回调里跑 build/layout/paint。`scheduleFrame()` 只是"告诉引擎下次 vsync 请叫我"。启动/热重载的 warm-up frame 是例外：它由 framework 的 `scheduleWarmUpFrame`（`scheduler/binding.dart:1037`）直接触发 `handleBeginFrame` / `handleDrawFrame`，不等待 vsync（调用点：启动 `widgets/binding.dart:1952`、热重载 `rendering/binding.dart:670`）。
+常规 vsync 帧由引擎回调驱动。framework **不驱动帧**，它只是"要求一帧"然后"等引擎叫它"。所有"每 16.7ms 跑一次"的说法都要落在这条线上。是引擎在 vsync 信号后回调 `onBeginFrame` / `onDrawFrame`，framework 在回调里跑 build/layout/paint。`scheduleFrame()` 只是"告诉引擎下次 vsync 请叫我"。启动/热重载的 warm-up frame 是例外。它由 framework 的 `scheduleWarmUpFrame`（`scheduler/binding.dart:1037`）直接触发 `handleBeginFrame` / `handleDrawFrame`，不等待 vsync（调用点，启动 `widgets/binding.dart:1952`、热重载 `rendering/binding.dart:670`）。
 
 ### 4.2 段 1：binding 的建立（一次，不可逆）
 
@@ -119,7 +119,7 @@ class WidgetsFlutterBinding extends BindingBase
         WidgetsBinding {
 ```
 
-这里"7 个 mixin"不是修辞——每个 mixin 的 `initInstances` 都会在自己的构造函数链里跑一次，**顺序等于 `with` 子句的顺序**（子句靠后的先被覆写、构造时从基类往上跑）。所以 `WidgetsFlutterBinding()` 这一句会依次完成：
+这里"7 个 mixin"不是修辞。每个 mixin 的 `initInstances` 都会在自己的构造函数链里跑一次，**顺序等于 `with` 子句的顺序**（子句靠后的先被覆写、构造时从基类往上跑）。所以 `WidgetsFlutterBinding()` 这一句会依次完成。
 
 | 顺序 | mixin | 干了什么 | 展开位置 |
 |---|---|---|---|
@@ -131,7 +131,7 @@ class WidgetsFlutterBinding extends BindingBase
 | 6 | `RendererBinding` | 建 `PipelineOwner`、注册驱动一帧的 persistent frame callback（`rendering/binding.dart:61`；另一个注册点 `widget_inspector.dart:1078` 仅 debug 生效） | 卷 8（30–35） |
 | 7 | `WidgetsBinding` | 建 `BuildOwner`、`runApp`、`RootWidget` / `RootElement` | 卷 9（36–44）+ 本篇 50 |
 
-第 6 步注册的那个 callback 是这个系列的一个关键锚点：
+第 6 步注册的那个 callback 是这个系列的一个关键锚点。
 
 ```dart
 // rendering/binding.dart:61
@@ -143,7 +143,7 @@ void _handlePersistentFrameCallback(Duration timeStamp) {
 }
 ```
 
-**整条 build→layout→paint 流水线，全部发生在这一个 callback 里。**
+整条 build→layout→paint 流水线，全部发生在这一个 callback 里。
 
 ### 4.3 段 2：`runApp` 之后树还不存在
 
@@ -156,7 +156,7 @@ void scheduleAttachRootWidget(Widget rootWidget) {
 }
 ```
 
-这是全篇最容易踩的一个时序陷阱。完整的"树如何诞生"链条是：
+这是全篇最容易踩的一个时序陷阱。完整的"树如何诞生"链条是下面这样。
 
 ```text
 runApp(app)
@@ -173,7 +173,7 @@ runApp(app)
                 └─ 树建成，_rootElement != null
 ```
 
-所以：**`runApp` 返回时 `rootElement == null`，`View` 已经建好了 `RenderView`（它注册进了 `RendererBinding.renderViews`），而 Element 树要等一个 Timer。** `scheduleWarmUpFrame` 之所以存在，是为了让首帧不必等 vsync 信号——否则启动会额外多花一帧的时间。
+所以，**`runApp` 返回时 `rootElement == null`，`View` 已经建好了 `RenderView`（它注册进了 `RendererBinding.renderViews`），而 Element 树要等一个 Timer。** `scheduleWarmUpFrame` 之所以存在，是为了让首帧不必等 vsync 信号，否则启动会额外多花一帧的时间。
 
 ### 4.4 段 3–4：一帧的两半（引擎的两次回调）
 
@@ -185,12 +185,12 @@ void ensureFrameCallbacksRegistered() {
 }
 ```
 
-这两行是 framework 与引擎之间**唯一**的"帧入口"接线。之后：
+这两行是 framework 与引擎之间**唯一**的"帧入口"接线。之后会执行以下步骤。
 
 - `handleBeginFrame`（`:1226`）→ `SchedulerPhase.transientCallbacks` → 跑完所有 Ticker 的 tick。动画推进位置、`AnimationController` 通知 listener、listener 里可能 `setState` 或 `markNeedsPaint`。
 - `handleDrawFrame`（`:1338`）→ `SchedulerPhase.persistentCallbacks` → 跑 `drawFrame`；然后 `SchedulerPhase.postFrameCallbacks` → 跑收尾。
 
-**为什么要分成两半**？因为"改状态"和"渲染状态"必须分开：transient 阶段允许 `setState`（此时还没开始 build），persistent 阶段不允许（`setPixels` 里的断言就是为此）。第 4 卷第 18 篇已完整展开这五个阶段，本文只标出它在整条链上的位置。
+**为什么要分成两半**？因为"改状态"和"渲染状态"必须分开。transient 阶段允许 `setState`（此时还没开始 build），persistent 阶段不允许（`setPixels` 里的断言就是为此）。第 4 卷第 18 篇已完整展开这五个阶段，本文只标出它在整条链上的位置。
 
 ### 4.5 段 5：八个步骤，两次"跨层"
 
@@ -221,7 +221,7 @@ void drawFrame() {
 }
 ```
 
-八个步骤里有**两次跨层**：
+八个步骤里有**两次跨层**。
 
 | 步骤 | 层 | 产物 | 数据结构 |
 |---|---|---|---|
@@ -233,9 +233,9 @@ void drawFrame() {
 | ⑦ `flushSemantics` | rendering → 平台 | `SemanticsUpdate` | 语义树 |
 | ⑧ `finalizeTree` | widgets | 卸载被 deactivate 的 Element | `_inactiveElements` |
 
-**两次跨层**是：
-- **① → ③**：widgets 层的 build 产出"哪些 RenderObject 脏了"，交给 rendering 层处理。这一步没有显式数据传递，靠 `PipelineOwner` 的脏队列。
-- **⑤ → ⑥**：rendering 层的 `Layer` 树转成 `ui.Scene`。这一步是**一次真实的类型转换**：
+**两次跨层**如下。
+- ① → ③。widgets 层的 build 产出"哪些 RenderObject 脏了"，交给 rendering 层处理。这一步没有显式数据传递，靠 `PipelineOwner` 的脏队列。
+- ⑤ → ⑥。rendering 层的 `Layer` 树转成 `ui.Scene`。这一步是**一次真实的类型转换**。
 
 ```dart
 // rendering/view.dart:352-361（节选）
@@ -249,7 +249,7 @@ scene.dispose();                                        // 3. Scene 有 native �
 
 ### 4.6 边界：`dart:ui` 的 Dart 侧在本地，实现在引擎里
 
-这是本文最需要说清的一件事。`dart:ui` 也有本地可见的一半：
+这是本文最需要说清的一件事。`dart:ui` 也有本地可见的一半。
 
 ```bash
 ls /Users/hax/fvm/default/bin/cache/pkg/sky_engine/lib/ui/
@@ -281,9 +281,9 @@ void scheduleFrame() => _scheduleFrame();
 external static void _scheduleFrame();
 ```
 
-**边界的位置非常精确**：本地能看到"调用了哪个 native 符号"（`PlatformConfigurationNativeApi::Render`），看不到这个符号背后的实现。
+边界的位置非常精确，本地能看到"调用了哪个 native 符号"（`PlatformConfigurationNativeApi::Render`），看不到这个符号背后的实现。
 
-**边界之外有什么（本地磁盘上没有源码）**：
+边界之外有什么（本地磁盘上没有源码）
 
 ```bash
 ls /Users/hax/fvm/default/bin/cache/artifacts/engine/darwin-x64/
@@ -291,7 +291,7 @@ ls /Users/hax/fvm/default/bin/cache/artifacts/engine/darwin-x64/
 # icudtl.dat  const_finder.dart.snapshot  frontend_server_aot.dart.snapshot  ...
 ```
 
-`bin/cache/artifacts/engine/` 下只有**预编译产物**：`FlutterMacOS.xcframework`、`flutter_tester`、`gen_snapshot_*`、`const_finder.dart.snapshot`、`icudtl.dat`。没有 `.cc` / `.h`，没有 `source/` 目录。
+`bin/cache/artifacts/engine/` 下只有**预编译产物**。`FlutterMacOS.xcframework`、`flutter_tester`、`gen_snapshot_*`、`const_finder.dart.snapshot`、`icudtl.dat`。没有 `.cc` / `.h`，没有 `source/` 目录。
 
 | 边界之外的东西 | 作用 | 本地有源码吗 |
 |---|---|---|
@@ -345,7 +345,7 @@ ls /Users/hax/fvm/default/bin/cache/artifacts/engine/darwin-x64/
 
 ### 5.3 三次"数据结构转换"的位置
 
-整条链上只有三次真正换数据结构，记住这三次就记住了地图：
+整条链上只有三次真正换数据结构，记住这三次就记住了地图。
 
 | 转换 | 从 | 到 | 代码位置 | 谁做 |
 |---|---|---|---|---|
@@ -353,7 +353,7 @@ ls /Users/hax/fvm/default/bin/cache/artifacts/engine/darwin-x64/
 | 第二次 | `Element`（有 build 逻辑） | `RenderObject`（只管 layout/paint） | `RenderObjectElement.mount` | 卷 9 篇 44 |
 | 第三次 | `RenderObject`（有 layout/paint 方法） | `Layer`（只有绘制内容） | `RenderObject.paint` → `PaintingContext` | 卷 8 篇 35 |
 
-外加一次出界的：`Layer` → `ui.Scene`（`ContainerLayer.buildScene`，`rendering/layer.dart:1118`）。
+外加一次出界的，`Layer` → `ui.Scene`（`ContainerLayer.buildScene`，`rendering/layer.dart:1118`）。
 
 ## 六、源码实验
 
@@ -375,7 +375,7 @@ ls /Users/hax/fvm/default/bin/cache/artifacts/engine/darwin-x64/
 
 **预测**：Dart 侧声明应该在本地；C++ 应该只有二进制。
 
-**实际**：
+运行后的输出如下。
 
 ```text
 1) 19                                    ← ui/ 下 19 个 dart 文件
@@ -393,11 +393,11 @@ ls /Users/hax/fvm/default/bin/cache/artifacts/engine/darwin-x64/
    const_finder.dart.snapshot  frontend_server_aot.dart.snapshot
 ```
 
-**说明**：第 2 条的数字就是"边界的宽度"——230 个 `@Native` 声明，每一个都是一处"这里出界"。分布很集中：`painting.dart`（137）与 `text.dart`（29）占了七成，因为 `Canvas` / `Paint` / `Path` / `Paragraph` 这类绘制原语绝大多数操作都要落到引擎。`window.dart` 只有 2 条——**整个"把画面交出去"的动作只有两个 native 调用**（`Render` 与另一个），这也是为什么 4.5 节可以说"边界很窄"。
+第 2 条的数字就是"边界的宽度"。230 个 `@Native` 声明，每一个都是一处"这里出界"。分布很集中，`painting.dart`（137）与 `text.dart`（29）占了七成，因为 `Canvas` / `Paint` / `Path` / `Paragraph` 这类绘制原语绝大多数操作都要落到引擎。`window.dart` 只有 2 条。**整个"把画面交出去"的动作只有两个 native 调用**（`Render` 与另一个），这也是为什么 4.5 节可以说"边界很窄"。
 
 ### 实验 2：`rootElement` 确实是异步出现的
 
-不能直接用 `runApp`（它要求一个真实的 `FlutterView`），但可以复刻它的两步：
+不能直接用 `runApp`（它要求一个真实的 `FlutterView`），但可以复刻它的两步。
 
 ```dart
 final WidgetsBinding binding = WidgetsFlutterBinding.ensureInitialized();
@@ -408,7 +408,7 @@ await Future<void>.delayed(const Duration(milliseconds: 30));
 debugPrint('after 30ms: rootElement=${binding.rootElement}');
 ```
 
-**实际输出**：
+运行后的输出如下。
 
 ```text
 LAB17 before schedule: rootElement=null
@@ -416,9 +416,9 @@ LAB17 immediately after schedule: rootElement=null
 LAB17 after 30ms: rootElement=[root]
 ```
 
-**说明**：这是 4.3 节"`runApp` 返回时树还不存在"的直接证据。**第二行是关键**——`scheduleAttachRootWidget` 已经调用过了，`rootElement` 仍是 null，因为真正的 `attachRootWidget` 在 `Timer.run` 里。
+这是 4.3 节"`runApp` 返回时树还不存在"的直接证据。**第二行是关键**。`scheduleAttachRootWidget` 已经调用过了，`rootElement` 仍是 null，因为真正的 `attachRootWidget` 在 `Timer.run` 里。
 
-顺带一个必须记住的坑：如果调用 `scheduleAttachRootWidget` 时不包 `wrapWithDefaultView`，会直接抛错——
+顺带一个必须记住的坑。如果调用 `scheduleAttachRootWidget` 时不包 `wrapWithDefaultView`，会直接抛错。
 
 ```text
 The render object for SizedBox.shrink cannot find ancestor render object to attach to.
@@ -428,11 +428,11 @@ Try wrapping your widget in a View widget or any other widget that is backed by 
 RenderTreeRootElement to serve as the root of the render tree.
 ```
 
-**说明**：这条错误把 `wrapWithDefaultView` 的存在理由写清楚了——`RenderObjectWidget` 不能直接当渲染树的根，根必须是 `RenderTreeRootElement`（也就是 `View` 内部的 `_RawViewElement`，`widgets/view.dart:449`）。所以 `runApp` 里那层 `View` 是**渲染树能存在的前提**，不能省略。
+这条错误把 `wrapWithDefaultView` 的存在理由写清楚了。`RenderObjectWidget` 不能直接当渲染树的根，根必须是 `RenderTreeRootElement`（也就是 `View` 内部的 `_RawViewElement`，`widgets/view.dart:449`）。所以 `runApp` 里那层 `View` 是**渲染树能存在的前提**，不能省略。
 
 ### 实验 3：一帧内的打印顺序
 
-在 `testWidgets` 里注册一个自己的 persistent callback 和一个 post-frame callback，并在 `build` 里打点：
+在 `testWidgets` 里注册一个自己的 persistent callback 和一个 post-frame callback，并在 `build` 里打点。
 
 ```text
 LAB16 build, phase=SchedulerPhase.persistentCallbacks
@@ -441,9 +441,9 @@ LAB16 postFrame, phase=SchedulerPhase.postFrameCallbacks
 LAB16 renderView.layer=TransformLayer
 ```
 
-**说明**：三点。
+三点。
 
-第一，**`build` 排在自己的 persistent callback 之前**。因为 `WidgetsBinding.drawFrame` 是第一个 persistent callback（由 `RendererBinding.initInstances` 注册），我们注册的排在它后面——所以"我的 persistent callback 跑时，本帧的 build 已经做完了"。
+第一，**`build` 排在自己的 persistent callback 之前**。因为 `WidgetsBinding.drawFrame` 是第一个 persistent callback（由 `RendererBinding.initInstances` 注册），我们注册的排在它后面，所以"我的 persistent callback 跑时，本帧的 build 已经做完了"。
 
 第二，`build` 里的 phase 是 `persistentCallbacks`，与第 50 篇实验 1 一致。
 
@@ -465,7 +465,7 @@ scheduler/binding.dart:890:    platformDispatcher.onDrawFrame ??= _handleDrawFra
 
 其余命中全是文档注释里的引用（`rendering/binding.dart:595`、`widgets/binding.dart:1480` 的 method doc）。测试框架 `TestWidgetsFlutterBinding` 会走另一条路（它自己驱动帧）。
 
-**说明**：**"一帧从哪来"这个问题在 framework 里只有这一个答案**。`??=` 还说明框架不会覆盖已有的注册——这也是测试框架能替换帧来源的关键（它先注册，框架就不会再抢）。
+"一帧从哪来"这个问题在 framework 里只有这一个答案。`??=` 还说明框架不会覆盖已有的注册。这也是测试框架能替换帧来源的关键（它先注册，框架就不会再抢）。
 
 ### 实验 5：确认 `Scene` 的一次性
 
@@ -476,19 +476,19 @@ grep -n "abstract class Scene\|base class _NativeScene" bin/cache/pkg/sky_engine
 
 **实际**：`rendering/view.dart:362` 是 `scene.dispose();`；`ui/compositing.dart:12` 是 `abstract class Scene`，`:37` 是 `base class _NativeScene extends NativeFieldWrapperClass1 implements Scene`。
 
-**说明**：`Scene` 的实现在 `dart:ui` 里是 `_NativeScene`，继承自 `NativeFieldWrapperClass1`（**持有 native 指针的 Dart 包装类**）。这就是"必须手工 dispose"的原因，也是"这里已经是 native 资源"的信号。`Layer` 不需要 dispose（`LayerHandle` 只是引用计数），`Element` / `RenderObject` 由框架管理生命周期。
+`Scene` 的实现在 `dart:ui` 里是 `_NativeScene`，继承自 `NativeFieldWrapperClass1`（**持有 native 指针的 Dart 包装类**）。这就是"必须手工 dispose"的原因，也是"这里已经是 native 资源"的信号。`Layer` 不需要 dispose（`LayerHandle` 只是引用计数），`Element` / `RenderObject` 由框架管理生命周期。
 
 ## 七、结论
 
-1. 从 `main()` 到 GPU 只有**三个跨边界点**：`scheduleFrame()` → `PlatformConfigurationNativeApi::ScheduleFrame`、引擎回调 `PlatformDispatcher.onBeginFrame` / `onDrawFrame`、`FlutterView.render(scene)` → `PlatformConfigurationNativeApi::Render`。**常规 vsync 帧由引擎回调驱动，framework 通过 `scheduleFrame` 请求下一帧、被帧驱动；启动/热重载的 warm-up frame 则可由 `scheduleWarmUpFrame` 直接触发，不等待 vsync。**
-2. framework 内部的关键结构是**一条 mixin 覆写链 + 一个驱动一帧的 persistent callback**：`RendererBinding.initInstances` 注册第一个、也是 release/profile 下唯一生效的 `_handlePersistentFrameCallback`（`rendering/binding.dart:61`；debug 模式下 `WidgetInspectorService` 还会注册一个只记帧号的 `_onFrameStart`，`widgets/widget_inspector.dart:1078`），它调 `drawFrame()`；由于 `WidgetsBinding` 在 `with` 子句最后（`widgets/binding.dart:2128`），虚调用先落到它，再由 `super.drawFrame()` 回到 rendering 层。八步顺序（buildScope → super.drawFrame（内部依次 flushLayout → flushCompositingBits → flushPaint → compositeFrame → flushSemantics）→ finalizeTree）全在这条链上。
-3. 边界之外（引擎 C++、Impeller、Dart VM、平台 SDK）**本地磁盘没有源码**：`bin/cache/artifacts/engine/` 下只有 `FlutterMacOS.xcframework` / `flutter_tester` / `gen_snapshot_*` / `*.snapshot` / `icudtl.dat`，`find` 出来 0 个 `.cc` 文件。而边界**以内**的 `dart:ui` Dart 侧是本地可见的 19 个文件（`bin/cache/pkg/sky_engine/lib/ui/`），每个 `@Native` 标记就是一个出界点。
+1. 从 `main()` 到 GPU 只有**三个跨边界点**。`scheduleFrame()` → `PlatformConfigurationNativeApi::ScheduleFrame`、引擎回调 `PlatformDispatcher.onBeginFrame` / `onDrawFrame`、`FlutterView.render(scene)` → `PlatformConfigurationNativeApi::Render`。**常规 vsync 帧由引擎回调驱动，framework 通过 `scheduleFrame` 请求下一帧、被帧驱动；启动/热重载的 warm-up frame 则可由 `scheduleWarmUpFrame` 直接触发，不等待 vsync。**
+2. framework 内部的关键结构是**一条 mixin 覆写链 + 一个驱动一帧的 persistent callback**。`RendererBinding.initInstances` 注册第一个、也是 release/profile 下唯一生效的 `_handlePersistentFrameCallback`（`rendering/binding.dart:61`。debug 模式下 `WidgetInspectorService` 还会注册一个只记帧号的 `_onFrameStart`，`widgets/widget_inspector.dart:1078`），它调 `drawFrame()`。由于 `WidgetsBinding` 在 `with` 子句最后（`widgets/binding.dart:2128`），虚调用先落到它，再由 `super.drawFrame()` 回到 rendering 层。八步顺序（buildScope → super.drawFrame（内部依次 flushLayout → flushCompositingBits → flushPaint → compositeFrame → flushSemantics）→ finalizeTree）全在这条链上。
+3. 边界之外（引擎 C++、Impeller、Dart VM、平台 SDK）**本地磁盘没有源码**。`bin/cache/artifacts/engine/` 下只有 `FlutterMacOS.xcframework` / `flutter_tester` / `gen_snapshot_*` / `*.snapshot` / `icudtl.dat`，`find` 出来 0 个 `.cc` 文件。而边界**以内**的 `dart:ui` Dart 侧是本地可见的 19 个文件（`bin/cache/pkg/sky_engine/lib/ui/`），每个 `@Native` 标记就是一个出界点。
 
-**framework 能自己决定的只有"把三棵树在同一个回调里按固定顺序更新完，最后交出一个 `Scene`"；帧从哪来、像素怎么出来，都在边界之外。**
+framework 能自己决定的只有"把三棵树在同一个回调里按固定顺序更新完，最后交出一个 `Scene`"；帧从哪来、像素怎么出来，都在边界之外。
 
 ## 八、边界声明
 
-本文的第八节按约定放宽：把"不追什么 + 交给哪一篇"合并成一张对照表。
+本文的第八节按约定放宽。把"不追什么 + 交给哪一篇"合并成一张对照表。
 
 | 不追的段 | 原因 | 去哪一篇/哪一卷 |
 |---|---|---|

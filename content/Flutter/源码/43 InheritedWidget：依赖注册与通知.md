@@ -1,19 +1,19 @@
 # 43 InheritedWidget：依赖注册与通知
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `widgets/framework.dart`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `widgets/framework.dart`
 
 ## 一、问题
 
 `InheritedWidget` 的常见介绍是"祖先放数据，后代用 `dependOnInheritedWidgetOfExactType<T>()` 取"。
 
-这句话解释不了两件事：
+这句话解释不了两件事。
 
-1. **为什么"取"这个动作会建立依赖？** 一个 getter 读一下就注册进来了——这在一般的观察者模式里很少见。如果我只想读一次、不想被通知呢？
+1. **为什么"取"这个动作会建立依赖？** 一个 getter 读一下就注册进来了。这在一般的观察者模式里很少见。如果我只想读一次、不想被通知呢？
 2. **数据变了之后，是"立刻重建后代"还是"标脏等下一帧"？** 如果是后者，那它和 `setState` 走的是不是同一条路？
 
-还有第三个更少被问、但源码里很显眼的问题：**依赖是存在哪里的？** 是"父存一份孩子名单"，还是"孩子存一份父名单"，还是都有？
+还有第三个更少被问、但源码里很显眼的问题。**依赖是存在哪里的？** 是"父存一份孩子名单"，还是"孩子存一份父名单"，还是都有？
 
-答案是**都有，而且两张表的用途完全不同**：
+答案是**都有，而且两张表的用途完全不同**。
 
 - **父侧** `InheritedElement._dependents`（`:6256`）是一张 `Map<Element, Object?>`，用于**遍历通知**；
 - **子侧** `Element._dependencies`（`:5043`）是一个 `Set<InheritedElement>`，用于**退订**。
@@ -22,7 +22,7 @@
 
 ## 二、最小 Demo
 
-一个能观察"注册"和"通知"两侧动作的最小例子：
+一个能观察"注册"和通知两侧动作的最小例子。
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -92,7 +92,7 @@ class _HostState extends State<Host> {
 }
 ```
 
-点一下的输出：
+点一下的输出如下。
 
 ```text
 updateShouldNotify: 0 → 1          ← 祖先的 update 里被调
@@ -100,7 +100,7 @@ Reader.build tick=1                ← 依赖者被标脏后重建
 SilentReader.build tick=1          ← 注意：它没有依赖，是被 Column 的父链强制重建带下来的（见第六节实验 2）
 ```
 
-`Reader` 和 `SilentReader` 的差别不在"能不能读到数据"（两者都读到了），而在**读完之后有没有被登记进依赖表**。这就是"读一次"和"订阅"的分界。
+`Reader` 和 `SilentReader` 都能读到同一份数据。只有前者读取后会登记到依赖表，数据变化时才会收到通知。
 
 ## 三、入口锚点
 
@@ -150,7 +150,7 @@ InheritedWidget dependOnInheritedElement(InheritedElement ancestor, {Object? asp
 }
 ```
 
-`dependOnInheritedElement` 只有三行，但把整套机制的骨架都摆出来了：
+`dependOnInheritedElement` 只有三行，但把整套机制的骨架都摆出来了。
 
 | 行 | 动作 | 写的是哪张表 |
 |---|---|---|
@@ -158,13 +158,13 @@ InheritedWidget dependOnInheritedElement(InheritedElement ancestor, {Object? asp
 | 2 | `ancestor.updateDependencies(this, aspect)` | **父侧**：`_dependents[this] = null`（默认实现） |
 | 3 | `return ancestor.widget as InheritedWidget` | 不写表，返回数据 |
 
-第 1 步是"我依赖谁"，第 2 步是"谁依赖我"。**两张表的方向相反，缺一不可**：通知时从父往子走（需要父侧表），撤销依赖时从子往父走（需要子侧表）。这就是为什么 `dependOnInheritedElement` 必须写两次表。
+第 1 步是"我依赖谁"，第 2 步是"谁依赖我"。**两张表的方向相反，缺一不可**。通知时从父往子走（需要父侧表），撤销依赖时从子往父走（需要子侧表）。这就是为什么 `dependOnInheritedElement` 必须写两次表。
 
-第 3 步要单独说一句：返回值是 **`ancestor.widget`**，即当前那一帧的 Widget 实例。所以 `dependOnInheritedWidgetOfExactType<T>()` 返回的 `T` 是 Widget，而不是 Element——数据字段在 Widget 上（`@immutable`），不在 Element 上。
+第 3 步要单独说一句。返回值是 **`ancestor.widget`**，即当前那一帧的 Widget 实例。所以 `dependOnInheritedWidgetOfExactType<T>()` 返回 `T` 类型的 Widget。Element 负责保存查找结果。数据字段在 Widget 上（`@immutable`），不在 Element 上。
 
 ### 4.2 查找靠的是一张预建的哈希表，不是父链爬行
 
-第 1 步的 `_inheritedElements?[T]` 看起来像一次普通的 Map 查找。它的建立方式在 `InheritedElement._updateInheritance` 里：
+第 1 步的 `_inheritedElements?[T]` 看起来像一次普通的 Map 查找。它的建立方式在 `InheritedElement._updateInheritance` 里。
 
 ```dart
 // framework.dart:6258-6264
@@ -177,7 +177,7 @@ void _updateInheritance() {
 }
 ```
 
-而 `Element._updateInheritance` 只是一行"继承父节点的表"：
+而 `Element._updateInheritance` 只是一行"继承父节点的表"。
 
 ```dart
 // framework.dart:5116-5119
@@ -189,13 +189,13 @@ void _updateInheritance() {
 
 **为什么普通 Element 只是复制引用，而 `InheritedElement` 要 `put` 一次？** 因为普通 Element 不需要在表里留下自己，只有 `InheritedElement` 才是"可被依赖的对象"。所以每个 `InheritedElement` 都会把自己插入表里，key 是 `widget.runtimeType`，value 是 `this`。
 
-**底层结构见第六篇**——那里讲了为什么用 `PersistentHashMap` 而不是普通 `Map`（"每个 Element 持有一份完整祖先表"这件事靠路径复制才便宜）。本文不重复。
+底层结构见第六篇。那里讲了用 `PersistentHashMap` 代替普通 `Map` 的原因（"每个 Element 持有一份完整祖先表"这件事靠路径复制才便宜）。本文不重复。
 
-`_inheritedElements` 的 key 是 `Type`，也就是 `widget.runtimeType`。所以 `dependOnInheritedWidgetOfExactType<Tick>()` 里的 `T` **必须精确匹配祖先的 `runtimeType`**。写 `dependOnInheritedWidgetOfExactType<InheritedWidget>()` 是查不到的——这也解释了方法名里 "ExactType" 的含义。
+`_inheritedElements` 的 key 是 `Type`，也就是 `widget.runtimeType`。所以 `dependOnInheritedWidgetOfExactType<Tick>()` 里的 `T` **必须精确匹配祖先的 `runtimeType`**。写 `dependOnInheritedWidgetOfExactType<InheritedWidget>()` 是查不到的。这也解释了方法名里 "ExactType" 的含义。
 
 ### 4.3 通知：父的 `update` 里走出来的一整条链
 
-数据变化由**祖先自己 rebuild 时**顺手通知，而不是通过 `setState` 传播：
+祖先重建时会直接通知依赖方，无须再通过 `setState` 转发。
 
 ```dart
 // framework.dart:6142-6152（节选）
@@ -210,7 +210,7 @@ void update(ProxyWidget newWidget) {
 }
 ```
 
-`InheritedElement` 重写 `updated`，在这里插入 `updateShouldNotify`：
+`InheritedElement` 重写 `updated`，在这里插入 `updateShouldNotify`。
 
 ```dart
 // framework.dart:6395-6399
@@ -259,15 +259,15 @@ void notifyDependent(covariant InheritedWidget oldWidget, Element dependent) {
 }
 ```
 
-`notifyDependent` 的最后落点是 `dependent.didChangeDependencies()`，而 `Element.didChangeDependencies`（`:5190`）只做 `markNeedsBuild()`（第四十、四十一篇已确认）。所以**"通知"的全部效果就是"把依赖者标脏"**——并不立刻重建，也不去同步调用后代的 `build`。它和 `setState` 走的是**同一条脏列表链路**（第四十二篇）。
+`notifyDependent` 的最后落点是 `dependent.didChangeDependencies()`，而 `Element.didChangeDependencies`（`:5190`）只做 `markNeedsBuild()`（第四十、四十一篇已确认）。所以**通知的全部效果就是"把依赖者标脏"**。并不立刻重建，也不去同步调用后代的 `build`。它和 `setState` 走的是**同一条脏列表链路**（第四十二篇）。
 
-这解释了一个常见疑问："为什么改了 `InheritedWidget` 里的数据，后代的 `build` 不会立刻执行？"因为通知只到 `markNeedsBuild` 为止，`build` 要等下一帧 `buildScope` 的冲刷。
+这解释了一个常见疑问。"为什么改了 `InheritedWidget` 里的数据，后代的 `build` 不会立刻执行？"因为通知只到 `markNeedsBuild` 为止，`build` 要等下一帧 `buildScope` 的冲刷。
 
-**`_dependents.keys` 的遍历顺序是 `HashMap` 的顺序**，不稳定。所以 `notifyClients` 不保证按树序通知——不过这不重要，因为最终都只是标脏，真正的 build 顺序由 `Element._sort`（`:3616`）按 `depth` 决定（第四十二篇）。
+**`_dependents.keys` 的遍历顺序是 `HashMap` 的顺序**，不稳定。所以 `notifyClients` 不保证按树序通知。不过这不重要，因为最终都只是标脏，真正的 build 顺序由 `Element._sort`（`:3616`）按 `depth` 决定（第四十二篇）。
 
 ### 4.4 通知只能被"覆盖"，不能被"追加"
 
-`updateShouldNotify` 的默认实现不存在——它是抽象方法：
+`updateShouldNotify` 的默认实现不存在。它是抽象方法。
 
 ```dart
 // framework.dart:1873-1874
@@ -277,7 +277,7 @@ bool updateShouldNotify(covariant InheritedWidget oldWidget);
 
 `InheritedElement.updated` 里的调用形式是 `if (updateShouldNotify(oldWidget)) super.updated(...)`，也就是**要么通知全部依赖者，要么一个都不通知**。
 
-想做"只通知一部分"（比如按 aspect 过滤），需要重写 `updateDependencies` / `notifyDependent`：
+想做"只通知一部分"（比如按 aspect 过滤），需要重写 `updateDependencies` / `notifyDependent`。
 
 ```dart
 // framework.dart:6350-6353（默认实现）
@@ -295,7 +295,7 @@ void setDependencies(Element dependent, Object? value) {
 }
 ```
 
-所以 `_dependents` 的 value 类型是 `Object?`——默认全是 `null`，子类可以用它存"这个依赖者关心的 aspect"。`InheritedModel` 就是这么做的（`inherited_model.dart:224` 的 `updateDependencies`、`:239` 的 `notifyDependent`）。
+所以 `_dependents` 的 value 类型是 `Object?`。默认全是 `null`，子类可以用它存"这个依赖者关心的 aspect"。`InheritedModel` 就是这么做的（`inherited_model.dart:224` 的 `updateDependencies`、`:239` 的 `notifyDependent`）。
 
 这就是 `aspect` 参数的用途。`dependOnInheritedWidgetOfExactType<T>({Object? aspect})` 里的 `aspect` 不会进入子侧的 `_dependencies`（那只是个 `Set`），它被 `updateDependencies` 交给父侧存起来，供 `notifyDependent` 决定要不要通知。**默认实现把它丢掉了**（存 `null`），所以 `aspect` 只对重写过这两个方法的子类有意义。
 
@@ -329,13 +329,13 @@ void removeDependent(Element dependent) {
 }
 ```
 
-三件事值得看：
+三件事值得看。
 
-1. **退订发生在 `_ensureDeactivated` 而不是 `deactivate`**。因为 `deactivate` 可能抛异常（`_ensureDeactivated` 在 `finally` 语义下被调），而"清依赖"必须尽力完成。
-2. **`_dependencies` 故意不清**。注释写明了原因：`activate()` 会用它判断"原本有没有依赖"，从而决定要不要补调 `didChangeDependencies`（第四十一篇 4.3）。真正的清空在 `Element.activate:4762`（`_dependencies?.clear()`）。
-3. **`_inheritedElements = null` 立刻清掉**。因为祖先表反映的是"当前祖先链"，一旦离树就作废——不能留到 `activate` 再用（搬运后祖先链可能完全不同，`activate` 里会重新 `_updateInheritance()`）。
+1. 退订由 `_ensureDeactivated` 处理，`deactivate` 只执行移除的一部分工作。因为 `deactivate` 可能抛异常（`_ensureDeactivated` 在 `finally` 语义下被调），而"清依赖"必须尽力完成。
+2. `_dependencies` 故意不清。注释写明了原因。`activate()` 会用它判断"原本有没有依赖"，从而决定要不要补调 `didChangeDependencies`（第四十一篇 4.3）。真正的清空在 `Element.activate:4762`（`_dependencies?.clear()`）。
+3. `_inheritedElements = null` 立刻清掉。因为祖先表反映的是"当前祖先链"，一旦离树就作废。不能留到 `activate` 再用（搬运后祖先链可能完全不同，`activate` 里会重新 `_updateInheritance()`）。
 
-这是一个典型的"**两张表清理时机不同**"的设计：
+这是一个典型的"**两张表清理时机不同**"的设计。
 
 | 表 | 清理时机 | 为什么 |
 |---|---|---|
@@ -345,7 +345,7 @@ void removeDependent(Element dependent) {
 
 ### 4.6 `didChangeDependencies` 之后发生了什么
 
-第四节 4.3 已经确认：`notifyDependent` → `didChangeDependencies` → `markNeedsBuild`。对 `StatefulElement` 还多一步（第四十一篇）：
+第四节 4.3 已经确认。`notifyDependent` → `didChangeDependencies` → `markNeedsBuild`。对 `StatefulElement` 还多一步（第四十一篇）。
 
 ```text
 InheritedElement.notifyClients                     :6414
@@ -359,7 +359,7 @@ InheritedElement.notifyClients                     :6414
                            └─ [用户代码] → super → markNeedsBuild
 ```
 
-对 `StatelessElement` 来说，`didChangeDependencies` 就是 `markNeedsBuild`，仅此而已。对 `StatefulElement` 它还会点亮 `_didChangeDependencies`，从而在 `performRebuild` 开头多调一次 `State.didChangeDependencies`。**所以"依赖变化"对两种 Element 的可见效果不同：Stateless 只是重 build，Stateful 还会多收到一个回调。**
+对 `StatelessElement` 来说，`didChangeDependencies` 就是 `markNeedsBuild`，仅此而已。对 `StatefulElement` 它还会点亮 `_didChangeDependencies`，从而在 `performRebuild` 开头多调一次 `State.didChangeDependencies`。**所以"依赖变化"对两种 Element 的可见效果不同，Stateless 只是重 build，Stateful 还会多收到一个回调。**
 
 ## 五、核心对象：两张依赖表
 
@@ -377,7 +377,7 @@ InheritedElement.notifyClients                     :6414
 | 清空时机 | 离树时**不清**，回树时清 | 离树时立刻清 |
 | 缺了它会怎样 | 无法退订，父的通知表会留着死 Element | 无法通知，依赖形同虚设 |
 
-**一句话区分**：**子侧表用于退订，父侧表用于通知。**`dependOnInheritedElement` 那三行里有两行就是在同时维护这两张表。
+一句话区分，**子侧表用于退订，父侧表用于通知。**`dependOnInheritedElement` 那三行里有两行就是在同时维护这两张表。
 
 ## 六、源码实验
 
@@ -388,7 +388,7 @@ cd $(dirname $(dirname $(which flutter)))/packages/flutter/lib/src/widgets
 grep -n "_inheritedElements = \|_inheritedElements?\[" framework.dart
 ```
 
-**实际**（输出）：
+运行后的输出如下。
 
 ```text
 5042:  PersistentHashMap<Type, InheritedElement>? _inheritedElements;
@@ -397,11 +397,11 @@ grep -n "_inheritedElements = \|_inheritedElements?\[" framework.dart
 6263:    _inheritedElements = incomingWidgets.put(widget.runtimeType, this);  ← InheritedElement 插入自己
 ```
 
-**说明**：`5083` 的 `T` 是调用方传的泛型实参，`6263` 的 key 是 `widget.runtimeType`。两者必须精确相等。所以给 `InheritedWidget` 加一层子类（`class MyTick extends Tick`）会让 `dependOnInheritedWidgetOfExactType<Tick>()` **查不到**——表里的 key 是 `MyTick`。这是 `InheritedWidget` 最常见的踩坑点之一，而且**没有回退到父类的逻辑**。
+`5083` 的 `T` 是调用方传的泛型实参，`6263` 的 key 是 `widget.runtimeType`。两者必须精确相等。所以给 `InheritedWidget` 加一层子类（`class MyTick extends Tick`）会让 `dependOnInheritedWidgetOfExactType<Tick>()` **查不到**。表里的 key 是 `MyTick`。这是 `InheritedWidget` 最常见的踩坑点之一，而且**没有回退到父类的逻辑**。
 
 ### 实验 2：区分"自己依赖"和"被父带下来"
 
-在第二节 Demo 里给 `SilentReader` 外面包一层 `Builder`，并把 `Column` 的 `const` 去掉：
+在第二节 Demo 里给 `SilentReader` 外面包一层 `Builder`，并把 `Column` 的 `const` 去掉。
 
 ```dart
 child: Column(
@@ -414,15 +414,15 @@ child: Column(
 
 **预测**：`SilentReader` 没有依赖，`Tick` 变化时它的 `build` 不该再执行。
 
-**实际**：`SilentReader.build` **仍然执行了**。
+运行后的输出为 `SilentReader.build` **仍然执行了**。
 
-**说明**：因为 `Column` 的父链（`Tick` → `GestureDetector` → `Column`）里，`Tick` 的 `rebuild(force: true)` 会让 `ProxyElement.build` 返回 `widget.child`——也就是那个 `Column`。于是 `updateChild` 发现 `Column` 的 runtimeType/key 都没变，走"复用 + `update`"，`Column` 又 `rebuild(force: true)`，把新的 `Builder` 传下去……**整条链都被 `force: true` 强制重建了**（第四十篇 4.1 的 `rebuild` 条件里 `force` 会绕过 `_dirty`）。
+因为 `Column` 的父链（`Tick` → `GestureDetector` → `Column`）里，`Tick` 的 `rebuild(force: true)` 会让 `ProxyElement.build` 返回 `widget.child`，也就是那个 `Column`。于是 `updateChild` 发现 `Column` 的 runtimeType/key 都没变，走"复用 + `update`"，`Column` 又 `rebuild(force: true)`，把新的 `Builder` 传下去……**整条链都被 `force: true` 强制重建了**（第四十篇 4.1 的 `rebuild` 条件里 `force` 会绕过 `_dirty`）。
 
-所以 `SilentReader` 重建的原因是"祖先强制重建"，不是"依赖通知"。**`getInheritedWidgetOfExactType` 省掉的只是"多一次 `markNeedsBuild`"，不是"跳过重建"。** 想让一个子树真正不重建，得用 `const`（Widget 实例不变，让 `updateChild` 走实例相同的快速路径）、拆分 Widget 缩小重建范围、或精确 `setState` 这类手段——**`RepaintBoundary` 不在此列：它隔离的是重绘（paint），不隔离 rebuild**。这也是 `dependOnInheritedWidgetOfExactType` 真正省下来的东西：**祖先 rebuild 时，只有依赖者会被"额外"标脏一次（于是它的 `depth` 排序位置更靠前、更早被 build）；而真正省掉重建的机制是 `const`。** 验证这条结论时，"去掉 `Column` 的 const" 是关键——如果保留 `const Column`，第三十八篇出口 2 的实例相同快速路径会让整棵子树全部跳过。
+所以 `SilentReader` 重建的原因是"祖先强制重建"，不是"依赖通知"。**`getInheritedWidgetOfExactType` 省掉的只是"多一次 `markNeedsBuild`"，不是"跳过重建"。** 想让一个子树真正不重建，得用 `const`（Widget 实例不变，让 `updateChild` 走实例相同的快速路径）、拆分 Widget 缩小重建范围、或精确 `setState` 这类手段。**`RepaintBoundary` 不在此列。它隔离的是重绘（paint），不隔离 rebuild**。这也是 `dependOnInheritedWidgetOfExactType` 真正省下来的东西。**祖先 rebuild 时，只有依赖者会被"额外"标脏一次（于是它的 `depth` 排序位置更靠前、更早被 build）；而真正省掉重建的机制是 `const`。** 验证这条结论时，"去掉 `Column` 的 const" 是关键，如果保留 `const Column`，第三十八篇出口 2 的实例相同快速路径会让整棵子树全部跳过。
 
 ### 实验 3：`updateShouldNotify` 返回 `false` 时什么都不发生
 
-把 Demo 里的 `updateShouldNotify` 改成恒返回 `false`：
+把 Demo 里的 `updateShouldNotify` 改成恒返回 `false`。
 
 ```dart
 @override
@@ -431,27 +431,27 @@ bool updateShouldNotify(Tick oldWidget) => false;
 
 **预测**：`Reader` 不重建，但 `_dependents` 表应该也出问题了。
 
-**实际**：`Reader` 不再因为依赖而重建（但仍会被祖先的 `force: true` 带下来重建，见实验 2）。`_dependents` 表**完好无损**——依赖关系还在。
+**实际**：`Reader` 不再因为依赖而重建（但仍会被祖先的 `force: true` 带下来重建，见实验 2）。`_dependents` 表**完好无损**。依赖关系还在。
 
-**说明**：`updateShouldNotify` 只影响 `notifyClients` 要不要执行（`:6397` 那个 `if`），**不影响注册**。依赖表是持久的，一次注册终身有效（直到 `deactivate`）。所以"`updateShouldNotify` 返回 `false`"= "这次数据变化不通知"，而不是"取消依赖"。
+`updateShouldNotify` 只影响 `notifyClients` 要不要执行（`:6397` 那个 `if`），**不影响注册**。依赖表是持久的，一次注册终身有效（直到 `deactivate`）。`updateShouldNotify` 返回 `false` 时，本次跳过通知，已登记的依赖保留。
 
 ### 实验 4：`deactivate` 之后通知表里还有它吗
 
-给 `InheritedElement` 打日志不方便（它是框架类），改用间接观察：让 `Reader` 只在某些帧挂上（用一个 `if` 切换），对比 `Tick.count` 变化时它是否收到通知。
+给 `InheritedElement` 打日志不方便（它是框架类），改用间接观察。让 `Reader` 只在某些帧挂上（用一个 `if` 切换），对比 `Tick.count` 变化时它是否收到通知。
 
 **预测**：不挂着的 `Reader` 应该已经退订了。
 
-**实际**：它确实不再收到通知——`Element._ensureDeactivated`（`:4808`）在它离树时遍历 `_dependencies`，逐个调 `removeDependent`（`:6386`）把父侧表清掉。
+**实际**：它确实不再收到通知。`Element._ensureDeactivated`（`:4808`）在它离树时遍历 `_dependencies`，逐个调 `removeDependent`（`:6386`）把父侧表清掉。
 
-**说明**：这验证了两张表的**同步性**：子侧表虽然"故意不清"（`:4812-4820` 的注释），但父侧表已经被精确清空了。所以 `activate` 里 `_dependencies?.clear()` 清的是**一份已经过期的本地记录**，不会造成父侧残留。
+这验证了两张表的**同步性**。子侧表虽然"故意不清"（`:4812-4820` 的注释），但父侧表已经被精确清空了。所以 `activate` 里 `_dependencies?.clear()` 清的是**一份已经过期的本地记录**，不会造成父侧残留。
 
 ## 七、结论
 
-1. **依赖注册要写两张方向相反的表**：子侧 `_dependencies`（`Set<InheritedElement>`，`:5043`，用于退订）和父侧 `_dependents`（`Map<Element, Object?>`，`:6256`，用于通知）。`dependOnInheritedElement`（`:5074`）的三行里前两行就是在写这两张表。
-2. **通知的终点停在 `markNeedsBuild`，还没走到 `build`**。链路是 `ProxyElement.update:6143` → `updated:6396` → `updateShouldNotify:1874` → `notifyClients:6414` → `notifyDependent:6372` → `dependent.didChangeDependencies():5190` → `markNeedsBuild()`。所以"改数据"和 `setState` 最终走同一条脏列表链路，都要等下一帧。
-3. **两张查找表的清理时机不同**：父侧 `_dependents` 在 `deactivate` 时立刻精确清空（`removeDependent:6386`）；子侧 `_dependencies` 故意留到 `activate`（`:4762`）才清，因为 `activate` 要用它判断 `hadDependencies`，从而决定是否补调 `didChangeDependencies`。子侧的 `_inheritedElements` 则在 `deactivate` 时立刻置 `null`（祖先链作废）。
+1. 依赖注册要写两张方向相反的表。子侧 `_dependencies`（`Set<InheritedElement>`，`:5043`，用于退订）和父侧 `_dependents`（`Map<Element, Object?>`，`:6256`，用于通知）。`dependOnInheritedElement`（`:5074`）的三行里前两行就是在写这两张表。
+2. 通知的终点停在 `markNeedsBuild`，还没走到 `build`。链路是 `ProxyElement.update:6143` → `updated:6396` → `updateShouldNotify:1874` → `notifyClients:6414` → `notifyDependent:6372` → `dependent.didChangeDependencies():5190` → `markNeedsBuild()`。所以"改数据"和 `setState` 最终走同一条脏列表链路，都要等下一帧。
+3. 两张查找表的清理时机不同。父侧 `_dependents` 在 `deactivate` 时立刻精确清空（`removeDependent:6386`）；子侧 `_dependencies` 故意留到 `activate`（`:4762`）才清，因为 `activate` 要用它判断 `hadDependencies`，从而决定是否补调 `didChangeDependencies`。子侧的 `_inheritedElements` 则在 `deactivate` 时立刻置 `null`（祖先链作废）。
 
-**`dependOnInheritedWidgetOfExactType` 一次调用做三件事——查祖先表、往子侧表加一项、往父侧表加一项；所谓的"通知"只是沿父侧表把每个依赖者 `markNeedsBuild` 一遍。**
+`dependOnInheritedWidgetOfExactType` 一次调用做三件事。查祖先表、往子侧表加一项、往父侧表加一项；所谓的通知只是沿父侧表把每个依赖者 `markNeedsBuild` 一遍。
 
 ## 八、边界声明
 

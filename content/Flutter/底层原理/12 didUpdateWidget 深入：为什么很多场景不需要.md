@@ -6,7 +6,6 @@
 
 这并不奇怪。
 
-更准确地说：
 
 > 业务逻辑正常，是因为你的数据流、状态管理方式、路由方式，通常没有制造出“必须依赖 didUpdateWidget 才能同步”的场景，跟 `didUpdateWidget` 重不重要无关。
 
@@ -16,7 +15,7 @@
 
 ## 2. 原因一：大多数数据直接来自 `widget.xxx`
 
-例如：
+看一个例子。
 
 ```dart
 class UserCard extends StatelessWidget {
@@ -34,7 +33,7 @@ class UserCard extends StatelessWidget {
 }
 ```
 
-或者：
+也可以这样写。
 
 ```dart
 class UserCard extends StatefulWidget {
@@ -67,7 +66,7 @@ class _UserCardState extends State<UserCard> {
 
 ## 3. 原因二：状态主要由 GetX / Provider / Riverpod / Bloc 管理
 
-比如 GetX：
+比如 GetX。
 
 ```dart
 Obx(() {
@@ -77,7 +76,7 @@ Obx(() {
 
 这种情况下 UI 监听的是 `Rx`，不是 `widget` 参数。
 
-当：
+例如，controller 更新了订阅中的用户名。
 
 ```dart
 controller.userName.value = '新的名字';
@@ -85,7 +84,7 @@ controller.userName.value = '新的名字';
 
 `Obx` 自己会 rebuild。
 
-这个数据流是：
+这个数据流如下。
 
 ```text
 Controller 状态变化
@@ -97,7 +96,7 @@ Obx 监听到变化
 UI 使用最新的 controller.userName
 ```
 
-它不依赖：
+它不依赖。
 
 ```dart
 didUpdateWidget
@@ -109,13 +108,13 @@ didUpdateWidget
 
 ## 4. 原因三：页面切换通常是新建 Route，而不是复用同一个 State
 
-比如你经常写：
+比如你经常写下面的写法。
 
 ```dart
 Get.to(() => VideoDetailPage(videoId: '1001'));
 ```
 
-再点另一个视频：
+再点另一个视频。
 
 ```dart
 Get.to(() => VideoDetailPage(videoId: '1002'));
@@ -123,7 +122,7 @@ Get.to(() => VideoDetailPage(videoId: '1002'));
 
 这通常是新 push 一个页面。
 
-生命周期更像：
+生命周期更像。
 
 ```text
 新 route
@@ -137,7 +136,7 @@ Get.to(() => VideoDetailPage(videoId: '1002'));
 initState
 ```
 
-这时你通常在：
+这时你通常在。
 
 ```dart
 initState
@@ -145,7 +144,7 @@ initState
 
 里加载数据就够了。
 
-例如：
+看一个例子。
 
 ```dart
 class VideoDetailPage extends StatefulWidget {
@@ -186,7 +185,7 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
 
 ## 5. 原因四：没有把 `widget.xxx` 缓存成内部状态
 
-真正容易出问题的是这种写法：
+真正容易出问题的是这种写法如下。
 
 ```dart
 class UserPage extends StatefulWidget {
@@ -218,25 +217,25 @@ class _UserPageState extends State<UserPage> {
 }
 ```
 
-如果父组件从：
+起初父组件传入下面的配置。
 
 ```dart
 UserPage(userId: 1)
 ```
 
-更新成：
+更新后的结果如下。
 
 ```dart
 UserPage(userId: 2)
 ```
 
-但 State 被复用，那么：
+State 被复用后，`widget` 已指向新的配置：
 
 ```dart
 widget.userId == 2
 ```
 
-可是：
+先前复制到 State 的字段还保留着旧值：
 
 ```dart
 _userId == 1
@@ -268,13 +267,13 @@ class PriceText extends StatelessWidget {
 }
 ```
 
-父组件传入新价格：
+父组件传入新价格。
 
 ```dart
 PriceText(price: 99)
 ```
 
-变成：
+更新后是下面这样。
 
 ```dart
 PriceText(price: 199)
@@ -313,13 +312,13 @@ class _PricePanelState extends State<PricePanel> {
 
 因为 `widget.price` 在父组件更新后已经是最新的。
 
-这里还有一个官方文档明确写出的保证：**框架在调用 `didUpdateWidget` 之后一定会调用 `build`**。也就是说，父组件更新时 `build` 必然重新执行，新的 `widget.price` 必然进入 UI；即便你重写了 `didUpdateWidget`，也不需要在里面再调 `setState`，那是多余的。（见 [State.didUpdateWidget 文档](https://api.flutter.dev/flutter/widgets/State/didUpdateWidget.html)）
+这里还有一个官方文档明确写出的保证。**框架在调用 `didUpdateWidget` 之后一定会调用 `build`**。父组件更新时 `build` 必然重新执行，新的 `widget.price` 必然进入 UI；即便你重写了 `didUpdateWidget`，也不需要在里面再调 `setState`，那是多余的。（见 [State.didUpdateWidget 文档](https://api.flutter.dev/flutter/widgets/State/didUpdateWidget.html)）
 
 ---
 
 ### 6.3 状态在 Controller 里，而不是 State 里
 
-GetX 常见写法：
+GetX 常见写法如下。
 
 ```dart
 class UserController extends GetxController {
@@ -331,7 +330,7 @@ class UserController extends GetxController {
 }
 ```
 
-UI：
+UI。
 
 ```dart
 class UserView extends StatelessWidget {
@@ -350,7 +349,7 @@ class UserView extends StatelessWidget {
 
 这里不需要 `didUpdateWidget`。
 
-因为状态变化链路是：
+因为状态变化链路如下。
 
 ```text
 Controller 改变
@@ -360,7 +359,7 @@ Obx 监听
 UI 更新
 ```
 
-不是：
+不如下。
 
 ```text
 父 Widget 参数变化
@@ -374,7 +373,7 @@ State didUpdateWidget
 
 ### 6.4 每次参数变化都创建新页面
 
-例如：
+看一个例子。
 
 ```dart
 Get.to(() => DetailPage(id: id));
@@ -382,7 +381,7 @@ Get.to(() => DetailPage(id: id));
 
 这种模式里，每个详情页一般有自己的 `State`。
 
-数据初始化放在：
+数据初始化放在下面的位置。
 
 ```dart
 initState
@@ -394,7 +393,7 @@ initState
 
 ### 6.5 使用 `FutureBuilder` / `StreamBuilder`
 
-例如：
+看一个例子。
 
 ```dart
 class UserPanel extends StatelessWidget {
@@ -417,13 +416,13 @@ class UserPanel extends StatelessWidget {
 }
 ```
 
-注意：上面这个写法有一个著名的坑——**不要在 `build` 里直接调用 `fetchUser(userId)` 创建新的 Future**。
+上面这个写法有一个著名的坑。**不要在 `build` 里直接调用 `fetchUser(userId)` 创建新的 Future**。
 
-`FutureBuilder` 的官方文档明确要求：`future` 必须提前获得（例如在 `initState` 中），不要在构建 `FutureBuilder` 的同时创建。否则父组件每次 rebuild，`fetchUser` 都会重新执行，异步任务被重启，UI 还会闪回等待状态。
+`FutureBuilder` 的官方文档明确要求，`future` 必须提前获得（例如在 `initState` 中），不要在构建 `FutureBuilder` 的同时创建。否则父组件每次 rebuild，`fetchUser` 都会重新执行，异步任务被重启，UI 还会闪回等待状态。
 
-`FutureBuilder` 内部确实处理了 future 替换：它自己重写了 `didUpdateWidget`，发现新旧 `future` 不同就改盯新的 future——旧 future 完成后的回调会被直接忽略，界面上**保留旧结果**直到新 future 完成（snapshot 仍带着旧 data，只是 `connectionState` 变为 waiting）。但要注意：Future 并没有"取消订阅"一说——被替换掉的底层任务（比如进行中的网络请求）仍会继续执行完，只是结果不再上屏；要真正中断任务必须由业务层自己实现（取消标志位、`dio` 的 `CancelToken`、改用 `Stream` 等）。当然，它更阻止不了"每次 build 都产生新 future"导致的重复请求。
+`FutureBuilder` 内部确实处理了 future 替换。它自己重写了 `didUpdateWidget`，发现新旧 `future` 不同就改盯新的 future。旧 future 完成后的回调会被直接忽略，界面上**保留旧结果**直到新 future 完成（snapshot 仍带着旧 data，只是 `connectionState` 变为 waiting）。但要Future 并没有"取消订阅"一说。被替换掉的底层任务（比如进行中的网络请求）仍会继续执行完，只是结果不再上屏；要真正中断任务必须由业务层自己实现（取消标志位、`dio` 的 `CancelToken`、改用 `Stream` 等）。当然，它更阻止不了"每次 build 都产生新 future"导致的重复请求。
 
-所以正确的写法是把 future 缓存在 State 里（`UserPanel` 改为 StatefulWidget）：
+所以正确的写法是把 future 缓存在 State 里（`UserPanel` 改为 StatefulWidget）。
 
 ```dart
 class _UserPanelState extends State<UserPanel> {
@@ -458,7 +457,7 @@ class _UserPanelState extends State<UserPanel> {
 }
 ```
 
-有意思的是：一旦你想正确地缓存 future，就落回了本文反复出现的结构——外部参数 + 内部资源，`didUpdateWidget` 反而派上用场了。
+一旦你想正确地缓存 future，就落回了本文反复出现的结构。外部参数 + 内部资源，`didUpdateWidget` 反而派上用场了。
 
 （[FutureBuilder 官方文档](https://api.flutter.dev/flutter/widgets/FutureBuilder-class.html)，其中明确说明 future 不应在 build 期间创建）
 
@@ -482,7 +481,7 @@ class CardBox extends StatelessWidget {
 
 在 build 里调用 `Theme.of(context)`、`MediaQuery.of(context)` 这类方法时，组件会向对应的 InheritedWidget 注册依赖。之后主题切换、屏幕尺寸变化时，框架会自动调用该组件的 `didChangeDependencies`，并重新执行 `build`。
 
-这条链路同样不需要 `didUpdateWidget`。两者的分工是：
+依赖变化走它自己的回调，通常不会触发 `didUpdateWidget`。`didUpdateWidget` 处理的是 Widget 配置更新。
 
 ```text
 didChangeDependencies：依赖的环境数据变了（InheritedWidget 更新）
@@ -495,7 +494,7 @@ didUpdateWidget：父组件传给自己的 widget 配置变了
 
 ## 7. 什么时候必须考虑 `didUpdateWidget`
 
-`didUpdateWidget` 主要解决的是：
+`didUpdateWidget` 主要解决的如下。
 
 > State 内部持有了某些资源、订阅、缓存、副本，而这些东西依赖于父组件传入的参数。
 
@@ -505,7 +504,7 @@ didUpdateWidget：父组件传给自己的 widget 配置变了
 
 ### 7.1 场景一：把 `widget.xxx` 复制成了内部变量
 
-危险示例：
+危险示例如下。
 
 ```dart
 class SearchPage extends StatefulWidget {
@@ -536,13 +535,13 @@ class _SearchPageState extends State<SearchPage> {
 }
 ```
 
-如果父组件更新：
+父组件随后传入下面的配置。
 
 ```dart
 SearchPage(keyword: 'flutter')
 ```
 
-变成：
+更新后是下面这样。
 
 ```dart
 SearchPage(keyword: 'dart')
@@ -550,7 +549,7 @@ SearchPage(keyword: 'dart')
 
 但 State 被复用，那么 `_keyword` 仍然是旧值。
 
-应该加：
+应该加。
 
 ```dart
 @override
@@ -563,7 +562,7 @@ void didUpdateWidget(covariant SearchPage oldWidget) {
 }
 ```
 
-但更推荐的是，如果没有编辑需求，直接用：
+但更推荐的是，如果没有编辑需求，直接用。
 
 ```dart
 Text('当前搜索词：${widget.keyword}')
@@ -607,13 +606,13 @@ class _NameInputState extends State<NameInput> {
 }
 ```
 
-如果父组件后续把：
+父组件随后传入下面的配置。
 
 ```dart
 NameInput(initialName: '张三')
 ```
 
-改成：
+改成下面的写法。
 
 ```dart
 NameInput(initialName: '李四')
@@ -623,7 +622,7 @@ NameInput(initialName: '李四')
 
 因为 controller 是 State 里的对象，只在 `initState` 创建了一次。
 
-这时需要：
+这时需要。
 
 ```dart
 @override
@@ -684,7 +683,7 @@ class _MessagePanelState extends State<MessagePanel> {
 
 如果父组件传入了一个新的 `stream`，当前组件仍然监听旧 stream。
 
-这时必须处理：
+这时必须处理，相关代码如下。
 
 ```dart
 @override
@@ -750,7 +749,7 @@ class _CounterTextState extends State<CounterText> {
 
 如果父组件传进来新的 `ValueNotifier`，旧的监听还在，新对象反而没被监听。
 
-正确模式：
+正确模式。
 
 ```dart
 @override
@@ -770,7 +769,7 @@ void didUpdateWidget(covariant CounterText oldWidget) {
 
 这和视频详情页相关性很高。
 
-比如：
+例如下面这个例子。
 
 ```dart
 class VideoPlayerPanel extends StatefulWidget {
@@ -809,13 +808,13 @@ class _VideoPlayerPanelState extends State<VideoPlayerPanel> {
 }
 ```
 
-如果父组件把：
+父组件随后传入下面的配置。
 
 ```dart
 VideoPlayerPanel(url: 'a.mp4')
 ```
 
-更新成：
+更新后的结果如下。
 
 ```dart
 VideoPlayerPanel(url: 'b.mp4')
@@ -823,7 +822,7 @@ VideoPlayerPanel(url: 'b.mp4')
 
 但 State 被复用，那么 `_player` 还在播放旧地址。
 
-这时就需要：
+这时要按下面的步骤更新。
 
 ```dart
 @override
@@ -848,7 +847,7 @@ void didUpdateWidget(covariant VideoPlayerPanel oldWidget) {
 
 ### 8.1 详情页靠路由参数初始化
 
-你可能经常这样写：
+你可能经常这样写。
 
 ```dart
 Get.toNamed(
@@ -859,13 +858,13 @@ Get.toNamed(
 );
 ```
 
-或者：
+也可以这样写。
 
 ```dart
 Get.to(() => VideoDetailPage(videoId: videoId));
 ```
 
-然后在 Controller 里：
+然后在 Controller 里。
 
 ```dart
 @override
@@ -877,7 +876,7 @@ void onInit() {
 }
 ```
 
-这种模式是：
+这种模式如下。
 
 ```text
 进入新页面
@@ -887,7 +886,7 @@ void onInit() {
 onInit / initState 加载数据
 ```
 
-不是：
+不如下。
 
 ```text
 同一个 State 被复用
@@ -903,7 +902,7 @@ didUpdateWidget 同步
 
 ### 8.2 主要用 GetX Controller 作为真实数据源
 
-很多 GetX 项目里，Widget 本身只是视图壳：
+很多 GetX 项目里，Widget 本身只是视图壳。
 
 ```dart
 Obx(() {
@@ -911,7 +910,7 @@ Obx(() {
 })
 ```
 
-真实状态在：
+真实状态在。
 
 ```dart
 controller
@@ -921,7 +920,7 @@ controller
 
 这时 Widget 参数变化不是主通道。
 
-主通道是：
+主通道如下。
 
 ```text
 Controller 改值
@@ -935,7 +934,7 @@ Controller 改值
 
 ### 8.3 经常用 `GetBuilder` 手动控制刷新
 
-例如：
+看一个例子。
 
 ```dart
 GetBuilder<VideoController>(
@@ -946,7 +945,7 @@ GetBuilder<VideoController>(
 )
 ```
 
-然后：
+接下来执行以下步骤。
 
 ```dart
 update(['video-info']);
@@ -960,7 +959,7 @@ update(['video-info']);
 
 ### 8.4 没有频繁做“同位置复用 StatefulWidget，但换参数”的设计
 
-`didUpdateWidget` 最常见于这种结构：
+`didUpdateWidget` 最常见于这种结构如下。
 
 ```dart
 class Parent extends StatefulWidget {
@@ -980,7 +979,7 @@ class _ParentState extends State<Parent> {
 }
 ```
 
-然后父组件只改：
+然后父组件只改。
 
 ```dart
 id = 2;
@@ -995,15 +994,15 @@ setState(() {});
 
 ## 9. 真正危险的是“双份状态”
 
-真正危险的是：
+真正危险的如下。
 
 > 错误地复制外部状态。
 
-最核心的原则是：
+最核心的原则如下。
 
 > 能直接用 `widget.xxx`，就不要复制成 `_xxx`。
 
-比如：
+例如下面这个例子。
 
 ```dart
 class TitleView extends StatefulWidget {
@@ -1030,7 +1029,7 @@ class _TitleViewState extends State<TitleView> {
 
 不需要 `didUpdateWidget`。
 
-但下面这样就有风险：
+但下面这样就有风险。
 
 ```dart
 class _TitleViewState extends State<TitleView> {
@@ -1053,13 +1052,13 @@ class _TitleViewState extends State<TitleView> {
 
 双份状态就需要同步。
 
-而同步点之一就是：
+而同步点之一就如下。
 
 ```dart
 didUpdateWidget
 ```
 
-所以工程原则是：
+所以工程原则如下。
 
 ```text
 少制造双份状态，就少需要 didUpdateWidget。
@@ -1073,7 +1072,7 @@ didUpdateWidget
 
 ### 10.1 这个值是不是直接在 build 里使用？
 
-如果是：
+考虑下面这种情况。
 
 ```dart
 Text(widget.title)
@@ -1085,7 +1084,7 @@ Text(widget.title)
 
 ### 10.2 这个值是不是只在 `initState` 里用了一次？
 
-比如：
+例如下面这个例子。
 
 ```dart
 _controller = TextEditingController(text: widget.initialText);
@@ -1101,7 +1100,7 @@ _controller = TextEditingController(text: widget.initialText);
 
 ### 10.3 State 里是否持有依赖于 `widget.xxx` 的长期对象？
 
-例如：
+看一个例子。
 
 ```text
 TextEditingController
@@ -1123,7 +1122,7 @@ WebSocket 连接
 
 ### 10.4 父组件是否会在同一个位置更换参数？
 
-例如：
+看一个例子。
 
 ```dart
 DetailPanel(id: currentId)
@@ -1137,7 +1136,7 @@ DetailPanel(id: currentId)
 
 ### 10.5 参数变化时，你是想“复用 State”还是“重建 State”？
 
-如果想复用 State：
+想延续原来的 State，可以保留原有的组件身份。
 
 ```dart
 DetailPanel(id: id)
@@ -1145,7 +1144,7 @@ DetailPanel(id: id)
 
 然后在 `didUpdateWidget` 中处理变化。
 
-如果想重建 State：
+需要新建 State 时，可以用变化的 Key 重新标识组件。
 
 ```dart
 DetailPanel(
@@ -1160,7 +1159,7 @@ DetailPanel(
 
 ## 11. `didUpdateWidget` 和 `key`：两种不同策略
 
-面对同一个问题：
+面对同一个问题。
 
 > id 变化后，详情页要重新加载数据。
 
@@ -1174,7 +1173,7 @@ DetailPanel(
 DetailPanel(id: currentId)
 ```
 
-子组件：
+子组件。
 
 ```dart
 @override
@@ -1187,7 +1186,7 @@ void didUpdateWidget(covariant DetailPanel oldWidget) {
 }
 ```
 
-优点：
+它有以下优点。
 
 ```text
 可以保留部分内部状态
@@ -1195,7 +1194,7 @@ void didUpdateWidget(covariant DetailPanel oldWidget) {
 适合复杂组件，例如播放器、Tab、动画、局部缓存
 ```
 
-缺点：
+使用时有以下限制。
 
 ```text
 需要自己处理同步逻辑
@@ -1216,14 +1215,13 @@ DetailPanel(
 
 这样 id 一变，Flutter 会认为这是一个全新的组件。
 
-于是：
 
 ```text
 旧 State dispose
 新 State initState
 ```
 
-优点：
+它有以下优点。
 
 ```text
 简单粗暴
@@ -1231,7 +1229,7 @@ DetailPanel(
 适合详情页整体切换
 ```
 
-缺点：
+使用时有以下限制。
 
 ```text
 内部状态全部丢失
@@ -1246,13 +1244,13 @@ DetailPanel(
 
 不是让你以后所有 StatefulWidget 都加 `didUpdateWidget`。
 
-更好的策略是：
+更好的策略如下。
 
 ### 12.1 默认不写
 
 大部分组件不需要。
 
-尤其是：
+尤其如下。
 
 ```text
 纯展示组件
@@ -1266,7 +1264,7 @@ Obx / GetBuilder 驱动的组件
 
 ### 12.2 遇到“外部参数 + 内部资源”时再写
 
-例如：
+看一个例子。
 
 ```text
 widget.url + Player
@@ -1283,7 +1281,7 @@ widget.animationTarget + AnimationController
 
 ### 12.3 不确定时，打印生命周期验证
 
-可以写一个小工具：
+可以写一个小工具。
 
 ```dart
 mixin LifecycleLogMixin<T extends StatefulWidget> on State<T> {
@@ -1315,7 +1313,7 @@ mixin LifecycleLogMixin<T extends StatefulWidget> on State<T> {
 }
 ```
 
-使用：
+例如下面的 State 会根据传入的配置管理内部状态。
 
 ```dart
 class _DetailPanelState extends State<DetailPanel>
@@ -1327,7 +1325,7 @@ class _DetailPanelState extends State<DetailPanel>
 }
 ```
 
-你就能清楚看到：
+从输出可以看出更新后的区别。
 
 ```text
 到底是 didUpdateWidget 被调用了
@@ -1339,7 +1337,7 @@ class _DetailPanelState extends State<DetailPanel>
 
 ## 13. 针对 Flutter / GetX 使用习惯的建议
 
-如果你的项目架构是：
+拿下面的写法举例。
 
 ```text
 页面级状态：GetX Controller 管
@@ -1357,19 +1355,19 @@ Widget 参数：主要用于初始化或展示
 
 ### 13.1 视频播放器组件
 
-如果组件长这样：
+拿下面的写法举例。
 
 ```dart
 VideoView(url: controller.currentUrl.value)
 ```
 
-并且 `VideoView` 内部持有播放器对象：
+并且 `VideoView` 内部持有播放器对象。
 
 ```dart
 late final Player _player;
 ```
 
-那么 url 变化时需要：
+那么 url 变化时需要。
 
 ```dart
 @override
@@ -1382,7 +1380,7 @@ void didUpdateWidget(covariant VideoView oldWidget) {
 }
 ```
 
-或者使用：
+也可以让配置直接交给下面这样的视图。
 
 ```dart
 VideoView(
@@ -1397,13 +1395,13 @@ VideoView(
 
 ### 13.2 TabController
 
-如果 tab 数量来自外部：
+如果 tab 数量由外部配置决定，可以参考下例。
 
 ```dart
 CategoryTabs(categories: controller.categories)
 ```
 
-内部创建：
+内部创建。
 
 ```dart
 _tabController = TabController(
@@ -1414,7 +1412,7 @@ _tabController = TabController(
 
 当 `categories.length` 变化时，旧 `TabController` 的 length 不会自动变。
 
-需要：
+需要。
 
 ```dart
 @override
@@ -1445,7 +1443,7 @@ void didUpdateWidget(covariant CategoryTabs oldWidget) {
 
 ### 13.4 ScrollController
 
-如果外部切换列表类型，需要重置滚动位置：
+如果外部切换列表类型，需要重置滚动位置。
 
 ```dart
 @override
@@ -1468,7 +1466,7 @@ void didUpdateWidget(covariant ProductList oldWidget) {
 
 ## 14. 最准确的一句话
 
-你从来没用 `didUpdateWidget` 同步数据但业务一直良好，说明你的代码大概率满足下面至少一个条件：
+你从来没用 `didUpdateWidget` 同步数据但业务一直良好，说明你的代码大概率满足下面至少一个条件。
 
 ```text
 1. UI 直接使用 widget.xxx，没有复制成内部 State。
@@ -1480,11 +1478,11 @@ void didUpdateWidget(covariant ProductList oldWidget) {
 
 所以不需要因为没用 `didUpdateWidget` 而焦虑。
 
-真正应该记住的是：
+真正应该记住的如下。
 
 > 只要你没有把外部参数变成内部长期状态或内部资源，就通常不需要 `didUpdateWidget`。一旦你这么做了，就要考虑同步、取消订阅、异步乱序和资源释放。
 
-日常默认写法仍然是：
+日常默认写法仍然如下。
 
 ```dart
 @override
@@ -1495,7 +1493,7 @@ Widget build(BuildContext context) {
 
 不要过度设计。
 
-只有遇到这种结构时：
+参数参与内部对象的创建时，需要关注后续的更新。
 
 ```text
 widget.xxx
@@ -1505,7 +1503,7 @@ initState 中创建/订阅/缓存到 State 内部对象
 widget.xxx 后续可能变化
 ```
 
-才需要认真考虑：
+这时才需要在配置改变时更新或重建内部对象。
 
 ```dart
 @override
@@ -1533,4 +1531,4 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 
 它更像是一个“外部配置变化后的资源同步钩子”。
 
-用得少，不代表理解不重要；真正重要的是在复杂组件、播放器、订阅、Controller、动画、输入框这些场景里，知道什么时候必须用它。
+用得少，不代表理解不重要；需要留意在复杂组件、播放器、订阅、Controller、动画、输入框这些场景里，知道什么时候必须用它。

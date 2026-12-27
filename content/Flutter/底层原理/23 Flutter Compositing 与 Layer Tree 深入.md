@@ -6,11 +6,11 @@
 
 `paint()` 方法把绘制指令记录到 `Picture` 里，但这并不意味着每一帧都要从头到尾重新画一遍。Flutter 引入 Layer Tree（图层树）和 Compositing（合成）机制，让"哪些东西变了需要重画"和"哪些东西没变可以复用"之间的界限变得清晰可控。
 
-这几个环节的分工大致是这样：
+这几个环节的分工大致是这样。
 
 > Paint 产生绘制指令，Layer Tree 把这些指令组织成有层级的合成图，Raster 线程负责把最终结果光栅化到屏幕上。
 
-理解 Compositing 需要把从 `RenderObject.paint()` 到屏幕像素的完整链路串起来：
+理解 Compositing 需要把从 `RenderObject.paint()` 到屏幕像素的完整链路串起来。
 
 ```text
 RenderObject.paint()
@@ -28,7 +28,7 @@ GPU 帧缓冲 → 屏幕像素
 
 这篇文章就沿着这条链路，逐层拆解 Compositing 的原理、Layer 的类型体系、`RepaintBoundary` 的合成隔离机制、`SaveLayer` 的性能代价、`SceneBuilder` 的工作方式，以及 Raster 线程的渲染管线。
 
-> 补充一个背景：Dart 侧看到的 `Picture` 来自 `PictureRecorder` 的 `endRecording()`，在现行引擎中它的底层实现统一是 DisplayList（Impeller 的录制/回放格式）。早期文档里说的 `SkPicture` 可以理解为它的旧称呼，本文在讲 Skia 后端时仍会沿用这个习惯叫法。
+> 补充一个背景，Dart 侧看到的 `Picture` 来自 `PictureRecorder` 的 `endRecording()`，在现行引擎中它的底层实现统一是 DisplayList（Impeller 的录制/回放格式）。早期文档里说的 `SkPicture` 可以理解为它的旧称呼，本文在讲 Skia 后端时仍会沿用这个习惯叫法。
 
 ---
 
@@ -36,9 +36,9 @@ GPU 帧缓冲 → 屏幕像素
 
 ### 1.1 从 Paint 到屏幕的完整链路
 
-在 Flutter 里，一个 `RenderObject` 的 `paint()` 方法执行时，它并不是直接往屏幕上画像素，而是把绘制指令记录到一个 `Picture` 对象里。这个 `Picture` 本质上是一段"录制好的绘制脚本"——你告诉它"先画个矩形，再画段文字，再画张图片"，但它不会立刻执行。
+Flutter 执行 `RenderObject` 的 `paint()` 时，会把绘制指令记录到 `Picture` 对象。引擎随后才根据记录绘制像素。这个 `Picture` 是一段"录制好的绘制脚本"。你告诉它"先画个矩形，再画段文字，再画张图片"，但它不会立刻执行。
 
-真正让这些指令变成像素的，是后面一条长长的链路：
+真正让这些指令变成像素的，是后面一条长长的链路。
 
 ```text
 ┌─────────────────────────────────────────────────────┐
@@ -74,32 +74,32 @@ GPU 帧缓冲 → 屏幕像素
 
 假设整个屏幕只有一个图层。屏幕上有一个正在播放的视频、一个不断闪烁的光标、一段静态文字和一个正在旋转的动画图标。
 
-现在光标闪烁了一下——哪怕只是改变了一个像素——整个屏幕的所有内容都必须重新经过 Paint → Raster → GPU 这条链路。视频帧、文字渲染、动画图标，全部重新来一遍。
+现在光标闪烁了一下，哪怕只是改变了一个像素。整个屏幕的所有内容都必须重新经过 Paint → Raster → GPU 这条链路。视频帧、文字渲染、动画图标，全部重新来一遍。
 
-这就是"没有合成"的代价：**任何局部变化都会触发全局重绘**。
+这就是"没有合成"的代价。**任何局部变化都会触发全局重绘**。
 
-把它想成一个 Photoshop 文件：
+把它想成一个 Photoshop 文件。
 
-- **单层模式**：所有东西都画在同一层上，改一个光标的大小就要重画整个画面
-- **图层模式**：光标单独一层，改光标只需要重画光标那一层，其他层直接复用上次的结果
+- 单层模式（所有东西都画在同一层上，改一个光标的大小就要重画整个画面）
+- 图层模式（光标单独一层，改光标只需要重画光标那一层，其他层直接复用上次的结果）
 
-合成层的核心价值就在于：**让独立变化的部分可以独立重绘，互不影响**。
+合成层的核心价值就在于。**让独立变化的部分可以独立重绘，互不影响**。
 
 ### 1.3 合成的核心价值
 
-合成机制解决的是"重绘粒度"的问题。具体来说：
+合成机制解决的是"重绘粒度"的问题。具体来说。
 
-- **隔离脏区域**：一个 `RepaintBoundary` 以下的子树被标记为脏时，只有这个边界以内的内容需要重新 paint 和 raster，不影响其他部分
-- **复用已合成的 Layer 子树**：内容没变的 Layer 子树可以通过 EngineLayer 直接"保留"（retained rendering），UI 线程不再重新提交它的指令，Raster 线程也不再重新光栅化；在旧的 Skia 后端里，复杂 Picture 还会被 RasterCache 缓存为 GPU 纹理再复用（Impeller 已移除 RasterCache，改为依赖更便宜的重放）
-- **高效合成**：Raster 线程只需要对变化了的 Layer 重新光栅化，然后和其他未变化的 Layer 一起合成到屏幕上
+- 隔离脏区域（一个 `RepaintBoundary` 以下的子树被标记为脏时，只有这个边界以内的内容需要重新 paint 和 raster，不影响其他部分）
+- 复用已合成的 Layer 子树。内容没变的 Layer 子树可以通过 EngineLayer 直接"保留"（retained rendering），UI 线程不再重新提交它的指令，Raster 线程也不再重新光栅化；在旧的 Skia 后端里，复杂 Picture 还会被 RasterCache 缓存为 GPU 纹理再复用（Impeller 已移除 RasterCache，改为依赖更便宜的重放）
+- 高效合成（Raster 线程只需要对变化了的 Layer 重新光栅化，然后和其他未变化的 Layer 一起合成到屏幕上）
 
-用一个类比来理解：
+用一个类比来理解。
 
-> 就像 Photoshop 的图层。每个图层独立编辑，修改文字图层不会影响背景图层。最终"合并可见图层"就是合成。在 Flutter 里，这个"合并"不是在 CPU 上做的，而是在 GPU 上通过合成管线完成的。
+> 就像 Photoshop 的图层。每个图层独立编辑，修改文字图层不会影响背景图层。最终"合并可见图层"就是合成。Flutter 通过 GPU 的合成管线完成合并。
 
 ### 1.4 在一帧中的位置
 
-一帧的流水线由 `SchedulerBinding` 的 `handleDrawFrame()` 驱动（build → layout → paint → composite），Compositing 处于 `drawFrame` 的最后阶段：
+`SchedulerBinding` 的 `handleDrawFrame()` 驱动一帧的 build、layout、paint 和 composite。Compositing 在 `drawFrame` 的最后阶段执行。
 
 ```text
 handleDrawFrame()
@@ -187,13 +187,13 @@ abstract class Layer extends AbstractNode with DiagnosticableTreeMixin {
 }
 ```
 
-几个关键点：
+几个关键点。
 
-- **`addToScene(SceneBuilder)`**：这是 Layer 最核心的方法。每个 Layer 子类通过重写这个方法，把自己的渲染效果"编码"到 `SceneBuilder` 中。`SceneBuilder` 收集完所有 Layer 的指令后，调用 `build()` 生成 `Scene`
-- **`attach` / `detach`**：Layer 被挂载到 Layer 树或从树中移除时的生命周期回调。子类可以在这里做初始化或清理工作
-- **`engineLayer`**：指向 Engine 侧（C++）对应的图层对象，由 `SceneBuilder` 的 `push*` 方法返回。它的复用有两条路径：一是下一帧作为 `oldLayer` 参数传回 `push*` 方法，让 Engine 更新而不是重建；二是当整棵子树都没变时（`_needsAddToScene == false`），通过 `addRetained` 直接把上一帧的 engineLayer 重新挂进 Scene——这就是"retained rendering"，未变化的子树完全跳过重新提交和重新光栅化
-- **`_needsAddToScene`**：一个布尔标志，记录"这棵 Layer 子树自上次合成以来是否变过"。`markNeedsAddToScene()` 把它置 true；每次 `buildScene` 开始前会先递归做 `updateSubtreeNeedsAddToScene()`，把子树的变化向上汇聚
-- **`alwaysNeedsAddToScene`**：某些 Layer 无论内容是否变化，每帧都必须重新 `addToScene`（比如跟随外部 `LayerLink` 变化的 `FollowerLayer`），它会禁用 retained rendering 复用。默认是 `false`
+- `addToScene(SceneBuilder)`，这是 Layer 最核心的方法。每个 Layer 子类通过重写这个方法，把自己的渲染效果"编码"到 `SceneBuilder` 中。`SceneBuilder` 收集完所有 Layer 的指令后，调用 `build()` 生成 `Scene`
+- `attach` / `detach`，Layer 被挂载到 Layer 树或从树中移除时的生命周期回调。子类可以在这里做初始化或清理工作
+- `engineLayer`，指向 Engine 侧（C++）对应的图层对象，由 `SceneBuilder` 的 `push*` 方法返回。它的复用有两条路径。一是下一帧作为 `oldLayer` 参数传回 `push*` 方法，让 Engine 复用并更新原有图层；二是当整棵子树都没变时（`_needsAddToScene == false`），通过 `addRetained` 直接把上一帧的 engineLayer 重新挂进 Scene。这就是"retained rendering"，未变化的子树完全跳过重新提交和重新光栅化
+- `_needsAddToScene`，一个布尔标志，记录"这棵 Layer 子树自上次合成以来是否变过"。`markNeedsAddToScene()` 把它置 true；每次 `buildScene` 开始前会先递归做 `updateSubtreeNeedsAddToScene()`，把子树的变化向上汇聚
+- `alwaysNeedsAddToScene`，某些 Layer 无论内容是否变化，每帧都必须重新 `addToScene`（比如跟随外部 `LayerLink` 变化的 `FollowerLayer`），它会禁用 retained rendering 复用。默认是 `false`
 
 ### 2.2 Layer 继承体系
 
@@ -219,18 +219,18 @@ Layer
 └── PerformanceOverlayLayer  ← 性能叠加层（性能分析浮层）
 ```
 
-> 注意 `TransformLayer`、`OpacityLayer`、`ImageFilterLayer` 并不是 `ContainerLayer` 的直接子类，而是继承自 `OffsetLayer`——它们在施加效果之外还自带一个偏移量，这也是为什么"根 Layer 可以是 TransformLayer、RepaintBoundary 的 Layer 必须是 OffsetLayer"这类约束能够成立。
+> `TransformLayer`、`OpacityLayer`、`ImageFilterLayer` 直接继承 `OffsetLayer`，再由后者继承 `ContainerLayer`。它们在施加效果之外还自带一个偏移量，这也是为什么"根 Layer 可以是 TransformLayer、RepaintBoundary 的 Layer 必须是 OffsetLayer"这类约束能够成立。
 
-**`ContainerLayer` vs `Layer`**：
+`ContainerLayer` vs `Layer`
 
 - `Layer` 是叶子节点（如 `PictureLayer`），没有子 Layer
 - `ContainerLayer` 是容器节点，可以管理一组子 Layer（`firstChild` / `lastChild` / `nextSibling` / `previousSibling`），形成一棵树
 
-大部分 Layer 类型都是 `ContainerLayer` 的子类，因为它们既需要施加某种效果（裁剪、变换、透明度等），又需要包含子 Layer。
+大部分 Layer 类型都是 `ContainerLayer` 的子类，因为它们要容纳子 Layer，并把裁剪、变换或透明度等效果应用到这些子层上。
 
 ### 2.3 `OffsetLayer`
 
-`OffsetLayer` 是最常用的容器层。它的作用很简单：给所有子层施加一个二维平移偏移。
+`OffsetLayer` 是最常用的容器层。它的作用很简单。给所有子层施加一个二维平移偏移。
 
 ```dart
 class OffsetLayer extends ContainerLayer {
@@ -262,13 +262,13 @@ class OffsetLayer extends ContainerLayer {
 }
 ```
 
-**为什么 `OffsetLayer` 如此重要？**
+为什么 `OffsetLayer` 如此重要？
 
-因为 `RenderRepaintBoundary`（也就是 `RepaintBoundary` Widget 对应的 RenderObject）使用的就是 `OffsetLayer`——框架甚至通过 `assert(_layerHandle.layer is OffsetLayer)` 强制约束这一点。此外，整棵 Layer Tree 的根由 `RenderView.prepareInitialFrame()` 创建，是一个携带设备像素比变换的 `TransformLayer`（3.x 早期版本曾是 `OffsetLayer` + `setTransform` 的组合，现已改为根 `TransformLayer`），所有子 Layer 的坐标最终都相对于这个根 Layer。`OffsetLayer` 在 Layer Tree 中的角色就像 DOM 中的 `div`——无处不在，提供位置定位。
+因为 `RenderRepaintBoundary`（也就是 `RepaintBoundary` Widget 对应的 RenderObject）使用的就是 `OffsetLayer`。框架甚至通过 `assert(_layerHandle.layer is OffsetLayer)` 强制约束这一点。整棵 Layer Tree 的根由 `RenderView.prepareInitialFrame()` 创建，是一个携带设备像素比变换的 `TransformLayer`（3.x 早期版本曾是 `OffsetLayer` + `setTransform` 的组合，现已改为根 `TransformLayer`），所有子 Layer 的坐标最终都相对于这个根 Layer。`OffsetLayer` 在 Layer Tree 中的角色就像 DOM 中的 `div`。无处不在，提供位置定位。
 
 ### 2.4 `TransformLayer`
 
-`TransformLayer` 比 `OffsetLayer` 更通用：它可以施加任意 4x4 矩阵变换（包括缩放、旋转、倾斜、透视等）。
+`TransformLayer` 比 `OffsetLayer` 更通用。它可以施加任意 4x4 矩阵变换（包括缩放、旋转、倾斜、透视等）。
 
 ```dart
 class TransformLayer extends OffsetLayer {
@@ -295,7 +295,7 @@ class TransformLayer extends OffsetLayer {
 }
 ```
 
-**`TransformLayer` 和 `OffsetLayer` 的区别**：
+`TransformLayer` 和 `OffsetLayer` 的区别如下。
 
 | 特性 | `OffsetLayer` | `TransformLayer` |
 |------|--------------|-----------------|
@@ -308,7 +308,7 @@ class TransformLayer extends OffsetLayer {
 
 ### 2.5 裁剪层：`ClipRectLayer` / `ClipRRectLayer` / `ClipPathLayer`
 
-这三种裁剪层分别对应三种裁剪形状：
+这三种裁剪层分别对应三种裁剪形状。
 
 ```dart
 // 矩形裁剪（默认 clipBehavior 为 Clip.hardEdge）
@@ -364,7 +364,7 @@ class ClipPathLayer extends ContainerLayer {
 }
 ```
 
-注意 `clipBehavior` 参数：
+注意 `clipBehavior` 参数。
 
 - `Clip.none`：不裁剪也不创建 Layer。`PaintingContext.pushClipRect` 等方法遇到 `Clip.none` 会直接执行 painter 回调，`ClipRectLayer` 构造函数也通过 `assert(clipBehavior != Clip.none)` 禁止传入
 - `Clip.hardEdge`：硬边裁剪，性能最好，`ClipRectLayer` 的默认值
@@ -413,15 +413,15 @@ class OpacityLayer extends OffsetLayer {
 }
 ```
 
-**关键点**：`alpha` 使用 0-255 的整数，对应 `Opacity` Widget 中的 `0.0-1.0` 浮点值。当 `alpha` 为 255 时，框架层（不是 Engine 层）就会做优化——不再 `pushOpacity`，而是退化为 `pushOffset`，完全跳过混合操作；没有子层时这个 Layer 甚至不会提交给 Engine。
+`alpha` 使用 0-255 的整数，对应 `Opacity` Widget 中的 `0.0-1.0` 浮点值。当 `alpha` 为 255 时，框架层（不是 Engine 层）就会做优化。不再 `pushOpacity`，而是退化为 `pushOffset`，完全跳过混合操作；没有子层时这个 Layer 甚至不会提交给 Engine。
 
 > 当你在 Flutter 中使用 `Opacity(opacity: 0.5, child: ...)` 时，底层就是创建了一个 `OpacityLayer(alpha: 128)`。如果 `child` 很复杂（比如一个包含大量内容的列表），这个 SaveLayer 的代价可能非常高。
 >
-> 替代方案：如果只是想让子组件变透明，且子组件有纯色背景，可以直接修改子组件的背景色透明度，避免触发 SaveLayer。
+> 替代方案，如果只是想让子组件变透明，且子组件有纯色背景，可以直接修改子组件的背景色透明度，避免触发 SaveLayer。
 
 ### 2.7 滤镜层：`ColorFilterLayer` / `ImageFilterLayer` / `BackdropFilterLayer`
 
-这三种滤镜层分别对应不同的视觉效果：
+这三种滤镜层分别对应不同的视觉效果。
 
 ```dart
 // 颜色滤镜：改变颜色的色相、饱和度、亮度等
@@ -483,9 +483,9 @@ class BackdropFilterLayer extends ContainerLayer {
 }
 ```
 
-**`BackdropFilterLayer` 的特殊性**：
+`BackdropFilterLayer` 的特殊性
 
-它施加滤镜的对象是**自身下方已经渲染到屏幕上的内容**，内部的子内容并不受影响。这就是"毛玻璃效果"的实现原理：
+它施加滤镜的对象是**自身下方已经渲染到屏幕上的内容**，内部的子内容并不受影响。这就是"毛玻璃效果"的实现原理。
 
 ```dart
 // 毛玻璃效果
@@ -504,7 +504,7 @@ BackdropFilter(
 
 ### 2.8 `PictureLayer`
 
-`PictureLayer` 是真正的"叶子节点"——它不包含子 Layer，而是直接持有一个 `Picture` 对象。
+`PictureLayer` 是真正的"叶子节点"。它不包含子 Layer，而是直接持有一个 `Picture` 对象。
 
 ```dart
 class PictureLayer extends Layer {
@@ -542,10 +542,10 @@ class PictureLayer extends Layer {
 }
 ```
 
-**`PictureLayer` 的特殊之处**：
+`PictureLayer` 的特殊之处
 
-- 它是 `Layer` 的子类，不是 `ContainerLayer` 的子类——它是叶子节点，没有子 Layer
-- 它没有重写 `alwaysNeedsAddToScene`：`Picture` 没变、位置没变时，整层可以参与 retained rendering 复用；需要重绘时，框架会创建新的 `Picture` 并通过 `picture` setter 触发 `markNeedsAddToScene`
+- 它是 `Layer` 的子类，不是 `ContainerLayer` 的子类。它是叶子节点，没有子 Layer
+- 它没有重写 `alwaysNeedsAddToScene`，`Picture` 没变、位置没变时，整层可以参与 retained rendering 复用；需要重绘时，框架会创建新的 `Picture` 并通过 `picture` setter 触发 `markNeedsAddToScene`
 - `isComplexHint` / `willChangeHint` 是给引擎的缓存提示（`CustomPainter.isComplex` / `willChange` 最终会走到这里），在 Skia 后端会影响 RasterCache 的决策
 - 一个 `PictureLayer` 可以包含大量的绘制指令（画路径、画文字、画图片等），这些指令都记录在 `Picture` 中
 
@@ -575,7 +575,7 @@ class ShaderMaskLayer extends ContainerLayer {
 }
 ```
 
-使用场景：渐变遮罩、噪点纹理叠加等。和滤镜层一样，它也会触发 SaveLayer。
+使用场景，渐变遮罩、噪点纹理叠加等。和滤镜层一样，它也会触发 SaveLayer。
 
 ### 2.10 `TextureLayer`
 
@@ -610,13 +610,13 @@ class TextureLayer extends Layer {
 }
 ```
 
-> 这里有一个容易混淆的命名约定：`SceneBuilder` 上对**容器型效果**用 `push*`（push 之后必须 `pop`），对**叶子内容**用 `add*`（`addPicture`、`addTexture`、`addPlatformView`、`addRetained`），后者不需要配对的 `pop()`。
+> 这里有一个容易混淆的命名约定。`SceneBuilder` 上对**容器型效果**用 `push*`（push 之后必须 `pop`），对**叶子内容**用 `add*`（`addPicture`、`addTexture`、`addPlatformView`、`addRetained`），后者不需要配对的 `pop()`。
 
-**使用场景**：
+可以用在下面这些场景。
 
-- **视频播放**：视频解码器输出纹理 ID，`TextureLayer` 把它合成到 Flutter 画面中
-- **Platform View（Android）**：通过 Texture Layer Hybrid Composition 等模式，原生控件渲染到独立纹理，经 `TextureLayer` 嵌入 Flutter 视图层级（iOS 上的 `UIView` 嵌入则使用专门的 `PlatformViewLayer`）
-- **相机预览**：相机采集的画面作为纹理合成到 Flutter UI 中
+- 视频播放（视频解码器输出纹理 ID，`TextureLayer` 把它合成到 Flutter 画面中）
+- Platform View（Android）（通过 Texture Layer Hybrid Composition 等模式，原生控件渲染到独立纹理，经 `TextureLayer` 嵌入 Flutter 视图层级（iOS 上的 `UIView` 嵌入则使用专门的 `PlatformViewLayer`））
+- 相机预览（相机采集的画面作为纹理合成到 Flutter UI 中）
 
 ### 2.11 Layer 树结构示意
 
@@ -653,16 +653,15 @@ TransformLayer (root，携带设备像素比变换)
 
 `PaintingContext` 是 `RenderObject.paint()` 和 Layer Tree 之间的桥梁。它提供了一组 `push*` 方法（以及懒启动的 `canvas` 录制），`RenderObject` 用它们声明"我需要裁剪 / 变换 / 透明度等效果"，`PaintingContext` 负责决定用哪种方式实现。
 
-可以这样理解：
 
-> `PaintingContext` 是一个"Layer 建造器"——`RenderObject` 通过调用它的方法来声明"我需要一个裁剪层"、"我需要一个变换层"，`PaintingContext` 负责创建这些 Layer 并维护它们之间的父子关系。
+> `PaintingContext` 是一个"Layer 建造器"。`RenderObject` 通过调用它的方法来声明"我需要一个裁剪层"、"我需要一个变换层"，`PaintingContext` 负责创建这些 Layer 并维护它们之间的父子关系。
 
-`push*` 不一定真的创建 Layer。以 `pushClipRect` 为例，它的第一个参数是 `needsCompositing`：
+`push*` 不一定真的创建 Layer。以 `pushClipRect` 为例，它的第一个参数是 `needsCompositing`。
 
 - `needsCompositing == true`：创建 `ClipRectLayer`，通过 `pushLayer` 压入 Layer 树
 - `needsCompositing == false`：直接在当前 `Canvas` 上调用 `clipRect`（省去建层开销），根本不产生新的 Layer
 
-`needsCompositing` 来自 `RenderObject.needsCompositing`，它的值由"子树中是否存在 `isRepaintBoundary` 节点或 `alwaysNeedsCompositing` 节点"向上汇聚而来。换句话说：**只有当子树确实需要合成时，框架才用真正的 Layer 实现裁剪，否则一律走廉价的 Canvas 裁剪**。（例外：`pushOpacity`、`pushColorFilter` 这类效果没有 Canvas 等价实现，无论何时都会建 Layer。）
+`needsCompositing` 来自 `RenderObject.needsCompositing`，它的值由"子树中是否存在 `isRepaintBoundary` 节点或 `alwaysNeedsCompositing` 节点"向上汇聚而来。**只有当子树确实需要合成时，框架才用真正的 Layer 实现裁剪，否则一律走廉价的 Canvas 裁剪**。（例外，`pushOpacity`、`pushColorFilter` 这类效果没有 Canvas 等价实现，无论何时都会建 Layer。）
 
 ### 3.2 核心方法一览
 
@@ -764,14 +763,14 @@ class PaintingContext extends ClipContext {
 }
 ```
 
-两个容易忽略的细节：
+两个容易忽略的细节。
 
-- **`oldLayer` 参数**：`push*` 方法都接受上一帧创建的同类型 Layer，本帧直接修改它的属性复用（还记得 2.1 节的 `engineLayer` / retained rendering 吗？这正是 Dart 侧的配合机制）
-- **`canvas` 是懒启动的**：`RenderObject` 直接画（`context.canvas.drawRect`）时，`PaintingContext` 才创建 `PictureLayer` + `PictureRecorder` 并开始录制；所以一个只 `push*` 不直接画的 `RenderObject` 不会产生多余的 `PictureLayer`
+- `oldLayer` 参数。`push*` 方法都接受上一帧创建的同类型 Layer，本帧直接修改它的属性复用（还记得 2.1 节的 `engineLayer` / retained rendering 吗？这正是 Dart 侧的配合机制）
+- `canvas` 是懒启动的。`RenderObject` 直接画（`context.canvas.drawRect`）时，`PaintingContext` 才创建 `PictureLayer` + `PictureRecorder` 并开始录制；所以一个只 `push*` 不直接画的 `RenderObject` 不会产生多余的 `PictureLayer`
 
 ### 3.3 `pushLayer` 的工作机制
 
-`pushLayer` 是所有 `push*` 方法的底层实现。它的核心逻辑：
+`pushLayer` 是所有 `push*` 方法的底层实现。它的核心逻辑。
 
 ```dart
 void pushLayer(
@@ -799,20 +798,20 @@ void pushLayer(
 }
 ```
 
-这段代码的关键步骤：
+这段代码的关键步骤如下。
 
-1. **`removeAllChildren()`**：如果传入的是上一帧复用的 Layer（还挂着旧子层），先清空，让 painter 重建本帧需要的子层
-2. **`stopRecordingIfNeeded()`**：如果当前正在录制绘制指令（说明当前 `PictureRecorder` 中已经有内容），先停止录制——已录制的 `Picture` 会赋给早已挂到树上的 `PictureLayer`（见 3.4 节）
-3. **`appendLayer(childLayer)`**：将新 Layer 添加到当前容器层
-4. **`createChildContext(childLayer, bounds)`**：为新 Layer 创建一个子 `PaintingContext`，后续的绘制指令将记录到这个新 context 中
-5. **`painter(childContext, offset)`**：执行传入的绘制回调（`painter`），回调中会继续调用 `push*` 方法或直接绘制
-6. **`stopRecordingIfNeeded()`**：绘制回调执行完毕后，停止子 context 的录制
+1. `removeAllChildren()`（如果传入的是上一帧复用的 Layer（还挂着旧子层），先清空，让 painter 重建本帧需要的子层）
+2. `stopRecordingIfNeeded()`（如果当前正在录制绘制指令（说明当前 `PictureRecorder` 中已经有内容），先停止录制。已录制的 `Picture` 会赋给早已挂到树上的 `PictureLayer`（见 3.4 节））
+3. `appendLayer(childLayer)`（将新 Layer 添加到当前容器层）
+4. `createChildContext(childLayer, bounds)`（为新 Layer 创建一个子 `PaintingContext`，后续的绘制指令将记录到这个新 context 中）
+5. `painter(childContext, offset)`（执行传入的绘制回调（`painter`），回调中会继续调用 `push*` 方法或直接绘制）
+6. `stopRecordingIfNeeded()`（绘制回调执行完毕后，停止子 context 的录制）
 
-这个过程形成了一个递归的"压栈"结构——每次 `push*` 都把当前的绘制上下文切换到新的 Layer，回调执行完毕后再回到上一层的上下文。
+这个过程形成了一个递归的"压栈"结构。每次 `push*` 都把当前的绘制上下文切换到新的 Layer，回调执行完毕后再回到上一层的上下文。
 
 ### 3.4 `_startRecording` / `stopRecordingIfNeeded` 与 `PictureRecorder`
 
-`PictureRecorder` 是 dart:ui 提供的录制对象。`PaintingContext` 惰性地持有"一个 `PictureLayer` + 一个 `PictureRecorder` + 一个 `Canvas`"的三件套：第一次访问 `canvas` 时开始录制，`pushLayer` 或 paint 结束时收尾。
+`PictureRecorder` 是 dart:ui 提供的录制对象。`PaintingContext` 惰性地持有"一个 `PictureLayer` + 一个 `PictureRecorder` + 一个 `Canvas`"的三件套。第一次访问 `canvas` 时开始录制，`pushLayer` 或 paint 结束时收尾。
 
 ```dart
 // 开始录制：首次访问 canvas 时触发
@@ -836,9 +835,9 @@ void stopRecordingIfNeeded() {
 }
 ```
 
-注意一个和旧版本（Flutter 3.10 之前）不同的细节：**`PictureLayer` 在开始录制时就已经 append 到 Layer 树上**，结束录制时只是把生成好的 `Picture` 通过 setter 赋进去（setter 内部会 `markNeedsAddToScene`），而不是结束时才创建并追加 `PictureLayer`。
+注意一个和旧版本（Flutter 3.10 之前）不同的细节。录制开始时就把 `PictureLayer` 加到 Layer 树上。录制完成后，只要用 setter 填入生成的 `Picture`，setter 内部会调 `markNeedsAddToScene`。`PictureLayer` 实例本身不用重建。
 
-**流程图**：
+流程图：
 
 ```text
 RenderObject.paint(context, offset)
@@ -907,7 +906,7 @@ class CustomRenderBox extends RenderBox {
 }
 ```
 
-对应的 Layer 树结构：
+对应的 Layer 树结构如下。
 
 ```text
 OffsetLayer (父节点提供)
@@ -918,7 +917,7 @@ OffsetLayer (父节点提供)
 
 ### 3.6 `ContainerRenderObjectMixin` 的 `paint` 模式
 
-对于有多个子节点的容器（如 `RenderFlex`、`RenderStack`），`paint()` 方法通常是这样的：
+带多个子节点的容器（例如 `RenderFlex`、`RenderStack`）通常按下面的方式实现 `paint()`。
 
 ```dart
 // RenderStack 的简化 paint 逻辑
@@ -947,7 +946,7 @@ void defaultPaint(PaintingContext context, Offset offset) {
 
 ### 4.1 `RepaintBoundary` 的本质
 
-`RepaintBoundary` Widget 对应的 `RenderObject` 是 `RenderRepaintBoundary`，它继承自 `RenderProxyBox`：
+`RepaintBoundary` Widget 对应的 `RenderObject` 是 `RenderRepaintBoundary`，它继承自 `RenderProxyBox`。
 
 ```dart
 class RepaintBoundary extends SingleChildRenderObjectWidget {
@@ -967,13 +966,13 @@ class RenderRepaintBoundary extends RenderProxyBox {
 }
 ```
 
-**核心只有一行**：`isRepaintBoundary => true`。
+核心只有一行，`isRepaintBoundary => true`。
 
 `isRepaintBoundary` 是 `RenderObject` 的一个属性，默认为 `false`。当它为 `true` 时，这个节点就成为了合成层边界。
 
 ### 4.2 `isRepaintBoundary` 的作用机制
 
-要理解 `isRepaintBoundary`，需要回到 `markNeedsPaint()` 的传播逻辑：
+要理解 `isRepaintBoundary`，需要回到 `markNeedsPaint()` 的传播逻辑。
 
 ```dart
 // RenderObject 中的 markNeedsPaint 逻辑（简化）
@@ -1000,12 +999,12 @@ void markNeedsPaint() {
 }
 ```
 
-这段逻辑的含义：
+这段逻辑的含义。
 
-- **没有 `RepaintBoundary` 时**：`markNeedsPaint()` 一直向上传播，直到 `RenderView`（根节点，它本身 `isRepaintBoundary = true`）。整棵树的 paint 都会被触发
-- **有 `RepaintBoundary` 时**：`markNeedsPaint()` 在 `RepaintBoundary` 节点就停止传播。只有 `RepaintBoundary` 以内的子树需要重新 paint
+- 没有 `RepaintBoundary` 时。`markNeedsPaint()` 一直向上传播，直到 `RenderView`（根节点，它本身 `isRepaintBoundary = true`）。整棵树的 paint 都会被触发
+- 有 `RepaintBoundary` 时。`markNeedsPaint()` 在 `RepaintBoundary` 节点就停止传播。只有 `RepaintBoundary` 以内的子树需要重新 paint
 
-**流程对比**：
+流程对比如下。
 
 ```text
 // 没有 RepaintBoundary
@@ -1028,7 +1027,7 @@ RenderView
 
 `RepaintBoundary` 不只是阻止脏标记传播，它还会创建一个独立的 `OffsetLayer` 作为合成边界。
 
-当 `RenderRepaintBoundary` 被 paint 时（由 `PaintingContext.repaintCompositedChild` 驱动），它会复用或创建一个 `OffsetLayer`（3.x 中通过 `updateCompositedLayer(oldLayer: ...)` 返回），子树的所有 Layer 都挂在这个 `OffsetLayer` 下面。只要这棵子树的内容没变，合成阶段它就通过 `addRetained` 整体复用上一帧的 `engineLayer`——Dart 侧不再重新提交它的指令，Raster 线程也不再重新光栅化它。
+当 `RenderRepaintBoundary` 被 paint 时（由 `PaintingContext.repaintCompositedChild` 驱动），它会复用或创建一个 `OffsetLayer`（3.x 中通过 `updateCompositedLayer(oldLayer: ...)` 返回），子树的所有 Layer 都挂在这个 `OffsetLayer` 下面。只要这棵子树的内容没变，合成阶段它就通过 `addRetained` 整体复用上一帧的 `engineLayer`。Dart 侧不再重新提交它的指令，Raster 线程也不再重新光栅化它。
 
 ```text
 Layer Tree（无 RepaintBoundary）
@@ -1052,27 +1051,27 @@ OffsetLayer/TransformLayer (root)
 
 ### 4.4 隔离后的 paint → raster → 合成
 
-被 `RepaintBoundary` 隔离的子树，其工作流程是独立的：
+`RepaintBoundary` 隔开的子树有自己的绘制流程。
 
-1. **paint**：只有 `RepaintBoundary` 以内的子树重新执行 `paint()`，生成新的 Layer 子树
-2. **raster**：只有新的 Layer 子树需要被光栅化
-3. **合成**：Raster 线程把新 raster 的结果和复用的旧 engineLayer 子树一起合成到屏幕上
+1. paint（只有 `RepaintBoundary` 以内的子树重新执行 `paint()`，生成新的 Layer 子树）
+2. raster（只有新的 Layer 子树需要被光栅化）
+3. 合成（Raster 线程把新 raster 的结果和复用的旧 engineLayer 子树一起合成到屏幕上）
 
-未变化的部分在这一帧中通过 retained rendering 完全跳过了 paint 和 raster（补充说明：在旧的 Skia 后端中，稳定且复杂的 Picture 还会被 RasterCache 缓存成纹理；Impeller 移除了 RasterCache，未变化子树的复用主要靠这里说的 retained rendering）。
+未变化的部分在这一帧中通过 retained rendering 完全跳过了 paint 和 raster（补充说明，在旧的 Skia 后端中，稳定且复杂的 Picture 还会被 RasterCache 缓存成纹理；Impeller 移除了 RasterCache，未变化子树的复用主要靠这里说的 retained rendering）。
 
 ### 4.5 适用场景
 
-`RepaintBoundary` 不是万能的性能优化手段，它只在特定场景下有显著收益：
+`RepaintBoundary` 不是万能的性能优化手段，它只在特定场景下有显著收益。
 
-**推荐使用的场景**：
+推荐使用的场景如下。
 
-- **视频播放器**：视频帧每秒更新 24-60 次，但视频周围的 UI 通常不变
-- **复杂动画**：一个持续变化的动画组件，但其他区域是静态的
-- **Canvas 自定义绘制**：频繁更新的 `CustomPainter`，如进度条、图表
-- **频繁更新的独立区域**：如计时器显示、实时数据监控面板
-- **Flutter 页面截图**：`toImage()` 方法需要 `RepaintBoundary` 才能截取特定区域
+- 视频播放器（视频帧每秒更新 24-60 次，但视频周围的 UI 通常不变）
+- 复杂动画（一个持续变化的动画组件，但其他区域是静态的）
+- Canvas 自定义绘制（频繁更新的 `CustomPainter`，如进度条、图表）
+- 频繁更新的独立区域（如计时器显示、实时数据监控面板）
+- Flutter 页面截图（`toImage()` 方法需要 `RepaintBoundary` 才能截取特定区域）
 
-**不推荐使用的场景**：
+不推荐使用的场景如下。
 
 - 整个页面都在频繁变化（没有隔离的收益）
 - 极其简单的组件（创建 Layer 的开销可能比直接重绘更大）
@@ -1080,25 +1079,25 @@ OffsetLayer/TransformLayer (root)
 
 ### 4.6 性能收益与成本
 
-**收益**：
+收益
 
 - 跳过不需要重绘的子树的 `paint()` 执行
 - 跳过不需要重新光栅化的 Layer 的 raster 工作
 - 减少 GPU 渲染指令的数量
 
-**成本**：
+成本
 
 - 每个 `RepaintBoundary` 都会创建一个额外的 `OffsetLayer`，增加 Layer 树的节点数和遍历/合成开销
 - 边界内的内容会被独立成一层参与合成；在 Skia 后端，RasterCache 可能把复杂层缓存为 GPU 纹理（占用显存），Impeller 下则主要是合成时的额外处理开销
 - `RepaintBoundary` 边界本身有少量 CPU 开销（脏标记聚合、`updateSubtreeNeedsAddToScene` 树遍历）
 
-**经验法则**：
+经验法则
 
 > 只有当被隔离区域的变化频率明显高于整体时，`RepaintBoundary` 才有正向收益。对于偶尔变化一次的内容，加 `RepaintBoundary` 的开销可能比收益还大。
 
 ### 4.7 用 DevTools 观察合成层
 
-Flutter DevTools 的 Performance 面板可以可视化 Layer Tree：
+Flutter DevTools 的 Performance 面板可以可视化 Layer Tree。
 
 1. 打开 DevTools → Performance 面板
 2. 录制一段包含动画的操作
@@ -1108,7 +1107,7 @@ Flutter DevTools 的 Performance 面板可以可视化 Layer Tree：
 
 ### 4.8 用 `debugRepaintRainbowEnabled` 验证隔离效果
 
-Flutter 提供了一个调试工具，可以可视化重绘区域：
+Flutter 提供了一个调试工具，可以可视化重绘区域。
 
 ```dart
 void main() {
@@ -1117,7 +1116,7 @@ void main() {
 }
 ```
 
-启用后，每次 `stopRecordingIfNeeded()` 收尾一段录制时，框架会在刚重绘的区域外画一个彩虹色描边边框，边框颜色沿色相环逐帧旋转（每帧色相 +2 度）。如果 `RepaintBoundary` 工作正常，你应该看到：
+启用后，每次 `stopRecordingIfNeeded()` 收尾一段录制时，框架会在刚重绘的区域外画一个彩虹色描边边框，边框颜色沿色相环逐帧旋转（每帧色相 +2 度）。如果 `RepaintBoundary` 工作正常，你应该看到。
 
 - 只有 `RepaintBoundary` 内部的区域在持续变换边框颜色（说明只有它在重绘）
 - `RepaintBoundary` 外部的区域边框颜色保持不变（说明没有被重绘）
@@ -1184,7 +1183,7 @@ class MyPage extends StatelessWidget {
 
 ### 4.10 不当使用 `RepaintBoundary` 的反模式
 
-**反模式 1：给每个 Widget 都包 `RepaintBoundary`**
+**反模式 1，给每个 Widget 都包 `RepaintBoundary`**
 
 ```dart
 // 错误：过度使用
@@ -1201,7 +1200,7 @@ Column(
 
 这种用法会产生大量不必要的 Layer，每个 Layer 都占用显存，反而增加 GPU 合成的开销。
 
-**反模式 2：在动画内部嵌套 `RepaintBoundary`**
+**反模式 2，在动画内部嵌套 `RepaintBoundary`**
 
 ```dart
 // 通常无意义：动画组件内部嵌套 RepaintBoundary
@@ -1217,7 +1216,7 @@ RepaintBoundary(
 
 外层的 `RepaintBoundary` 已经隔离了动画变化，内层的没有额外收益。
 
-**反模式 3：给一个完全静态的组件包 `RepaintBoundary`**
+**反模式 3，给一个完全静态的组件包 `RepaintBoundary`**
 
 ```dart
 // 无意义：静态内容不需要隔离
@@ -1234,7 +1233,7 @@ RepaintBoundary(
 
 ### 5.1 什么是 SaveLayer
 
-`SaveLayer` 是 Skia 提供的一个 API（对应 Dart 中的 `Canvas.saveLayer`），它的工作原理是：
+调用 Dart 的 `Canvas.saveLayer` 会进入 Skia 的 `SaveLayer`，随后执行这些步骤。
 
 1. 在 GPU 上创建一个**离屏缓冲区**（offscreen buffer / framebuffer object）
 2. 在这个离屏缓冲区上执行后续的绘制指令
@@ -1254,9 +1253,9 @@ RepaintBoundary(
 
 为什么要这样做？因为某些视觉效果需要在"所有内容都画完后"才能一次性应用。例如：
 
-- **半透明**：先把所有子内容画好，再整体乘以透明度。不能每个子内容单独乘透明度，否则重叠部分的透明度会累加
-- **颜色滤镜**：先把所有子内容画好，再整体应用色相/饱和度变换
-- **图像滤镜（如模糊）**：先画好所有内容，再做整体模糊
+- 半透明。先把所有子内容画好，再整体乘以透明度。不能每个子内容单独乘透明度，否则重叠部分的透明度会累加
+- 颜色滤镜（先把所有子内容画好，再整体应用色相/饱和度变换）
+- 图像滤镜（如模糊）（先画好所有内容，再做整体模糊）
 
 ### 5.2 哪些操作会触发 SaveLayer
 
@@ -1272,11 +1271,11 @@ RepaintBoundary(
 | `Clip.antiAliasWithSaveLayer` | `ClipRectLayer` 等 | 是 |
 | `Canvas.saveLayer` | - | 是 |
 
-**注意**：不是所有裁剪都触发 SaveLayer。只有 `clipBehavior` 设置为 `Clip.antiAliasWithSaveLayer` 时才会。Flutter 默认使用 `Clip.hardEdge` 或 `Clip.antiAlias`，不会触发。
+不是所有裁剪都触发 SaveLayer。只有 `clipBehavior` 设置为 `Clip.antiAliasWithSaveLayer` 时才会。Flutter 默认使用 `Clip.hardEdge` 或 `Clip.antiAlias`，不会触发。
 
 ### 5.3 SaveLayer 的性能代价
 
-SaveLayer 的性能代价来自三个方面：
+SaveLayer 的性能代价来自三个方面。
 
 **1. 额外的 GPU 内存分配**
 
@@ -1290,7 +1289,7 @@ SaveLayer 的性能代价来自三个方面：
 
 **2. 额外的渲染 Pass**
 
-SaveLayer 至少增加一次渲染 pass：
+SaveLayer 至少增加一次渲染 pass。
 
 - 先在离屏缓冲区上渲染所有子内容（pass 1）
 - 再把离屏缓冲区合并回主画面（pass 2）
@@ -1321,7 +1320,7 @@ Opacity(
 
 这里整个子树（大图 + 100 个列表项）都被包在一个 SaveLayer 里，代价极高。
 
-**替代方案**：如果 Container 有纯色背景，直接修改背景色的透明度：
+替代方案，如果 Container 有纯色背景，直接修改背景色的透明度。
 
 ```dart
 Container(
@@ -1358,7 +1357,7 @@ ShaderMask(
 
 ### 5.5 替代方案与优化策略
 
-**策略 1：用 `RepaintBoundary` 隔离 SaveLayer 影响范围**
+**策略 1，用 `RepaintBoundary` 隔离 SaveLayer 影响范围**
 
 ```dart
 // 不好：SaveLayer 覆盖整个页面
@@ -1392,7 +1391,7 @@ Scaffold(
 )
 ```
 
-**策略 2：避免使用 `Opacity`，用替代方式实现半透明**
+**策略 2，避免使用 `Opacity`，用替代方式实现半透明**
 
 ```dart
 // 方式 1：修改颜色透明度（适用于纯色背景）
@@ -1408,9 +1407,9 @@ Icon(Icons.star, color: Colors.red.withOpacity(0.7))
 Image.asset('image.png', color: Colors.white.withOpacity(0.5), colorBlendMode: BlendMode.modulate)
 ```
 
-**策略 3：避免 `Clip.antiAliasWithSaveLayer`**
+**策略 3，避免 `Clip.antiAliasWithSaveLayer`**
 
-默认的 `Clip.antiAlias` 在大多数场景下效果足够好，不需要使用 `antiAliasWithSaveLayer`：
+默认的 `Clip.antiAlias` 在大多数场景下效果足够好，不需要使用 `antiAliasWithSaveLayer`。
 
 ```dart
 // 不好
@@ -1420,9 +1419,9 @@ ClipRect(clipper: ..., clipBehavior: Clip.antiAliasWithSaveLayer, child: ...)
 ClipRect(clipper: ..., child: ...)
 ```
 
-**策略 4：用 `canvas.saveLayer` 最小化 SaveLayer 区域**
+**策略 4，用 `canvas.saveLayer` 最小化 SaveLayer 区域**
 
-如果必须使用 `saveLayer`，尽量让它只覆盖必要的最小区域：
+如果必须使用 `saveLayer`，尽量让它只覆盖必要的最小区域。
 
 ```dart
 @override
@@ -1443,16 +1442,16 @@ void paint(PaintingContext context, Offset offset) {
 
 Impeller 是 Flutter 的新一代渲染引擎（自 Flutter 3.27 起在 iOS 和 Android API 29+ 上默认启用，iOS 上已是唯一后端；Web 仍使用 Skia）。它对 SaveLayer 有一套自己的优化策略。
 
-**Skia 的问题**：
+Skia 的问题
 
 Skia 的 SaveLayer 会在 GPU 上创建一个新的纹理（framebuffer object），开销较大。如果一帧中有多个 SaveLayer，就会创建多个临时纹理；且 Skia 在运行时编译 shader，可能带来额外的卡顿。
 
-**Impeller 的优化策略**（依据 [Impeller 官方文档](https://docs.flutter.dev/perf/impeller)与引擎源码 `impeller/entity/save_layer_utils.cc`）：
+Impeller 的优化策略（依据 [Impeller 官方文档](https://docs.flutter.dev/perf/impeller)与引擎源码 `impeller/entity/save_layer_utils.cc`）：
 
-- **按最小覆盖区域分配离屏纹理**：Impeller 会先计算 SaveLayer 内容的实际覆盖范围（`ComputeSaveLayerCoverage`，考虑内容 bounds、裁剪和滤镜），只分配刚好够用的最小纹理，而不是想当然地开一块全屏纹理
-- **子通道折叠（subpass collapse / opacity peephole）**：当 SaveLayer 的子内容简单（比如只是不重叠的几个图元，或纯透明度叠加）时，Impeller 可以省掉离屏缓冲，直接画到父层上——有些 `Opacity` 场景在 Impeller 下实际上没有发生离屏渲染
-- **预计算 SaveLayer 边界**：DisplayList 在录制阶段就算好每个 SaveLayer 的 bounds，光栅化时不再事后修补
-- **Shader 全部构建期预编译**：所有管线状态对象（PSO）在引擎构建时就编译好，运行时只做切换，消除了 Skia 的 shader 编译卡顿（这是 Impeller 的立项初衷）
+- 按最小覆盖区域分配离屏纹理（Impeller 会先计算 SaveLayer 内容的实际覆盖范围（`ComputeSaveLayerCoverage`，考虑内容 bounds、裁剪和滤镜），按这个覆盖范围分配纹理，不需要每次都开一块全屏纹理）
+- 子通道折叠（subpass collapse / opacity peephole），当 SaveLayer 的子内容简单（比如只是不重叠的几个图元，或纯透明度叠加）时，Impeller 可以省掉离屏缓冲，直接画到父层上。有些 `Opacity` 场景在 Impeller 下实际上没有发生离屏渲染
+- 预计算 SaveLayer 边界（DisplayList 在录制阶段就算好每个 SaveLayer 的 bounds，光栅化时不再事后修补）
+- Shader 全部构建期预编译（所有管线状态对象（PSO）在引擎构建时就编译好，运行时只做切换，消除了 Skia 的 shader 编译卡顿（这是 Impeller 的立项初衷））
 
 ```text
 Skia 的做法：
@@ -1464,9 +1463,9 @@ Impeller 的做法：
 能省的 SaveLayer 直接省，省不掉的也尽量开小
 ```
 
-另外要注意：**Impeller 移除了 Skia 时代的 RasterCache**（Skia 会把"复杂且稳定"的 Picture 缓存为纹理，但其启发式命中率不佳、显存占用可观，Flutter 团队决定不把它带到 Impeller）。Impeller 的思路是让"直接重放绘制指令"足够便宜，未变化子树的复用交给 Layer 树的 retained rendering 完成。
+另外要**Impeller 移除了 Skia 时代的 RasterCache**（Skia 会把"复杂且稳定"的 Picture 缓存为纹理，但其启发式命中率不佳、显存占用可观，Flutter 团队决定不把它带到 Impeller）。Impeller 的思路是让"直接重放绘制指令"足够便宜，未变化子树的复用交给 Layer 树的 retained rendering 完成。
 
-> Impeller 对包含多个 `Opacity` 和 `BackdropFilter` 的复杂 UI，帧率通常比 Skia 更稳定。但这不代表你可以随意使用这些 Widget——Impeller 减少了代价，但没有消除代价：离屏 pass 的带宽消耗、`BackdropFilter` 读回帧缓冲的开销依然存在。
+> Impeller 对包含多个 `Opacity` 和 `BackdropFilter` 的复杂 UI，帧率通常比 Skia 更稳定。但这不代表你可以随意使用这些 Widget。Impeller 减少了代价，但没有消除代价。离屏 pass 的带宽消耗、`BackdropFilter` 读回帧缓冲的开销依然存在。
 
 ---
 
@@ -1545,11 +1544,11 @@ class SceneBuilder extends NativeFieldWrapperClass1 {
 }
 ```
 
-> 注意：现行版本的 `SceneBuilder` 已没有 `setTransform` 方法——根变换不再通过 builder 设置，而是由 `RenderView` 的根 `TransformLayer`（携带设备像素比矩阵）在 `addToScene` 时以 `pushTransform` 的方式生效。
+> 现行版本的 `SceneBuilder` 已没有 `setTransform` 方法。根变换不再通过 builder 设置，而是由 `RenderView` 的根 `TransformLayer`（携带设备像素比矩阵）在 `addToScene` 时以 `pushTransform` 的方式生效。
 
 ### 6.2 `addToScene` 与 `SceneBuilder` 方法的对应关系
 
-每个 Dart 层的 `Layer` 子类在 `addToScene` 中调用 `SceneBuilder` 的对应方法：
+每个 Dart 层的 `Layer` 子类在 `addToScene` 中调用 `SceneBuilder` 的对应方法。
 
 | Dart Layer | `addToScene` 调用 | SceneBuilder 方法 |
 |-----------|-------------------|------------------|
@@ -1568,11 +1567,11 @@ class SceneBuilder extends NativeFieldWrapperClass1 {
 | `PlatformViewLayer` | `builder.addPlatformView(viewId, ...)` | `addPlatformView` |
 | （内容未变的任意子树） | `builder.addRetained(engineLayer)` | `addRetained` |
 
-再次强调表格末尾透露的规律：**容器型效果用 `push*`/`pop`，叶子内容用 `add*`，复用旧帧用 `addRetained`**。
+再次强调表格末尾透露的规律。**容器型效果用 `push*`/`pop`，叶子内容用 `add*`，复用旧帧用 `addRetained`**。
 
-**`push*` 和 `pop` 的配对**：
+`push*` 和 `pop` 的配对
 
-每个 `ContainerLayer` 的 `addToScene` 都遵循"push → addChildren → pop"的模式：
+每个 `ContainerLayer` 的 `addToScene` 都遵循"push → addChildren → pop"的模式。
 
 ```dart
 // 以 ClipRectLayer 为例
@@ -1588,7 +1587,7 @@ void addToScene(SceneBuilder builder) {
 
 ### 6.3 从 `flushPaint` 到 `RenderView.compositeFrame()` 的完整链路
 
-在讲 `compositeFrame` 之前，先补上它前面的一环——Layer Tree 是怎么在 paint 阶段被更新的：
+在讲 `compositeFrame` 之前，先补上它前面的一环。Layer Tree 是怎么在 paint 阶段被更新的。
 
 ```dart
 // PipelineOwner.flushPaint()（简化）
@@ -1623,9 +1622,9 @@ static void _repaintCompositedChild(RenderObject child, ...) {
 }
 ```
 
-注意"从脏节点往下、而不是从根往下"这个特点：`flushPaint` 只处理被标记的 `RepaintBoundary` 节点，每个节点以自己的 `OffsetLayer` 为根重新 paint 子树，子树内未变化的 Layer（比如下一级的 `RepaintBoundary`）会被原样保留——这就是脏标记传播被截断之后，重绘范围得以收敛的执行机制。
+这次更新只从脏节点向下处理。`flushPaint` 只处理被标记的 `RepaintBoundary` 节点，每个节点以自己的 `OffsetLayer` 为根重新 paint 子树，子树内未变化的 Layer（比如下一级的 `RepaintBoundary`）会被原样保留。这就是脏标记传播被截断之后，重绘范围得以收敛的执行机制。
 
-paint 阶段结束后，`RenderView.compositeFrame()` 负责把整棵 Layer Tree 序列化成 `Scene`（以下为 Flutter 3.4x 的实现，简化后）：
+paint 阶段结束后，`RenderView.compositeFrame()` 负责把整棵 Layer Tree 序列化成 `Scene`（以下为 Flutter 3.4x 的实现，简化后）。
 
 ```dart
 void compositeFrame() {
@@ -1651,9 +1650,9 @@ void compositeFrame() {
 }
 ```
 
-和旧版本（3.10 之前）的两个显著区别：一是根变换（设备像素比）已经放在根 `TransformLayer` 里，不再调用 `builder.setTransform`；二是渲染入口从已废弃的 `ui.window.render(scene)` 换成了 `FlutterView.render(scene, size: ...)`，多 View 场景下每个 `RenderView` 对应自己的 view。
+和旧版本（3.10 之前）的两个显著区别。一是根变换（设备像素比）已经放在根 `TransformLayer` 里，不再调用 `builder.setTransform`；二是渲染入口从已废弃的 `ui.window.render(scene)` 换成了 `FlutterView.render(scene, size: ...)`，多 View 场景下每个 `RenderView` 对应自己的 view。
 
-完整链路：
+完整链路。
 
 ```text
 drawFrame()
@@ -1687,7 +1686,7 @@ drawFrame()
 
 ### 6.4 C++ 层面 Scene 的工作方式
 
-`Scene` 被 Engine 接收后，在 C++ 层面经历以下转换：
+`Scene` 被 Engine 接收后，在 C++ 层面经历以下转换。
 
 ```text
 Dart: Scene
@@ -1705,7 +1704,7 @@ GPU: 执行渲染命令 → 帧缓冲
 
 **`flutter::LayerTree`** 是 Engine 层面对 Layer 树的表示。它和 Dart 层的 Layer Tree 是两份数据，Engine 侧通过 `SceneBuilder` 序列化后重建。
 
-`flutter::LayerTree` 中的每个节点也有对应的类型：
+`flutter::LayerTree` 中的每个节点也有对应的类型如下。
 
 - `flutter::TransformLayer`
 - `flutter::ClipRectLayer`
@@ -1720,7 +1719,7 @@ GPU: 执行渲染命令 → 帧缓冲
 
 Platform View（原生控件）的合成是一个特殊的场景。原生控件（如 Android 的 `View`、iOS 的 `UIView`）无法直接渲染到 Flutter 的 `Picture` 中，因为它们由各自的平台渲染管线管理。
 
-Flutter 的解决方案按平台有所不同：Android 上（Virtual Display / TLHC 等模式）把原生控件的内容写入共享纹理，Dart 侧使用 `TextureLayer`；iOS 上则直接用 `PlatformViewLayer`（对应 `SceneBuilder.addPlatformView`）把 `UIView` 作为一个独立的合成参与者交给合成器：
+Flutter 的解决方案按平台有所不同，Android 上（Virtual Display / TLHC 等模式）把原生控件的内容写入共享纹理，Dart 侧使用 `TextureLayer`；iOS 上则直接用 `PlatformViewLayer`（对应 `SceneBuilder.addPlatformView`）把 `UIView` 作为一个独立的合成参与者交给合成器。
 
 ```text
 ┌─────────────────────────────────────────────┐
@@ -1739,7 +1738,7 @@ Flutter 的解决方案按平台有所不同：Android 上（Virtual Display / T
     TextureLayer → 从纹理 42 采样 → 合成到画面中
 ```
 
-**实现细节**：
+实现细节
 
 1. 原生控件在自己的渲染管线中渲染（Android 的 `Surface` / iOS 的 `CALayer`）
 2. 原生控件把渲染结果写入一个共享纹理（通过 `SurfaceTexture` / `IOSurface` 等平台 API）
@@ -1747,7 +1746,7 @@ Flutter 的解决方案按平台有所不同：Android 上（Virtual Display / T
 4. Dart 层创建 `TextureLayer(textureId: id)`
 5. Raster 线程在合成时，把这个外部纹理当作普通图片纹理处理
 
-在 Impeller 下，这个过程更加高效：Impeller 可以直接引用外部纹理，无需额外的拷贝或格式转换。
+在 Impeller 下，这个过程更加高效。Impeller 可以直接引用外部纹理，无需额外的拷贝或格式转换。
 
 ---
 
@@ -1776,7 +1775,7 @@ Raster 线程的工作流程：
 
 ### 7.2 `Picture` 的回放（SkPicture / DisplayList）
 
-`Picture` 是一个"录制好的绘制脚本"。在 `paint()` 阶段，Dart 层通过 `Canvas` 的各种 `draw*` 方法把指令记录进去；Raster 线程在处理 `PictureLayer` 时，会"回放"这份脚本——Skia 后端回放的是 `SkPicture`，Impeller 后端回放的是 DisplayList（Dart 侧的 `ui.Picture` 在现行引擎中底层统一是 DisplayList 格式）：
+`Picture` 是一个"录制好的绘制脚本"。在 `paint()` 阶段，Dart 层通过 `Canvas` 的各种 `draw*` 方法把指令记录进去；Raster 线程在处理 `PictureLayer` 时，会"回放"这份脚本。Skia 后端回放的是 `SkPicture`，Impeller 后端回放的是 DisplayList（Dart 侧的 `ui.Picture` 在现行引擎中底层统一是 DisplayList 格式）。
 
 ```text
 Picture 中记录的指令（示例）：
@@ -1797,9 +1796,9 @@ Raster 线程回放时：
 → drawCircle → GPU 画圆形
 ```
 
-**回放的优化**：
+回放的优化
 
-- 未变化的 Layer 子树在 UI 线程合成时走 `addRetained`，Scene 里根本不含它的回放指令，Raster 线程天然跳过——复用发生在"提交之前"，而不是回放时再做判断
+- 未变化的 Layer 子树在 UI 线程合成时走 `addRetained`，Scene 里根本不含它的回放指令，Raster 线程天然跳过。图层在提交前就决定是否复用，回放时无需重新判断
 - Picture 内部维护了空间索引（Skia 的 BBH / DisplayList 的 RTree），配合裁剪矩形可以只回放与可见区域相交的指令，屏幕外的绘制直接被剔除
 - `isComplexHint` / `willChangeHint`（`CustomPainter.isComplex` / `willChange` 传下来的提示）影响引擎的缓存决策（仅 Skia 后端的 RasterCache 在用）
 
@@ -1807,13 +1806,13 @@ Raster 线程回放时：
 
 Impeller 使用现代化的渲染管线设计，和 Skia 的即时模式渲染有本质区别。
 
-**Impeller 的核心概念**：
+Impeller 的核心概念
 
-- **Pipeline State Object (PSO)**：Impeller 为每种渲染操作预编译一个 GPU 管线状态。运行时只需要切换 PSO，不需要重新编译 shader
-- **Command Buffer**：渲染指令被记录到命令缓冲区中，最后一次性提交给 GPU
-- **显式缓存**：纹理、渲染目标等资源的缓存由引擎显式控制（不再有 Skia 那种不透明的启发式 RasterCache）
+- Pipeline State Object (PSO)，Impeller 为每种渲染操作预编译一个 GPU 管线状态。运行时只需要切换 PSO，不需要重新编译 shader
+- Command Buffer（渲染指令被记录到命令缓冲区中，最后一次性提交给 GPU）
+- 显式缓存（纹理、渲染目标等资源的缓存由引擎显式控制（不再有 Skia 那种不透明的启发式 RasterCache））
 
-**Impeller 的渲染流程**：
+Impeller 的渲染流程如下。
 
 ```text
 1. 接收 LayerTree
@@ -1831,7 +1830,7 @@ Impeller 使用现代化的渲染管线设计，和 Skia 的即时模式渲染�
 5. GPU 执行所有命令
 ```
 
-**Impeller vs Skia 的关键区别**：
+Impeller vs Skia 的关键区别
 
 | 方面 | Skia | Impeller |
 |------|------|----------|
@@ -1843,7 +1842,7 @@ Impeller 使用现代化的渲染管线设计，和 Skia 的即时模式渲染�
 
 ### 7.4 线程模型：UI 线程 → Raster 线程 → GPU
 
-Flutter 的渲染模型是双线程的：
+Flutter 的这段渲染流程由两条线程分别处理。
 
 ```text
 ┌────────────────────────┐     ┌────────────────────────┐     ┌──────────┐
@@ -1863,16 +1862,15 @@ Flutter 的渲染模型是双线程的：
 └────────────────────────┘     └────────────────────────┘     └──────────┘
 ```
 
-**关键点**：
 
-- **UI 线程和 Raster 线程并行工作**：当 Raster 线程在 raster 第 N 帧时，UI 线程可能在构建第 N+1 帧的 Layer Tree
-- **流水线效应**：如果 UI 线程的 build/layout/paint 耗时较长，Raster 线程可能出现"等活干"的情况（GPU 利用率不高）
-- **如果 Raster 线程 raster 耗时较长**：UI 线程生成的 Scene 会排队等待，导致 UI 线程的后续帧也被阻塞
+- UI 线程和 Raster 线程并行工作（当 Raster 线程在 raster 第 N 帧时，UI 线程可能在构建第 N+1 帧的 Layer Tree）
+- 流水线效应（如果 UI 线程的 build/layout/paint 耗时较长，Raster 线程可能出现"等活干"的情况（GPU 利用率不高））
+- 如果 Raster 线程 raster 耗时较长（UI 线程生成的 Scene 会排队等待，导致 UI 线程的后续帧也被阻塞）
 
-这就是为什么 Flutter Performance Overlay 中有两条线：
+这就是为什么 Flutter Performance Overlay 中有两条线。
 
-- **UI 线程帧时间**（蓝色）：build + layout + paint + compositing
-- **Raster 线程帧时间**（绿色）：遍历 LayerTree + Picture 回放 + GPU 执行
+- UI 线程帧时间（蓝色）（build + layout + paint + compositing）
+- Raster 线程帧时间（绿色）（遍历 LayerTree + Picture 回放 + GPU 执行）
 
 如果绿色线频繁超过 16ms（60fps），说明合成/raster 是瓶颈，需要优化 Layer 数量、SaveLayer、纹理大小等。
 
@@ -1882,13 +1880,13 @@ Flutter 的渲染模型是双线程的：
 
 ### 8.1 用 DevTools Performance 面板观察合成层
 
-**步骤**：
+步骤如下。
 
 1. 打开 DevTools → Performance
 2. 点击录制按钮，操作包含动画或频繁更新的 UI
 3. 停止录制，选择一帧查看
 4. 在帧图表下方选择 "Layer Tree" 标签
-5. 可以看到：
+5. 可以看到下方的结果。
 
 ```text
 Layer Tree 视图中的信息：
@@ -1898,7 +1896,7 @@ Layer Tree 视图中的信息：
 - 每个层的光栅化耗时
 ```
 
-**重点关注**：
+重点关注
 
 - `OpacityLayer` 的数量和覆盖范围
 - `BackdropFilterLayer` 的数量
@@ -1927,7 +1925,7 @@ void main() {
 }
 ```
 
-同理，用于发现不必要的布局重计算。
+用于发现不必要的布局重计算。
 
 **`debugRepaintRainbowEnabled`**
 
@@ -1955,83 +1953,83 @@ void main() {
 
 **问题 1：过多 SaveLayer**
 
-症状：
+常见表现如下。
 - Raster 线程帧时间（绿色线）频繁超过 16ms
 - DevTools Layer Tree 中有大量 `OpacityLayer`、`BackdropFilterLayer`、`ColorFilterLayer`
 
-排查方法：
+可以按下面的步骤排查。
 - 在 Performance Overlay 中观察 raster 线程时间
 - 在 Layer Tree 中数 SaveLayer 的数量
 
-解决方案：
+解决方案。
 - 用 5.5 节的替代方案减少 `Opacity` 的使用
 - 用 `RepaintBoundary` 缩小 SaveLayer 的覆盖范围
 - 避免嵌套的 `BackdropFilter`
 
 **问题 2：缺少 RepaintBoundary**
 
-症状：
+常见表现如下。
 - 某个局部区域频繁变化（如动画、计时器），但整个页面都在重绘
 - `debugRepaintRainbowEnabled` 显示整页都在变色
 
-排查方法：
+可以按下面的步骤排查。
 - 启用 `debugRepaintRainbowEnabled`
 - 在 Performance 面板中观察 paint 时间线
 
-解决方案：
+解决方案。
 - 在变化区域的外围添加 `RepaintBoundary`
 - 特别注意 `AnimationController` 驱动的自定义绘制组件
 
 **问题 3：超大纹理**
 
-症状：
+常见表现如下。
 - 即使没有复杂动画，Raster 线程仍然很慢
 - 低端设备上尤为明显
 - GPU 内存占用过高
 
-排查方法：
+可以按下面的步骤排查。
 - DevTools Memory 面板查看 GPU 内存使用
 - 检查是否有全屏 SaveLayer
 - 检查图片是否有 `cached_network_image` 并指定了正确的尺寸
 
-解决方案：
+解决方案。
 - 给网络图片指定 `width` / `height`，避免解码超大图
 - 缩小 SaveLayer 的范围
 - 使用 `ResizeImage` 限制图片解码尺寸
 
 **问题 4：频繁重建 Layer**
 
-症状：
+常见表现如下。
 - UI 线程帧时间（蓝色线）很高
 - Layer Tree 每帧都在变化
 
-排查方法：
+可以按下面的步骤排查。
 - 检查 Widget 树是否有不必要的 `rebuild`
 - 检查 `CustomPainter.shouldRepaint` 是否正确实现
 - 检查动画是否使用了 `const` 构造函数
 
-解决方案：
+解决方案。
 - 用 `const` Widget 避免不必要的重建
 - `CustomPainter.shouldRepaint` 在内容没变时返回 `false`
 - 使用 `AnimatedBuilder` 限制动画重建范围
 
 **问题 5：深层嵌套的 Transform / Clip**
 
-症状：
+常见表现如下。
 - 复杂的布局容器（Stack、Transform、Clip 叠加）导致 Layer 树很深
 - 每次 paint 需要创建大量 Layer 对象
 
-排查方法：
+可以按下面的步骤排查。
 - DevTools Layer Tree 观察深度
 - 检查是否有不必要的 Transform/Clip 嵌套
 
-解决方案：
+解决方案。
 - 合并相邻的相同类型 Layer
 - 移除不影响最终视觉效果的额外 Clip
 
 ### 8.4 最佳实践总结
 
-**Do**：
+Do
 
 - 在频繁变化的独立区域使用 `RepaintBoundary`
 - 用 `debugRepaintRainbowEnabled` 验证重绘范围
@@ -2040,10 +2038,10 @@ void main() {
 - 使用 `const` 构造函数减少不必要的 Widget 重建
 - 用 `RepaintBoundary` 缩小 SaveLayer 的影响范围
 
-**Don't**：
+Don't
 
 - 不要给每个 Widget 都包 `RepaintBoundary`
-- 不要滥用 `Opacity` Widget——优先用颜色透明度替代
+- 不要滥用 `Opacity` Widget。优先用颜色透明度替代
 - 不要在性能敏感的 UI 中使用 `BackdropFilter`（毛玻璃效果代价极高）
 - 不要使用 `Clip.antiAliasWithSaveLayer` 除非确实需要
 - 不要在 `build()` 方法中创建昂贵的对象（如 `Paint`、`Path`）
@@ -2055,22 +2053,22 @@ void main() {
 
 ## 参考链接
 
-- 官方 API：[`Layer`](https://api.flutter.dev/flutter/rendering/Layer-class.html)
-- 官方 API：[`ContainerLayer`](https://api.flutter.dev/flutter/rendering/ContainerLayer-class.html)
-- 官方 API：[`PictureLayer`](https://api.flutter.dev/flutter/rendering/PictureLayer-class.html)
-- 官方 API：[`OffsetLayer`](https://api.flutter.dev/flutter/rendering/OffsetLayer-class.html)
-- 官方 API：[`TransformLayer`](https://api.flutter.dev/flutter/rendering/TransformLayer-class.html)
-- 官方 API：[`OpacityLayer`](https://api.flutter.dev/flutter/rendering/OpacityLayer-class.html)
-- 官方 API：[`RepaintBoundary`](https://api.flutter.dev/flutter/widgets/RepaintBoundary-class.html)
-- 官方 API：[`RenderRepaintBoundary`](https://api.flutter.dev/flutter/rendering/RenderRepaintBoundary-class.html)
-- 官方 API：[`PaintingContext`](https://api.flutter.dev/flutter/rendering/PaintingContext-class.html)
-- 官方 API：[`SceneBuilder`](https://api.flutter.dev/flutter/dart-ui/SceneBuilder-class.html)
-- 官方文档：[Flutter architectural overview（含渲染管线）](https://docs.flutter.dev/resources/architectural-overview)
-- 官方文档：[Flutter performance best practices](https://docs.flutter.dev/perf/best-practices)
-- 官方文档：[Performance profiling](https://docs.flutter.dev/perf/rendering-performance)
-- 官方文档：[Impeller rendering engine](https://docs.flutter.dev/perf/impeller)
-- 官方文档：[Impeller FAQ（shader 预编译、与 Skia 的关系）](https://github.com/flutter/flutter/blob/main/docs/engine/impeller/docs/faq.md)
-- 源码：[flutter/…/rendering/layer.dart](https://github.com/flutter/flutter/blob/main/packages/flutter/lib/src/rendering/layer.dart)
-- 源码：[flutter/…/rendering/object.dart（PaintingContext、markNeedsPaint、flushPaint）](https://github.com/flutter/flutter/blob/main/packages/flutter/lib/src/rendering/object.dart)
-- 源码：[flutter/…/rendering/view.dart（RenderView.compositeFrame）](https://github.com/flutter/flutter/blob/main/packages/flutter/lib/src/rendering/view.dart)
-- 源码：[engine/…/impeller/entity/save_layer_utils.cc（SaveLayer coverage 计算）](https://github.com/flutter/flutter/blob/main/engine/src/flutter/impeller/entity/save_layer_utils.cc)
+- 官方 API，[`Layer`](https://api.flutter.dev/flutter/rendering/Layer-class.html)
+- 官方 API，[`ContainerLayer`](https://api.flutter.dev/flutter/rendering/ContainerLayer-class.html)
+- 官方 API，[`PictureLayer`](https://api.flutter.dev/flutter/rendering/PictureLayer-class.html)
+- 官方 API，[`OffsetLayer`](https://api.flutter.dev/flutter/rendering/OffsetLayer-class.html)
+- 官方 API，[`TransformLayer`](https://api.flutter.dev/flutter/rendering/TransformLayer-class.html)
+- 官方 API，[`OpacityLayer`](https://api.flutter.dev/flutter/rendering/OpacityLayer-class.html)
+- 官方 API，[`RepaintBoundary`](https://api.flutter.dev/flutter/widgets/RepaintBoundary-class.html)
+- 官方 API，[`RenderRepaintBoundary`](https://api.flutter.dev/flutter/rendering/RenderRepaintBoundary-class.html)
+- 官方 API，[`PaintingContext`](https://api.flutter.dev/flutter/rendering/PaintingContext-class.html)
+- 官方 API，[`SceneBuilder`](https://api.flutter.dev/flutter/dart-ui/SceneBuilder-class.html)
+- 官方文档，[Flutter architectural overview（含渲染管线）](https://docs.flutter.dev/resources/architectural-overview)
+- 官方文档，[Flutter performance best practices](https://docs.flutter.dev/perf/best-practices)
+- 官方文档，[Performance profiling](https://docs.flutter.dev/perf/rendering-performance)
+- 官方文档，[Impeller rendering engine](https://docs.flutter.dev/perf/impeller)
+- 官方文档，[Impeller FAQ（shader 预编译、与 Skia 的关系）](https://github.com/flutter/flutter/blob/main/docs/engine/impeller/docs/faq.md)
+- 源码，[flutter/…/rendering/layer.dart](https://github.com/flutter/flutter/blob/main/packages/flutter/lib/src/rendering/layer.dart)
+- 源码，[flutter/…/rendering/object.dart（PaintingContext、markNeedsPaint、flushPaint）](https://github.com/flutter/flutter/blob/main/packages/flutter/lib/src/rendering/object.dart)
+- 源码，[flutter/…/rendering/view.dart（RenderView.compositeFrame）](https://github.com/flutter/flutter/blob/main/packages/flutter/lib/src/rendering/view.dart)
+- 源码，[engine/…/impeller/entity/save_layer_utils.cc（SaveLayer coverage 计算）](https://github.com/flutter/flutter/blob/main/engine/src/flutter/impeller/entity/save_layer_utils.cc)

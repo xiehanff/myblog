@@ -14,11 +14,11 @@ tags:
 
 ## 概述
 
-没有 CI/CD 的团队，发布流程是这样的：开发手动 `flutter build`，等着编译，手动签名，手动上传，结果发现打包配置写错了，然后重来一遍。发一次版半天就没了，而且每次都可能出错。
+没有 CI/CD 的团队发版往往挺折腾。开发手动跑 `flutter build`，等着编译，手动签名，再手动上传，发现打包配置写错了还得重来一遍。发一次版半天就没了，每次都容易出错。
 
-CI/CD 核心解决的一件事，就是**把人的操作变成代码**：构建步骤写在 YAML 里，签名证书放在密钥管理里，分发的活交给脚本自动跑。人只管点"发布"按钮，甚至这个按钮也可以省掉。
+CI/CD 想做的事很直接，就是把人工操作写成代码。构建步骤落进 YAML，签名证书交给密钥管理，分发让脚本跑，人只要点一下发布按钮，甚至这一步也可以省掉。
 
-本文讲四件事：CI 流水线怎么设计，多环境怎么管，签名和证书怎么安全处理，Flutter 专用 CI 方案怎么取舍。
+这篇文章会讲 CI 流水线设计、多环境管理、签名和证书的安全处理，以及 Flutter 专用 CI 方案的取舍。
 
 ---
 
@@ -26,13 +26,13 @@ CI/CD 核心解决的一件事，就是**把人的操作变成代码**：构建�
 
 ### 1.1 Flutter 项目的 CI 流水线设计
 
-一条完整的 CI 流水线，大概长这样：
+一条完整的 CI 流水线通常包含这几个环节。
 
 ```
 Push/PR → Lint → Test → Build → Archive → Distribute
 ```
 
-**GitHub Actions 的例子**：
+下面是一份 GitHub Actions 配置。
 
 ```yaml
 name: Flutter CI
@@ -119,11 +119,11 @@ jobs:
 
 ### 1.2 GitLab CI 不一样在哪
 
-GitLab CI 跟它比，主要是这几点：
+比起 GitHub Actions，GitLab CI 在几个地方有些区别。
 
-1. **Runner 自建**：拿台 Mac mini 当 Runner 就行，能避开 macOS 机器的分钟费
-2. **环境变量管理**：在 `Settings → CI/CD → Variables` 这里配，支持 Protected（只有保护分支能用）和 Masked（日志里打码）
-3. **缓存**：GitLab CI 的缓存机制更适合自建 Runner，缓存目录就在本地
+1. Runner 可以自建。拿台 Mac mini 当 Runner，就能省下 macOS 机器的分钟费。
+2. 环境变量在 `Settings → CI/CD → Variables` 里配置，支持 Protected（仅保护分支可用）和 Masked（日志里自动打码）。
+3. 缓存机制更适合自建 Runner，缓存目录直接留在本地。
 
 ```yaml
 # .gitlab-ci.yml
@@ -182,7 +182,7 @@ build_android:
 - run: fvm flutter build apk --release
 ```
 
-**我推荐方式 2**：版本只在 `pubspec.yaml` 里写一处，YAML 和 pubspec 就不会对不上。但要记住，读的是 `environment.flutter` 那行。写进 `sdk` 约束里，CI 会不声不响用错版本。
+我个人更推荐方式 2。版本号只在 `pubspec.yaml` 里维护一处，YAML 和 pubspec 不会对不上。不过得注意，它读取的是 `environment.flutter` 那一行，如果写进了 `sdk` 约束里，CI 会悄悄用错版本。
 
 ---
 
@@ -190,11 +190,9 @@ build_android:
 
 ### 2.1 为什么还要上 Fastlane
 
-CI 平台能跑 `flutter build`，但**签名 + 上架**这一步特别烦：
-- `[Android]`：生成签名 APK → 上传 Google Play → 填写发版说明
-- `[iOS]`：匹配证书 → Archive → 导出 IPA → 上传 App Store Connect → 提交审核
+CI 平台跑 `flutter build` 很轻松，但后面的签名和上架比较琐碎。`[Android]` 这边要生成签名 APK、上传 Google Play、填写发版说明。`[iOS]` 则要匹配证书、Archive、导出 IPA，再上传 App Store Connect 并提交审核。
 
-Fastlane 说白了就把这些步骤收成一条命令，而且**跨 CI 平台**：GitHub Actions 和 GitLab CI 用的都是同一套 Fastlane 配置。
+Fastlane 把这些琐碎步骤收成了一条命令，而且不绑定特定平台，GitHub Actions 和 GitLab CI 都能共用同一套配置。
 
 ### 2.2 Fastlane 配置
 
@@ -212,7 +210,7 @@ Fastlane 说白了就把这些步骤收成一条命令，而且**跨 CI 平台**
 └── Gemfile                # Ruby 依赖锁定
 ```
 
-**Android Fastfile**：
+Android 对应的 Fastfile 如下。
 
 ```ruby
 default_platform(:android)
@@ -230,7 +228,7 @@ platform :android do
 end
 ```
 
-**iOS Fastfile**：
+iOS 对应的 Fastfile 如下。
 
 ```ruby
 default_platform(:ios)
@@ -256,7 +254,7 @@ end
 
 ### 2.3 match：证书管理
 
-iOS 证书管理是最容易翻车的地方。`match` 把证书和 Provisioning Profile 放进一个**私有 Git 仓库**，团队成员和 CI 都从这儿拉：
+iOS 证书管理向来最容易翻车。`match` 的办法是把证书和 Provisioning Profile 存进一个私有 Git 仓库，团队成员和 CI 都从仓库里拉取。
 
 ```ruby
 # Matchfile
@@ -267,10 +265,10 @@ app_identifier("com.your.app")
 username("your@apple-id.com")
 ```
 
-**关键安全措施**：
-1. 证书仓库用 `match_password` 加密
-2. CI 里密码走环境变量传，别写进配置文件
-3. 证书仓库权限收窄，只有 CI 和指定的几个开发者能读
+安全上需要留意三件事。
+1. 证书仓库用 `match_password` 加密。
+2. CI 里密码通过环境变量注入，别写死在配置文件中。
+3. 证书仓库收紧读取权限，只开放给 CI 和指定的开发者。
 
 ---
 
@@ -284,13 +282,11 @@ username("your@apple-id.com")
 | staging | 测试团队验证 | 预发布服务器 | 内测分发 |
 | prod | 线上用户 | 生产服务器 | 应用商店 |
 
-三个环境可能同时装在一台测试机上，所以每个环境都得有**不同的包名/Bundle ID**。
+三个环境可能会同时装在一台测试机上，所以每个环境都得有不同的包名或 Bundle ID。
 
 ### 3.2 Flutter 多环境配置方案
 
-**方案 1：Flavor（推荐）**
-
-Android 用 `productFlavors`，iOS 用 Xcode Scheme：
+如果希望同时装多个环境，推荐使用 Flavor。Android 这边用 `productFlavors`，iOS 这边配 Xcode Scheme。
 
 ```groovy
 // android/app/build.gradle
@@ -321,11 +317,9 @@ flutter build apk --flavor dev
 flutter build ios --flavor dev
 ```
 
-iOS 这边得建对应的 Scheme：`Runner-dev`、`Runner-staging`（prod 可以直接用默认 Scheme，也可以建 `Runner-prod`）。
+iOS 这边得建对应的 Scheme，例如 `Runner-dev`、`Runner-staging`（prod 可以直接用默认 Scheme，也可以建 `Runner-prod`）。
 
-**方案 2：dart-define（轻量级）**
-
-这个不用动原生配置，靠编译时常量切环境：
+还有一种轻量方案是 dart-define，不用动原生配置，靠编译时常量就能切环境。
 
 ```bash
 flutter build apk \
@@ -341,7 +335,7 @@ class EnvConfig {
 }
 ```
 
-**区别**：Flavor 能改包名，同一台设备上多个环境可以共存，dart-define 做不到。要在同一台设备上装多个环境的 App，只能用 Flavor。
+两者最大的差别在于能不能改包名。Flavor 可以让多个环境在同一台设备上共存，dart-define 做不到这一点，测试机要同时装好几个环境的包时，还是得用 Flavor。
 
 ### 3.3 环境配置文件管理
 
@@ -385,7 +379,7 @@ class ProdConfig implements AppConfig {
 }
 ```
 
-**在 DI 层注册**：
+接着在 DI 层按环境变量注册对应配置。
 
 ```dart
 void setupDependencies() {
@@ -430,9 +424,7 @@ void setupDependencies() {
 
 ### 4.3 集成测试在 CI 里的麻烦
 
-集成测试得有真机或者模拟器，在 CI 里配起来比较复杂：
-
-**Android 模拟器方案**：
+集成测试依赖真机或模拟器，在 CI 里配置起来相对繁琐。Android 可以直接用模拟器 action。
 
 ```yaml
 - uses: reactivecircus/android-emulator-runner@v2
@@ -441,7 +433,7 @@ void setupDependencies() {
     script: flutter test integration_test/
 ```
 
-**iOS 模拟器方案**（macOS Runner）：
+iOS 侧需要在 macOS Runner 上拉起模拟器。
 
 ```yaml
 - name: Run integration tests
@@ -450,10 +442,7 @@ void setupDependencies() {
     flutter test integration_test/ -d "iPhone 15"
 ```
 
-**注意**：集成测试不稳定，模拟器启动慢、UI 渲染时序也说不准，建议这么办：
-1. 只给核心的购买、注册流程写集成测试
-2. 重试策略设合理点（失败重试 1 次）
-3. 不阻塞 PR 合并，只阻塞发版
+集成测试本身容易抖动，模拟器启动慢，UI 渲染时序也拿不准。实践里一般只给购买、注册这类核心流程写集成测试，把失败重试次数设为 1 次，而且不卡 PR 合并，只在发版前做拦截。
 
 ### 4.4 测试覆盖率门禁
 
@@ -477,7 +466,7 @@ void setupDependencies() {
 
 ## 五、Codemagic / Bitrise 等 Flutter 专用 CI 方案
 
-> 历史 note：Visual Studio App Center 已经在 **2025 年 3 月 31 日正式退役**（微软官方公告，账号和 API 都不能用了）。网上还能搜到一堆 App Center 的分发教程，全都过时了，别再选它。
+> 补一条历史说明，Visual Studio App Center 已于 2025 年 3 月 31 日正式退役（微软官方公告，账号和 API 均已停用）。网上还能搜到不少 App Center 的分发教程，现在都用不了了，选型时直接避开。
 
 ### 5.1 专用 CI vs 通用 CI
 
@@ -521,9 +510,7 @@ workflows:
 
 ### 5.3 怎么选
 
-- **小团队（<5 人）+ 预算充足**：选 Codemagic，CI 搭建和签名管理这些麻烦事都省了
-- **中大型团队**：GitHub Actions / GitLab CI + Fastlane，想怎么定制都行
-- **已经有 macOS 机器**：自己搭 GitLab Runner，长期看成本最低
+团队不到 5 人且预算充足的话，选 Codemagic 能省掉搭建 CI 和管签名的不少麻烦。中大型团队通常更适合 GitHub Actions 或 GitLab CI 配合 Fastlane，方便按需定制。如果手里已经有 macOS 机器，自建 GitLab Runner 长期下来最省钱。
 
 ---
 
@@ -597,15 +584,15 @@ end
 
 ### 1. CI 里 Flutter 版本和本地对不上
 
-本地用 Flutter 3.22 开发，CI 拿 3.19 去构建，编译直接报错。**解法**：在 `pubspec.yaml` 的 `environment.flutter` 字段写明确版本号，CI 用 `flutter-version-file: pubspec.yaml` 来读（注意不是 `environment.sdk`，那是 Dart SDK 约束）。
+本地用 Flutter 3.22 开发，CI 却拿 3.19 去构建，编译往往直接报错。比较稳的做法是在 `pubspec.yaml` 的 `environment.flutter` 字段写死版本号，CI 里用 `flutter-version-file: pubspec.yaml` 来读取。留意别写错位置，`environment.sdk` 是 Dart SDK 约束，两者不是同一个字段。
 
 ### 2. iOS 签名在 CI 里反复失败
 
-证书过期、Profile 对不上、Keychain 访问权限，iOS 签名问题占了 CI 调试时间的 50%。**解法**：用 `match` 统一管证书，CI 里用 `match` 的 `readonly` 模式拉取，不在 CI 里创建新证书。
+证书过期、Profile 对不上、Keychain 访问权限，iOS 签名问题经常占去 CI 调试时间的一半（50%）。用 `match` 统一托管证书会省心很多，CI 里一律用 `match` 的 `readonly` 模式拉取，别让 CI 创建新证书。
 
 ### 3. 构建缓存没用上
 
-每次 CI 都从零跑 `flutter pub get` 再加编译，一耗就是 10 多分钟。**解法**：把 `.dart_tool/` 和 `build/` 目录缓存起来，用上 Flutter 的增量编译。
+每次 CI 都从零跑 `flutter pub get` 再重新编译，动辄耗掉 10 多分钟。把 `.dart_tool/` 和 `build/` 目录缓存下来，就能复用 Flutter 的增量编译。
 
 ```yaml
 - uses: actions/cache@v3
@@ -618,11 +605,11 @@ end
 
 ### 4. 多环境打包容易搞混配置
 
-staging 的包打出去，里头的 API 地址却是 prod 的。**解法**：在 App 启动页明显标出当前环境（比如一个红色角标 "STAGING"），打包脚本里再加一步校验。
+有时候 staging 的包打出去了，里面配的却是 prod 的 API 地址。可以在 App 启动页显眼的位置标出当前环境，比如挂一个红色角标 STAGING，同时在打包脚本里加一步校验。
 
 ### 5. 集成测试的时序问题
 
-`pumpAndSettle()` 在 CI 的慢机器上会超时。**解法**：把 `pumpAndSettle()` 换成 `pump(Duration)`，或者把 `pumpAndSettle` 的超时时间调大。
+`pumpAndSettle()` 在性能偏弱的 CI 机器上容易超时。可以把 `pumpAndSettle()` 换成 `pump(Duration)`，或者把 `pumpAndSettle` 的超时时间调大一些。
 
 ---
 
@@ -630,36 +617,36 @@ staging 的包打出去，里头的 API 地址却是 prod 的。**解法**：在
 
 ### CI 流水线中 lint 和 test 哪个先跑？
 
-**lint 先跑**。lint 最快，秒级就能给出反馈，明显的代码问题一眼就看到。test 慢一些，分钟级，排在 lint 后面。这样格式上如果有明显问题，开发者不用等测试跑完才知道。
+一般让 lint 跑在前面。lint 只需秒级就能给出反馈，格式和明显的代码问题很快就能暴露出来。test 要等几分钟，排在后面，开发者不用苦等测试跑完才发现低级错误。
 
 ### Flutter 的 CI 构建时间太长怎么办？
 
-1. **缓存 pub cache 和 build 目录**
-2. **拆分 Job 并行**：Android 和 iOS 的构建同时跑
-3. **只构建变更的平台**：PR 里只改了 Dart 代码，两端都构建；只改了 Android 原生代码，就只构建 Android
-4. **用 self-hosted Runner**（macOS 机器，省掉冷启动）
-5. **打开 Flutter 的 `--no-pub` 选项**（如果 pub get 在前面步骤已经跑过）
+1. 缓存 pub cache 和 build 目录。
+2. 拆分 Job 并行，让 Android 和 iOS 的构建同时跑。
+3. 按变更范围构建。PR 只改了 Dart 代码就两端都编，只改了 Android 原生代码就只编 Android。
+4. 使用 self-hosted Runner，自建 macOS 机器可以省掉冷启动开销。
+5. 如果前面步骤已经跑过 pub get，后面可以加上 Flutter 的 `--no-pub` 选项。
 
 ### iOS 证书管理的最佳实践是什么？
 
-1. **统一管理**：用 `match`，或者手动把证书存进加密的 Git 仓库
-2. **CI 只读**：CI 里用 `readonly: true` 模式，不创建也不改证书
-3. **定期轮换**：证书过期前 30 天自动告警
-4. **环境隔离**：dev/staging/prod 各用各的 Bundle ID 和证书，别互相影响
+1. 用 `match` 统一管证书，或者手动存进加密的 Git 仓库。
+2. CI 里开启 `readonly: true` 模式，不创建也不修改证书。
+3. 证书过期前 30 天自动告警。
+4. 做好环境隔离，dev/staging/prod 各用各的 Bundle ID 和证书，互不影响。
 
 ### 如何实现"一键发版"？
 
-1. 开发者在 GitHub 上打一个 Release Tag
-2. CI 监听 Tag 创建事件，触发发版流水线
-3. 流水线跑一遍：测试 → 构建 → 签名 → 上传商店 → 通知
-4. 关键一点：**所有敏感信息（证书、密钥、密码）都存在 CI 的 Secret 中**，YAML 里只引用变量名
+1. 开发者在 GitHub 上打一个 Release Tag。
+2. CI 监听 Tag 创建事件，自动触发发版流水线。
+3. 流水线依次执行测试、构建、签名、上传商店和通知。
+4. 所有证书、密钥、密码这类敏感信息都放在 CI 的 Secret 里，YAML 中只引用变量名。
 
 ### 多个 Flutter App 共享 CI 配置怎么管理？
 
-1. **CI 配置模板化**：把通用步骤抽成 GitHub Actions 的 Composite Action，或者 GitLab CI 的 include 文件
-2. **每个 App 的特殊配置**：用环境变量覆盖
-3. **Fastlane 共享**：把通用 lane 抽成 Ruby Gem，各 App 引用
-4. **统一版本管理**：Flutter、Ruby、CocoaPods 这些版本，都在团队 Wiki 里统一维护
+1. 把通用的 CI 步骤模板化，抽成 GitHub Actions 的 Composite Action 或 GitLab CI 的 include 文件。
+2. 每个 App 特有的配置，通过环境变量覆盖。
+3. Fastlane 的通用 lane 可以抽成 Ruby Gem 给各 App 引用。
+4. Flutter、Ruby、CocoaPods 这些依赖版本统一登记在团队 Wiki 里维护。
 
 ---
 

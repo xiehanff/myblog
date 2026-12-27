@@ -6,7 +6,7 @@
 
 ### 完整渲染链路
 
-在 Flutter 里输入一行文字，从声明到像素要经过一条很长的链路：
+在 Flutter 里输入一行文字，从声明到像素要经过一条很长的链路。
 
 ```
 Text Widget → RichText Widget → RenderParagraph → TextPainter → Paragraph (dart:ui) → SkParagraph (C++, HarfBuzz/ICU) → Skia / Impeller 光栅化 → GPU
@@ -24,7 +24,7 @@ Text Widget → RichText Widget → RenderParagraph → TextPainter → Paragrap
 | **Framework 绘制层** | `TextPainter` | 封装 Engine 的 Paragraph API，提供 Dart 侧的高层接口 |
 | **Engine 层** | `Paragraph`（dart:ui）→ `SkParagraph`（C++）→ Skia/Impeller | 实际的文本度量、排版、光栅化 |
 
-用一张分层图看更清楚：
+用一张分层图看更清楚。
 
 | 层级 | 核心类 | 关键方法 / 职责 |
 |------|--------|----------------|
@@ -36,16 +36,16 @@ Text Widget → RichText Widget → RenderParagraph → TextPainter → Paragrap
 
 ### 为什么文本渲染这么复杂
 
-"不就是画几个字吗？"——文本渲染却是 GUI 系统里最复杂的子系统之一，原因包括：
+"不就是画几个字吗？"，文本渲染却是 GUI 系统里最复杂的子系统之一，原因包括以下几项。
 
-- **换行**：一段文字在给定宽度下要在哪里断行？中文按字断，英文按单词断，混合文本要同时处理两种规则
-- **字体度量**：每个字形（glyph）的宽度、高度、基线（baseline）位置都不一样
-- **双向文本（BiDi）**：阿拉伯语从右到左，但其中的数字从左到右，混排时需要 Unicode BiDi 算法
-- **表情符号**：一个"笑脸"可能由多个 Unicode 码点组合而成（如 👨‍👩‍👧‍👦 是 7 个码点），需要正确的簇（cluster）处理
-- **文本选择**：光标定位、选区高亮、拖拽选区——都需要精确的命中测试
-- **字体回退**：当首选字体不包含某个字符时，需要自动查找回退字体
+- 换行。一段文字在给定宽度下要在哪里断行？中文按字断，英文按单词断，混合文本要同时处理两种规则
+- 字体度量（每个字形（glyph）的宽度、高度、基线（baseline）位置都不一样）
+- 双向文本（BiDi）（阿拉伯语从右到左，但其中的数字从左到右，混排时需要 Unicode BiDi 算法）
+- 表情符号（一个"笑脸"可能由多个 Unicode 码点组合而成（如 👨‍👩‍👧‍👦 是 7 个码点），需要正确的簇（cluster）处理）
+- 文本选择（光标定位、选区高亮、拖拽选区。都需要精确的命中测试）
+- 字体回退（当首选字体不包含某个字符时，需要自动查找回退字体）
 
-Flutter 把换行、字体度量、双向文本、表情符号这几个问题封装在 Engine 的文本排版模块里——现在是 Skia 的 **SkParagraph**（早期是 Flutter 自研的 libtxt，2023 年已从 Engine 中移除），Widget/RenderObject 层不需要关心这些底层细节。
+Flutter 把换行、字体度量、双向文本、表情符号这几个问题封装在 Engine 的文本排版模块里。现在是 Skia 的 **SkParagraph**（早期是 Flutter 自研的 libtxt，2023 年已从 Engine 中移除），Widget/RenderObject 层不需要关心这些底层细节。
 
 ---
 
@@ -53,7 +53,7 @@ Flutter 把换行、字体度量、双向文本、表情符号这几个问题封
 
 ### InlineSpan 基类
 
-`InlineSpan` 是所有文本片段的基类，定义在 `painting/inline_span.dart` 中。它的核心方法是 `build()`，负责把 Span 树的内容写入 `ParagraphBuilder`（无返回值）：
+`InlineSpan` 是所有文本片段的基类，定义在 `painting/inline_span.dart` 中。它的核心方法是 `build()`，负责把 Span 树的内容写入 `ParagraphBuilder`（无返回值）。
 
 ```dart
 abstract class InlineSpan extends DiagnosticableTree {
@@ -75,15 +75,15 @@ abstract class InlineSpan extends DiagnosticableTree {
 }
 ```
 
-**版本提示**：Flutter 1.x 时代 `build()` 返回 `Pointer<Void>`（Engine 侧 C++ 对象指针）并接收 `textScaleFactor`，这一旧 API 早已废弃，现在 `build()` 直接往 `ParagraphBuilder` 里写内容，缩放参数也换成了 `TextScaler`。
+版本提示，Flutter 1.x 时代 `build()` 返回 `Pointer<Void>`（Engine 侧 C++ 对象指针）并接收 `textScaleFactor`，这一旧 API 早已废弃，现在 `build()` 直接往 `ParagraphBuilder` 里写内容，缩放参数也换成了 `TextScaler`。
 
-`InlineSpan` 在 painting 层有两个直接子类：`TextSpan` 和 `PlaceholderSpan`（抽象类，表示文本流中的占位符）。widgets 层的 `WidgetSpan` 继承自 `PlaceholderSpan`，是它最重要的具体实现。
+`InlineSpan` 在 painting 层有两个直接子类。`TextSpan` 和 `PlaceholderSpan`（抽象类，表示文本流中的占位符）。widgets 层的 `WidgetSpan` 继承自 `PlaceholderSpan`，是它最重要的具体实现。
 
-> 官方文档：[InlineSpan](https://api.flutter.dev/flutter/painting/InlineSpan-class.html)、[TextSpan](https://api.flutter.dev/flutter/painting/TextSpan-class.html)
+> 官方文档，[InlineSpan](https://api.flutter.dev/flutter/painting/InlineSpan-class.html)、[TextSpan](https://api.flutter.dev/flutter/painting/TextSpan-class.html)
 
 ### TextSpan
 
-`TextSpan` 是最常用的 Span 类型，表示一段带样式的文本：
+`TextSpan` 是最常用的 Span 类型，表示一段带样式的文本。
 
 ```dart
 const TextSpan({
@@ -101,17 +101,17 @@ const TextSpan({
 })
 ```
 
-各字段的作用：
+各字段的作用。
 
-- **`text`**：纯文本内容。可以与 `children` 同时存在（`text` 在子节点之前渲染），但通常二者只用其一
-- **`style`**：`TextStyle`，定义字体、颜色、大小、装饰等。子 Span 如果没有指定 `style`，会继承父 Span 的样式（`inherit: true` 是默认值）
-- **`children`**：子 Span 列表，递归嵌套形成富文本树
-- **`recognizer`**：`GestureRecognizer`，让这段文字可以响应点击/长按等手势
-- **`semanticsLabel`**：无障碍语义标签
+- `text`，纯文本内容。可以与 `children` 同时存在（`text` 在子节点之前渲染），但通常二者只用其一
+- `style`，`TextStyle`，定义字体、颜色、大小、装饰等。子 Span 如果没有指定 `style`，会继承父 Span 的样式（`inherit: true` 是默认值）
+- `children`（子 Span 列表，递归嵌套形成富文本树）
+- `recognizer`（`GestureRecognizer`，让这段文字可以响应点击/长按等手势）
+- `semanticsLabel`（无障碍语义标签）
 
 ### WidgetSpan
 
-`WidgetSpan` 允许在文本流中嵌入任意 Widget：
+`WidgetSpan` 允许在文本流中嵌入任意 Widget。
 
 ```dart
 const WidgetSpan({
@@ -122,7 +122,7 @@ const WidgetSpan({
 })
 ```
 
-**PlaceholderAlignment 枚举**决定了 Widget 在文本行中的垂直对齐位置：
+**PlaceholderAlignment 枚举**决定了 Widget 在文本行中的垂直对齐位置。
 
 | 值 | 含义 |
 |----|------|
@@ -133,11 +133,11 @@ const WidgetSpan({
 | `aboveBaseline` | 底部在基线上方 |
 | `belowBaseline` | 顶部在基线下方 |
 
-内部实现上，`WidgetSpan` 本身就是 `PlaceholderSpan` 的子类：在文本流里它被展平为一个 U+FFFC（对象替换字符），Engine 排版时按传入的 `PlaceholderDimensions` 为这个字符预留一块矩形空间；实际 Widget 则作为 `RenderParagraph` 的**子 RenderBox** 正常挂载，只是它的绘制位置由文本排版结果（`inlinePlaceholderBoxes`）决定，在 `RenderParagraph.paint()` 中随文本一起绘制。
+内部实现上，`WidgetSpan` 本身就是 `PlaceholderSpan` 的子类。在文本流里它被展平为一个 U+FFFC（对象替换字符），Engine 排版时按传入的 `PlaceholderDimensions` 为这个字符预留一块矩形空间；实际 Widget 则作为 `RenderParagraph` 的**子 RenderBox** 正常挂载，只是它的绘制位置由文本排版结果（`inlinePlaceholderBoxes`）决定，在 `RenderParagraph.paint()` 中随文本一起绘制。
 
 ### TextSpan 树结构
 
-TextSpan 通过 `children` 递归嵌套，构建出完整的富文本树：
+TextSpan 通过 `children` 递归嵌套，构建出完整的富文本树。
 
 ```
 TextSpan (root)
@@ -194,7 +194,7 @@ Text.rich(
 
 ### RichText Widget
 
-`RichText` 是文本渲染在 Widget 层的核心，它接收 `InlineSpan` 并创建对应的 RenderObject：
+`RichText` 是文本渲染在 Widget 层的核心，它接收 `InlineSpan` 并创建对应的 RenderObject。
 
 ```dart
 class RichText extends MultiChildRenderObjectWidget {
@@ -220,11 +220,11 @@ class RichText extends MultiChildRenderObjectWidget {
 }
 ```
 
-**重要细节**：`RichText` 继承自 `MultiChildRenderObjectWidget`。`WidgetSpan` 内嵌的子 Widget 会在构造时通过 `WidgetSpan.extractFromInlineSpan()` 提取为 `children`，经 `MultiChildRenderObjectElement` 挂载成 `RenderParagraph` 的子 RenderBox（由 `ContainerRenderObjectMixin` 管理）——它们是 RenderObject 树的"正式"子节点，只是**位置**不由普通布局算法决定，而由文本排版结果（占位符矩形）指定。
+重要细节，`RichText` 继承自 `MultiChildRenderObjectWidget`。`WidgetSpan` 内嵌的子 Widget 会在构造时通过 `WidgetSpan.extractFromInlineSpan()` 提取为 `children`，经 `MultiChildRenderObjectElement` 挂载成 `RenderParagraph` 的子 RenderBox（由 `ContainerRenderObjectMixin` 管理）。它们是 RenderObject 树的"正式"子节点，只是**位置**不由普通布局算法决定，而由文本排版结果（占位符矩形）指定。
 
 ### 从 Widget 到 RenderObject
 
-`RichText.createRenderObject()` 创建 `RenderParagraph`，`updateRenderObject()` 在属性变化时同步更新：
+`RichText.createRenderObject()` 创建 `RenderParagraph`，`updateRenderObject()` 在属性变化时同步更新。
 
 ```dart
 @override
@@ -249,7 +249,7 @@ RenderParagraph createRenderObject(BuildContext context) {
 
 ### RenderParagraph
 
-`RenderParagraph` 继承自 `RenderBox`（混入 `ContainerRenderObjectMixin` 以管理 WidgetSpan 子节点），是文本渲染在 RenderObject 层的核心。它持有 `TextPainter` 实例，将文本布局、绘制、命中测试全部代理给 `TextPainter`：
+`RenderParagraph` 继承自 `RenderBox`（混入 `ContainerRenderObjectMixin` 以管理 WidgetSpan 子节点），是文本渲染在 RenderObject 层的核心。它持有 `TextPainter` 实例，将文本布局、绘制、命中测试全部代理给 `TextPainter`。
 
 ```dart
 class RenderParagraph extends RenderBox
@@ -319,7 +319,7 @@ class RenderParagraph extends RenderBox
 }
 ```
 
-关键点：`RenderParagraph` 本身几乎不做任何文本计算，它只是一个"壳"，把文本相关工作转发给 `TextPainter`；它自己额外负责的是 WidgetSpan 子节点的挂载/摆位、溢出裁剪与选区。这个设计让文本渲染的复杂逻辑集中在 `TextPainter` 一处，`RenderParagraph` 只负责和布局协议对接。
+`RenderParagraph` 本身几乎不做任何文本计算，它只是一个"壳"，把文本相关工作转发给 `TextPainter`；它自己额外负责的是 WidgetSpan 子节点的挂载/摆位、溢出裁剪与选区。这个设计让文本渲染的复杂逻辑集中在 `TextPainter` 一处，`RenderParagraph` 只负责和布局协议对接。
 
 ---
 
@@ -331,7 +331,7 @@ class RenderParagraph extends RenderBox
 
 ### 生命周期
 
-`TextPainter` 的使用遵循严格的"构造 → 布局 → 绘制 → 释放"流程（官方类文档明确列出这四步，用完必须 `dispose()` 释放 Engine 侧资源）：
+`TextPainter` 的使用遵循严格的"构造 → 布局 → 绘制 → 释放"流程（官方类文档明确列出这四步，用完必须 `dispose()` 释放 Engine 侧资源）。
 
 ```mermaid
 sequenceDiagram
@@ -353,7 +353,7 @@ sequenceDiagram
     TP-->>RP: 返回 TextPosition
 ```
 
-> 官方文档：[TextPainter](https://api.flutter.dev/flutter/painting/TextPainter-class.html)、[RenderParagraph](https://api.flutter.dev/flutter/rendering/RenderParagraph-class.html)
+> 官方文档，[TextPainter](https://api.flutter.dev/flutter/painting/TextPainter-class.html)、[RenderParagraph](https://api.flutter.dev/flutter/rendering/RenderParagraph-class.html)
 
 ### 构造
 
@@ -374,7 +374,7 @@ TextPainter({
 })
 ```
 
-注意：所有参数都是命名参数，`text`、`textAlign`、`textDirection` 等属性是可变的，构造后可以通过 setter 修改。修改后需要重新调用 `layout()`。占位符尺寸不通过构造传入，而是调用 `setPlaceholderDimensions()` 设置。使用完毕后应调用 `dispose()` 释放 Engine 侧资源。
+所有参数都是命名参数，`text`、`textAlign`、`textDirection` 等属性是可变的，构造后可以通过 setter 修改。修改后需要重新调用 `layout()`。占位符尺寸不通过构造传入，而是调用 `setPlaceholderDimensions()` 设置。使用完毕后应调用 `dispose()` 释放 Engine 侧资源。
 
 ### 核心方法详解
 
@@ -397,7 +397,7 @@ void layout({ double minWidth = 0.0, double maxWidth = double.infinity }) {
 }
 ```
 
-`layout()` 会触发 Engine 侧的 `Paragraph.layout()`，这是文本渲染链路中**最昂贵的操作**——Engine 要计算每个字符的位置、决定换行点、处理双向文本等。不过它有缓存：文本与宽度都没变时（或新宽度不小于文本的 `maxIntrinsicWidth`、断行结果不可能变化时）会直接复用上一次结果。
+`layout()` 会触发 Engine 侧的 `Paragraph.layout()`，这是文本渲染链路中**最昂贵的操作**。Engine 要计算每个字符的位置、决定换行点、处理双向文本等。不过它有缓存。文本与宽度都没变时（或新宽度不小于文本的 `maxIntrinsicWidth`、断行结果不可能变化时）会直接复用上一次结果。
 
 #### `paint()`
 
@@ -412,7 +412,7 @@ void paint(Canvas canvas, Offset offset) {
 
 #### 干布局：`RenderParagraph.computeDryLayout()`
 
-TextPainter 没有公开的 `getDryLayout()` 方法。干布局（`RenderParagraph.computeDryLayout()`）的做法是使用一个**独立的 TextPainter 实例**（`_textIntrinsics`）：
+TextPainter 没有公开的 `getDryLayout()` 方法。干布局（`RenderParagraph.computeDryLayout()`）的做法是使用一个**独立的 TextPainter 实例**（`_textIntrinsics`）。
 
 ```dart
 // RenderParagraph 中（简化）
@@ -424,7 +424,7 @@ Size computeDryLayout(BoxConstraints constraints) {
 }
 ```
 
-它不会修改主 `TextPainter` 的内部状态，适合父节点在 dry 布局阶段预估尺寸。但它同样要执行 Engine 侧的布局计算，因此并不"轻量"——只是不产生副作用。
+它不会修改主 `TextPainter` 的内部状态，适合父节点在 dry 布局阶段预估尺寸。但它同样要执行 Engine 侧的布局计算，因此并不"轻量"，只是不产生副作用。
 
 #### `getPositionForOffset()` 与 `getBoxesForSelection()`
 
@@ -463,7 +463,7 @@ List<LineMetrics> computeLineMetrics() {
 
 ### TextWidthBasis
 
-`TextWidthBasis` 控制文本的宽度计算基准：
+`TextWidthBasis` 控制文本的宽度计算基准。
 
 ```dart
 enum TextWidthBasis {
@@ -475,14 +475,14 @@ enum TextWidthBasis {
 }
 ```
 
-- `parent`（默认）：`width` 取文本的 `maxIntrinsicWidth` 并限制在 `[minWidth, maxWidth]` 区间内——多行时结果基本等于 `maxWidth`，单行时等于内容宽度
+- `parent`（默认），`width` 取文本的 `maxIntrinsicWidth` 并限制在 `[minWidth, maxWidth]` 区间内。多行时结果基本等于 `maxWidth`，单行时等于内容宽度
 - `longestLine`：文本的 `width` 等于最长一行的实际宽度（不含对齐留白）
 
 这个属性影响 `RenderParagraph` 报告给父节点的尺寸，从而影响父节点的布局决策。
 
 ### TextPainter 与 Canvas 的交互
 
-`TextPainter` 的 `paint()` 方法最终调用的是 `Canvas` 上的绘制命令。在 Engine 内部，这些命令会被转换为 Skia/Impeller 的绘制调用：
+`TextPainter` 的 `paint()` 最终会调用 `Canvas` 的绘制命令。Engine 再把命令交给 Skia/Impeller 执行。
 
 ```dart
 // TextPainter.paint() 内部（简化）
@@ -492,7 +492,7 @@ void paint(Canvas canvas, Offset offset) {
 }
 ```
 
-注意绘制走的是 `Canvas.drawParagraph()`，而不是把 `offset` 传给某个 `Paragraph.paint()`；`Paragraph` 只是被动的数据源，坐标系偏移统一由 Canvas 命令承担。`paintOffset` 用来实现 `textAlign` 的水平对齐（右对齐/居中时把整个段落平移）。
+`Paragraph` 只提供已排版的数据。绘制时通过 `Canvas.drawParagraph()` 传入 `offset`，不需要让 `Paragraph.paint()` 处理位置。`paintOffset` 用来实现 `textAlign` 的水平对齐（右对齐/居中时把整个段落平移）。
 
 ---
 
@@ -500,7 +500,7 @@ void paint(Canvas canvas, Offset offset) {
 
 ### Paragraph 类（dart:ui）
 
-`dart:ui` 中的 `Paragraph` 是 Engine 层暴露给 Framework 的文本对象。它是一个 opaque 的 handle，底层对应 C++ 层的 `SkParagraph` 实例。**`Paragraph` 是不可变的**：文本与样式在 `ParagraphBuilder.build()` 时就固定了，只能换宽度反复 `layout()`；要改内容必须重建。
+`dart:ui` 中的 `Paragraph` 是 Engine 层暴露给 Framework 的文本对象。它是一个 opaque 的 handle，底层对应 C++ 层的 `SkParagraph` 实例。**`Paragraph` 是不可变的**。文本与样式在 `ParagraphBuilder.build()` 时就固定了，只能换宽度反复 `layout()`；要改内容必须重建。
 
 ```dart
 abstract class Paragraph {
@@ -532,7 +532,7 @@ abstract class Paragraph {
 }
 ```
 
-> 官方文档：[dart:ui Paragraph](https://api.flutter.dev/flutter/dart-ui/Paragraph-class.html)。注意 `TextPainter.getBoxesForSelection()` 接收的 `TextSelection` 是 Framework 层的封装，Engine 层原始 API 是按 code unit 区间查询的 `getBoxesForRange(start, end)`。
+> 官方文档，[dart:ui Paragraph](https://api.flutter.dev/flutter/dart-ui/Paragraph-class.html)。注意 `TextPainter.getBoxesForSelection()` 接收的 `TextSelection` 是 Framework 层的封装，Engine 层原始 API 是按 code unit 区间查询的 `getBoxesForRange(start, end)`。
 
 ### ParagraphConstraints
 
@@ -543,11 +543,11 @@ class ParagraphConstraints {
 }
 ```
 
-只有一个 `width` 属性——文本布局只关心水平宽度约束，垂直方向由文本内容自行决定。
+只有一个 `width` 属性，文本布局只关心水平宽度约束，垂直方向由文本内容自行决定。
 
 ### ParagraphBuilder
 
-`ParagraphBuilder` 是构建 `Paragraph` 的构建器，使用栈式 API。注意这里的 `TextStyle`、`TextAlign` 等都是 **dart:ui** 版本（不是 painting 层的），颜色要用 `ui.Color`：
+`ParagraphBuilder` 是构建 `Paragraph` 的构建器，使用栈式 API。注意这里的 `TextStyle`、`TextAlign` 等都是 **dart:ui** 版本（不是 painting 层的），颜色要用 `ui.Color`。
 
 ```dart
 import 'dart:ui' as ui;
@@ -582,7 +582,7 @@ builder.addPlaceholder(100, 100, PlaceholderAlignment.middle);
 final paragraph = builder.build();
 ```
 
-**API 栈式模型**：
+API 栈式模型如下。
 
 ```
 pushStyle(A)    ← 栈: [A]
@@ -596,18 +596,18 @@ pushStyle(A)    ← 栈: [A]
 pop()            ← 栈: []
 ```
 
-子样式会合并父样式——未指定的属性继承父级，指定的属性覆盖父级。这和 CSS 的继承规则类似。
+子样式会合并父样式，未指定的属性继承父级，指定的属性覆盖父级。这和 CSS 的继承规则类似。
 
 ### SkParagraph：Engine 的排版引擎
 
-`SkParagraph` 是 Flutter 团队开发的模块化文本排版库，寄宿在 Skia 仓库的 `modules/skparagraph` 中：
+`SkParagraph` 是 Flutter 团队开发的模块化文本排版库，寄宿在 Skia 仓库的 `modules/skparagraph` 中。
 
-- **支持 Unicode 全集**：包括 CJK 字符、表情符号、双向文本
-- **高级换行算法**：基于 ICU 断行规则，支持按单词断行（英文）和按字符断行（中文），源自 minikin 的 Knuth-Plass 风格优化（尽量避免孤行、平衡行长）
-- **文本选择**：支持光标定位、选区、双向文本中的选区方向
-- **字体回退**：通过 FontCollection 自动查找包含目标字符的回退字体
+- 支持 Unicode 全集（包括 CJK 字符、表情符号、双向文本）
+- 高级换行算法（基于 ICU 断行规则，支持按单词断行（英文）和按字符断行（中文），源自 minikin 的 Knuth-Plass 风格优化（尽量避免孤行、平衡行长））
+- 文本选择（支持光标定位、选区、双向文本中的选区方向）
+- 字体回退（通过 FontCollection 自动查找包含目标字符的回退字体）
 
-**演进历史**（这一段很多旧资料写错）：
+演进历史（这一段很多旧资料写错）：
 
 1. Flutter 早期（约 2017-2018）的文本栈叫 **libtxt**，基于 minikin、HarfBuzz、ICU 和 Skia 自研，取代了更早借用 Blink 的实现
 2. 2019-2020 年 Flutter 团队开发了 **SkParagraph** 作为 libtxt 的替代，逐步切换为默认（[flutter/flutter#39420](https://github.com/flutter/flutter/issues/39420)）
@@ -636,7 +636,7 @@ Canvas.drawParagraph(paragraph, offset)
      （字形图集纹理），绘制时按图集采样出矩形
 ```
 
-**Impeller 的文本栈补充**：Impeller 用 typographer 模块处理文本。普通字形进入 8-bit alpha 通道的字形图集（`kAlphaBitmap`），emoji/彩色字体字形进入 RGBA 位图图集（`kColorBitmap`），两类图集分开管理；绘制时每个字形变成一张从图集纹理采样的矩形，同一段文本合并成少量 draw call，且图集跨帧复用（新增字形时优先向现有图集追加，放不下才重建）。这也是 Impeller 不依赖 Skia 运行时 shader 的原因之一——文本光栅化结果被"烘焙"进了纹理。参考：[Impeller typographer 源码文档](https://api.flutter.dev/impeller/)。
+Impeller 的文本栈补充，Impeller 用 typographer 模块处理文本。普通字形进入 8-bit alpha 通道的字形图集（`kAlphaBitmap`），emoji/彩色字体字形进入 RGBA 位图图集（`kColorBitmap`），两类图集分开管理；绘制时每个字形变成一张从图集纹理采样的矩形，同一段文本合并成少量 draw call，且图集跨帧复用（新增字形时优先向现有图集追加，放不下才重建）。这也是 Impeller 不依赖 Skia 运行时 shader 的原因之一。文本光栅化结果被"烘焙"进了纹理。参考。[Impeller typographer 源码文档](https://api.flutter.dev/impeller/)。
 
 ---
 
@@ -644,7 +644,7 @@ Canvas.drawParagraph(paragraph, offset)
 
 ### 属性一览
 
-`TextStyle` 是 Flutter 中描述文本外观的核心类，拥有 30+ 个属性：
+`TextStyle` 是 Flutter 中描述文本外观的核心类，拥有 30+ 个属性。
 
 ```dart
 const TextStyle({
@@ -679,9 +679,9 @@ const TextStyle({
 
 ### inherit 属性
 
-`inherit` 控制 TextStyle 是否与父 Span 合并：
+`inherit` 控制 TextStyle 是否与父 Span 合并。
 
-- `inherit: true`（默认）：未指定的属性从父 Span 继承
+- `inherit: true`（默认），未指定的属性从父 Span 继承
 - `inherit: false`：所有属性独立，不受父 Span 影响
 
 ```dart
@@ -725,7 +725,7 @@ enum TextDecorationStyle {
 }
 ```
 
-组合示例：
+组合示例如下。
 
 ```dart
 TextStyle(
@@ -738,7 +738,7 @@ TextStyle(
 
 ### StrutStyle 与行高
 
-`StrutStyle` 用于强制规定最小行高，确保多段文本的行间距一致：
+`StrutStyle` 用于强制规定最小行高，确保多段文本的行间距一致。
 
 ```dart
 RichText(
@@ -753,7 +753,7 @@ RichText(
 
 `StrutStyle` 的 `leading` 是在 `height` 之外**额外**加到行顶部/底部的间距（上下各分一半，单位是 fontSize 的倍数），不是行高本身。
 
-`StrutStyle` 和 `TextStyle.height` 的区别：
+`StrutStyle` 和 `TextStyle.height` 的区别如下。
 
 | 属性 | 作用范围 | 行为 |
 |------|---------|------|
@@ -771,11 +771,11 @@ TextHeightBehavior(
 )
 ```
 
-这在多行文本中很重要——如果不控制，文本块的顶部和底部可能出现额外的间距。
+这在多行文本中很重要，如果不控制，文本块的顶部和底部可能出现额外的间距。
 
 ### fontSize 与 height 的交互
 
-`height` 是行高倍数，实际行高 = `fontSize × height`：
+`height` 是行高倍数，实际行高 = `fontSize × height`。
 
 ```dart
 TextStyle(
@@ -785,12 +785,12 @@ TextStyle(
 ```
 
 - `height: 1.0`：行高等于 fontSize（无额外行间距，多行文字会紧贴）
-- `height: 1.2`~`1.5`：常见的正文行高
-- `height: null`：不显式指定，行高由**字体自身的度量**（ascent + descent）决定——不同字体差异明显（有的约 1.17，中文字体普遍在 1.3~1.5），这也是混排字体时行高忽高忽低的常见原因
+- `height: 1.2`~`1.5`，常见的正文行高
+- `height: null`，不显式指定，行高由**字体自身的度量**（ascent + descent）决定。不同字体差异明显（有的约 1.17，中文字体普遍在 1.3~1.5），这也是混排字体时行高忽高忽低的常见原因
 
 ### fontFeatures（OpenType 特性）
 
-`fontFeatures` 允许启用字体的 OpenType 特性：
+`fontFeatures` 允许启用字体的 OpenType 特性。
 
 ```dart
 TextStyle(
@@ -804,7 +804,7 @@ TextStyle(
 )
 ```
 
-常见的 OpenType 特性：
+常见的 OpenType 特性。
 
 | 特性 | 含义 |
 |------|------|
@@ -880,9 +880,9 @@ class TextSelection {
 
 ### RenderParagraph 的命中测试
 
-`RenderParagraph` 的命中测试分两个层次：
+`RenderParagraph` 的命中测试分两个层次。
 
-**第一层：文本内容命中（`hitTestSelf` + `hitTestChildren`）**
+**第一层，文本内容命中（`hitTestSelf` + `hitTestChildren`）**
 
 ```dart
 // RenderParagraph 自身总是"可命中"的
@@ -903,7 +903,7 @@ bool hitTestChildren(BoxHitTestResult result, { required Offset position }) {
 }
 ```
 
-**第二层：事件派发（GestureRecognizer）**
+**第二层，事件派发（GestureRecognizer）**
 
 带 `recognizer` 的 Span 被加入命中结果后，`GestureBinding` 在分发 `PointerDownEvent` 时会调用它（`GestureRecognizer` 实现了 `HitTestTarget.handleEvent`），在 `handleEvent` 里执行 `addPointer(event)` 把手势竞技场注册进来。也就是说 `RenderParagraph` 并不直接调用 `recognizer.addPointer()`，而是借助命中测试结果走标准事件分发；`onEnter`/`onExit` 等鼠标事件同样由 MouseTracker 根据命中结果驱动。
 
@@ -921,13 +921,13 @@ enum TextAffinity {
 }
 ```
 
-**`affinity` 为什么重要？** 同一个 offset 可能对应两个视觉位置。最典型的例子是软换行处：行尾和下一行行首在文本里是同一个 offset，光标到底显示在上一行末尾还是下一行开头，就由 affinity 区分；双向文本中（阿拉伯语与数字混排）同理。
+**`affinity` 为什么重要？** 同一个 offset 可能对应两个视觉位置。最典型的例子是软换行处。行尾和下一行行首在文本里是同一个 offset，光标到底显示在上一行末尾还是下一行开头，就由 affinity 区分；双向文本中（阿拉伯语与数字混排）同理。
 
 对于纯 LTR（从左到右）的中文/英文文本，`affinity` 通常不太重要，但仍需正确处理，否则光标渲染位置可能偏移。
 
 ### 选区的绘制
 
-`RichText`/`Text` 开启选择（如包在 `SelectionArea` 里）后，选区由 `RenderParagraph`（内部按占位符拆分的 `_SelectableFragment`）在 `paint()` 里绘制，颜色来自 `RenderParagraph.selectionColor`（Material 下最终源自 `SelectionTheme`/`DefaultSelectionStyle`）：
+`RichText`/`Text` 开启选择（如包在 `SelectionArea` 里）后，选区由 `RenderParagraph`（内部按占位符拆分的 `_SelectableFragment`）在 `paint()` 里绘制，颜色来自 `RenderParagraph.selectionColor`（Material 下最终源自 `SelectionTheme`/`DefaultSelectionStyle`）。
 
 ```dart
 // RenderParagraph 侧（简化）
@@ -944,7 +944,7 @@ void paintSelection(Canvas canvas, Offset offset, TextSelection selection) {
 
 ### 光标的绘制
 
-光标的渲染由 `RenderEditable`（可编辑文本的 RenderObject）管理：
+光标的渲染由 `RenderEditable`（可编辑文本的 RenderObject）管理。
 
 - 光标位置由 `TextPosition` 决定（`TextPainter.getOffsetForCaret()` 计算）
 - 光标宽度默认 2.0 逻辑像素（`EditableText.cursorWidth` 可配；`RenderEditable` 层默认 1.0）
@@ -969,7 +969,7 @@ void paintCursor(Canvas canvas, Offset offset, TextPosition position) {
 
 ### Paragraph.layout() 的开销
 
-`Paragraph.layout()` 是整个文本渲染链路中**最昂贵的单一操作**。它需要：
+`Paragraph.layout()` 是整个文本渲染链路中**最昂贵的单一操作**。它需要。
 
 1. 遍历所有字符和 Span
 2. 查找字体、加载字形（glyph）
@@ -992,21 +992,21 @@ Text('Hello', style: TextStyle(fontSize: 16))
 
 `const Text()` 使得 Widget 可以在 rebuild 时被复用，避免不必要的 `RenderParagraph` 重建和 `TextPainter.layout()` 重新计算。
 
-但注意：`const` 要求**所有属性都是编译时常量**。如果 `style` 包含动态值（如 `color: Colors.red.withOpacity(0.5)`），就不能用 `const`。
+但`const` 要求**所有属性都是编译时常量**。如果 `style` 包含动态值（如 `color: Colors.red.withOpacity(0.5)`），就不能用 `const`。
 
 ### TextPainter 的缓存策略
 
-`TextPainter` 内部用 `_layoutCache`（`_TextPainterLayoutCacheWithOffset`）缓存布局结果，用 `_layoutTemplate`（一个只含空格的模板段落）缓存"典型行高"（`preferredLineHeight`）：
+`TextPainter` 内部用 `_layoutCache`（`_TextPainterLayoutCacheWithOffset`）缓存布局结果，用 `_layoutTemplate`（一个只含空格的模板段落）缓存"典型行高"（`preferredLineHeight`）。
 
-- 修改 `text`、`textAlign`、`textScaler` 等属性会触发 `markNeedsLayout()`：释放旧的 `Paragraph`、清空 `_layoutCache`
+- 修改 `text`、`textAlign`、`textScaler` 等属性会触发 `markNeedsLayout()`。释放旧的 `Paragraph`、清空 `_layoutCache`
 - 若新旧文本只是颜色这类"绘制级"差异（`compareTo` 返回 `paint`），则不重排，仅在下次 `paint()` 前悄悄重建 Paragraph（`_rebuildParagraphForPaint`）
 - `layout()` 时若宽度未变，或新宽度仍不小于 `maxIntrinsicWidth`（断行结果不可能改变），`_resizeToFit` 会直接复用旧布局，只调整报告宽度和对齐偏移；否则才重新调用 Engine 排版
 
-这正是 `const` 构造对性能很重要的原因——它能确保 `TextPainter` 的输入不变，从而命中缓存。
+这正是 `const` 构造对性能很重要的原因。它能确保 `TextPainter` 的输入不变，从而命中缓存。
 
 ### 长文本的性能优化
 
-**策略 1：使用 ListView.builder + Text**
+**策略 1，使用 ListView.builder + Text**
 
 ```dart
 // 差：单个 Text Widget 包含所有内容
@@ -1025,7 +1025,7 @@ ListView.builder(
 )
 ```
 
-**策略 2：使用 maxLines 限制行数**
+**策略 2，使用 maxLines 限制行数**
 
 ```dart
 // 如果只需要显示前 3 行
@@ -1036,9 +1036,9 @@ Text(
 )
 ```
 
-`maxLines` 可以让 Engine 在行布局达到指定行数后提前停止，省掉后续行的断行与行度量（注意 shaping 阶段仍需处理全部文本，所以是"省一部分"而不是"省全部"），对长文本有一定收益。
+`maxLines` 可以让 Engine 在行布局达到指定行数后提前停止，省掉后续行的断行与行度量（shaping 仍要处理全部文本，所以这里只省下部分排版工作），对长文本有一定收益。
 
-**策略 3：textScaler vs textScaleFactor**
+**策略 3，textScaler vs textScaleFactor**
 
 ```dart
 // 新 API（Flutter 3.16+）
@@ -1062,7 +1062,7 @@ MediaQuery(
 
 ### RichText vs Text 的性能差异
 
-`Text` 和 `RichText` 在底层是同一个东西——`Text` 的 `build()` 方法内部就是创建 `RichText`：
+`Text` 和 `RichText` 在底层是同一个东西。`Text` 的 `build()` 方法内部就是创建 `RichText`。
 
 ```dart
 // Text.build()（简化：省略了粗体辅助、SelectionArea 分支等逻辑）
@@ -1101,7 +1101,7 @@ ShaderMask(
 )
 ```
 
-`ShaderMask` 会在绘制子节点时应用一个 `SaveLayer` 操作，把整个文本先绘制到一个离屏缓冲区，然后用 Shader 渲染。这会：
+`ShaderMask` 会在绘制子节点时应用 `SaveLayer`，把整段文本画进离屏缓冲区，再用 Shader 渲染。使用离屏层会有下面几项额外开销。
 
 1. 增加一次 GPU 绘制调用
 2. 消耗额外的显存用于离屏缓冲区
@@ -1125,7 +1125,7 @@ ShaderMask(
 
 ### 文本溢出处理
 
-`TextOverflow` 枚举提供了四种溢出处理策略：
+`TextOverflow` 枚举提供了四种溢出处理策略。
 
 ```dart
 enum TextOverflow {
@@ -1153,7 +1153,7 @@ Text(
 
 ### 文本截断
 
-`maxLines` 和 `overflow` 通常配合使用：
+`maxLines` 可以和 `overflow` 搭配，分别决定显示几行以及超出的内容如何处理。
 
 ```dart
 // 单行截断
@@ -1166,11 +1166,11 @@ Text(longText, maxLines: 2, overflow: TextOverflow.ellipsis)
 Text(longText)  // 等价于 maxLines: null
 ```
 
-**注意**：`maxLines: 1` 和不设置 `maxLines` 的性能差异可能很大。设置了 `maxLines` 后，Engine 在行布局达到指定行数后会提前停止（shaping 仍要处理全部文本，但断行与行度量被截断）。
+`maxLines: 1` 和不设置 `maxLines` 的性能差异可能很大。设置了 `maxLines` 后，Engine 在行布局达到指定行数后会提前停止（shaping 仍要处理全部文本，但断行与行度量被截断）。
 
 ### 自适应文本大小
 
-Flutter 没有内置的自适应文本大小功能。常见方案：
+Flutter 没有内置的自适应文本大小功能。常见方案。
 
 **方案 1：FittedBox + Text**
 
@@ -1203,7 +1203,7 @@ AutoSizeText(
 
 ### GestureRecognizer 内存泄漏
 
-在 `TextSpan` 中使用 `GestureRecognizer` 时，最常见的问题是内存泄漏：
+在 `TextSpan` 中使用 `GestureRecognizer` 时，最常见的问题是内存泄漏。
 
 ```dart
 // 差：GestureRecognizer 没有被 dispose
@@ -1222,7 +1222,7 @@ class _MyWidgetState extends State<MyWidget> {
 
 每次 `build()` 都会创建新的 `TapGestureRecognizer`，但旧的不会被释放。
 
-**正确做法**：
+正确做法
 
 ```dart
 class _MyWidgetState extends State<MyWidget> {
@@ -1253,17 +1253,16 @@ class _MyWidgetState extends State<MyWidget> {
 }
 ```
 
-关键点：
 1. `GestureRecognizer` 必须在 `initState()` 中创建，在 `dispose()` 中释放
 2. 不要在 `build()` 中创建 `GestureRecognizer`
 3. `GestureRecognizer` 持有回调引用，如果不释放会阻止 GC 回收整个 Widget 树
 
 ### 国际化（i18n）中的文本渲染注意事项
 
-1. **文本方向**：阿拉伯语、希伯来语是 RTL（从右到左），需要设置正确的 `textDirection`
-2. **文本长度差异**：同一句话翻译成不同语言后长度可能差异很大（如中文通常比英文短），需要确保布局能适配
-3. **字体回退**：某些语言（如日语、韩语、阿拉伯语）需要特定的字体，确保 `fontFamilyFallback` 配置正确
-4. **数字格式**：不同地区使用不同的数字分隔符（如 `1,000` vs `1.000`），使用 `intl` 包格式化
+1. 文本方向（阿拉伯语、希伯来语是 RTL（从右到左），需要设置正确的 `textDirection`）
+2. 文本长度差异（同一句话翻译成不同语言后长度可能差异很大（如中文通常比英文短），需要确保布局能适配）
+3. 字体回退（某些语言（如日语、韩语、阿拉伯语）需要特定的字体，确保 `fontFamilyFallback` 配置正确）
+4. 数字格式（不同地区使用不同的数字分隔符（如 `1,000` vs `1.000`），使用 `intl` 包格式化）
 
 ```dart
 // 国际化文本的最佳实践

@@ -1,22 +1,22 @@
 # 42 setState 与 BuildOwner：脏列表与 buildScope
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `widgets/framework.dart`、`widgets/binding.dart`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `widgets/framework.dart`、`widgets/binding.dart`
 
 ## 一、问题
 
-"`setState` 不会立即刷新屏幕"是 Flutter 最常被提到的一句话。但它的下一句常常是错的：
+"`setState` 不会立即刷新屏幕"是 Flutter 最常被提到的一句话。但它的下一句常常是错的。
 
-> 常见回答："`setState` 把 widget 标脏，然后 Flutter 在下一帧统一刷新。"
+> 常见回答，"`setState` 把 widget 标脏，然后 Flutter 在下一帧统一刷新。"
 
-这句里有三个含糊处：
+这句里有三个含糊处。
 
-1. **"标脏"标在哪个对象上？** 是 `State` 吗？不是——`State` 没有脏标记。
+1. **"标脏"标在哪个对象上？** 是 `State` 吗？不是。`State` 没有脏标记。
 2. **"统一刷新"是谁驱动的？** 如果没有任何人请求一帧，脏标记就一直躺着，谁来发起？
 3. **"下一帧"的"下一个"是谁保证的？** 如果这一帧正在 layout 中途，新加的脏 Element 会被立刻 build 吗？
 
-还有一个更具体的疑问：`setState` 说"效率考虑，一帧只 build 一次"。既然 `_dirty` 是 `bool`，那**同一个 Element 在帧内被标脏两次会怎样**？如果第二次标脏发生在第一帧 build 之后、"脏列表清理"之前，它会漏掉吗？
+还有一个更具体的疑问。`setState` 说"效率考虑，一帧只 build 一次"。既然 `_dirty` 是 `bool`，那**同一个 Element 在帧内被标脏两次会怎样**？如果第二次标脏发生在第一帧 build 之后、"脏列表清理"之前，它会漏掉吗？
 
-本文把 `setState` 到 `build()` 之间的**六个跳**逐跳展开，并给出一个 3.44 才有的结构：**`_dirtyElements` 在 `BuildScope` 上，不在 `BuildOwner` 上。**
+本文把 `setState` 到 `build()` 之间的**六个跳**逐跳展开，并给出一个 3.44 才有的结构。**`_dirtyElements` 在 `BuildScope` 上，不在 `BuildOwner` 上。**
 
 ## 二、最小 Demo
 
@@ -51,7 +51,7 @@ class _CounterState extends State<Counter> {
 }
 ```
 
-点一下的输出顺序是：
+点一下的输出顺序如下。
 
 ```text
 setState 返回后，_n=1，但这一帧还没开始
@@ -59,7 +59,7 @@ setState 返回后，_n=1，但这一帧还没开始
 build _n=2          ← 只 build 一次，两次 setState 合并成一次
 ```
 
-**`build` 只打了一行，但 `_n` 是 2。** 这就是"标脏 + 合并"的最小可见形式。加上两个调试开关能看到全貌：
+**`build` 只打了一行，但 `_n` 是 2。** 这就是"标脏 + 合并"的最小可见形式。加上两个调试开关能看到全貌。
 
 ```dart
 void main() {
@@ -132,11 +132,11 @@ void main() {
                            └─ performRebuild()  ← 这里才调 build()
 ```
 
-`setState` 到 `build()` 之间有 **6 个方法调用、跨 4 个对象**（`State` → `Element` → `BuildOwner` → `BuildScope` → `WidgetsBinding`）。这条链上一半的代码都在做**去重**，"重建"本身只占一小部分：`_dirty` 去掉重复标脏（跳 2）、`_scheduledFlushDirtyElements` 去掉重复请求帧（跳 3）、`_inDirtyList` 去掉重复入队（跳 4）。
+`setState` 到 `build()` 之间有 **6 个方法调用、跨 4 个对象**（`State` → `Element` → `BuildOwner` → `BuildScope` → `WidgetsBinding`）。这条链上一半的代码都在做**去重**，重建本身只占一小部分。`_dirty` 去掉重复标脏（跳 2）、`_scheduledFlushDirtyElements` 去掉重复请求帧（跳 3）、`_inDirtyList` 去掉重复入队（跳 4）。
 
 ### 4.2 跳 3 与跳 4 的分工：为什么要有两层
 
-跳 3 在 `BuildOwner` 上，跳 4 在 `BuildScope` 上。这不是冗余，是 3.44 新增的分层：
+跳 3 在 `BuildOwner` 上，跳 4 在 `BuildScope` 上。这不是冗余，是 3.44 新增的分层。
 
 ```dart
 // framework.dart:2936-2990（节选）
@@ -161,7 +161,7 @@ void scheduleBuildFor(Element element) {
 | 去重字段 | `_scheduledFlushDirtyElements` | `_inDirtyList`（在 Element 上，`framework.dart:5327`） |
 | 清空时机 | `buildScope` 的 `finally`（`:3114` 复位 `_scheduledFlushDirtyElements`） | `_flushDirtyElements` 的 `finally`（`:2834-2842`） |
 
-**为什么要分？** 因为 `LayoutBuilder` 这样需要"独立构建区"的组件会覆盖 `Element.buildScope`：
+**为什么要分？** 因为 `LayoutBuilder` 这样需要"独立构建区"的组件会覆盖 `Element.buildScope`。
 
 ```dart
 // layout_builder.dart:118-121
@@ -171,7 +171,7 @@ BuildScope get buildScope => _buildScope;
 late final BuildScope _buildScope = BuildScope(scheduleRebuild: _scheduleRebuild);
 ```
 
-它的语义在 `BuildScope` 的类文档里写得很清楚（`framework.dart:2682-2684`）：**"no descendant `Element`s may rebuild prematurely until the incoming constraints are known"**。`RenderObjectElement` 默认共享父级的 scope：
+它的语义在 `BuildScope` 的类文档里写得很清楚（`framework.dart:2682-2684`）。**"no descendant `Element`s may rebuild prematurely until the incoming constraints are known"**。`RenderObjectElement` 默认共享父级的 scope。
 
 ```dart
 // framework.dart:3709-3720
@@ -180,11 +180,11 @@ late final BuildScope _buildScope = BuildScope(scheduleRebuild: _scheduleRebuild
 BuildScope get buildScope => _parentBuildScope!;
 ```
 
-`_dirtyElements` 从 `BuildOwner` 移到 `BuildScope` 是 3.44 的结构变化。如果你读的老资料说"`BuildOwner._dirtyElements`"，那是旧版本——**3.44.8 里 `BuildOwner` 没有这个字段**，它只有 `_scheduledFlushDirtyElements` 这个"是否已经请求过帧"的布尔量。验证见第六节实验 1。
+`_dirtyElements` 从 `BuildOwner` 移到 `BuildScope` 是 3.44 的结构变化。如果你读的老资料说"`BuildOwner._dirtyElements`"，那是旧版本。**3.44.8 里 `BuildOwner` 没有这个字段**，它只有 `_scheduledFlushDirtyElements` 这个"是否已经请求过帧"的布尔量。验证见第六节实验 1。
 
 ### 4.3 幂等是怎么实现的
 
-`markNeedsBuild` 里那行 `if (dirty) return;` 只挡住"同一个对象重复标脏"。真正让"两次 `setState` 合并成一次 build"的还有另外两层：
+`markNeedsBuild` 里那行 `if (dirty) return;` 只挡住"同一个对象重复标脏"。真正让"两次 `setState` 合并成一次 build"的还有另外两层。
 
 ```dart
 // framework.dart:5386-5391（节选）
@@ -214,7 +214,7 @@ if (!_scheduledFlushDirtyElements && onBuildScheduled != null) {
 }
 ```
 
-**三个 `bool` 管三件事**：
+三个 `bool` 管三件事
 
 | 字段 | 位置 | 挡住什么 |
 |---|---|---|
@@ -222,13 +222,13 @@ if (!_scheduledFlushDirtyElements && onBuildScheduled != null) {
 | `_inDirtyList` | `Element:5327` | 同一个 Element 被 `add` 进脏列表两次 |
 | `_scheduledFlushDirtyElements` | `BuildOwner:2918` | 同一帧内重复请求新帧 |
 
-Demo 里两次 `setState` 的路径：第一次走完全链（`_dirty` 变 `true`、入队、请求帧）；第二次在跳 2 的 `:5386` 就被挡下，**只执行了 `fn()`（所以 `_n` 确实加了）**。
+Demo 里两次 `setState` 的路径。第一次走完全链（`_dirty` 变 `true`、入队、请求帧）；第二次在跳 2 的 `:5386` 就被挡下，**只执行了 `fn()`（所以 `_n` 确实加了）**。
 
-`_dirty` 的初值是 `true`（`:5323`）。一个新的 Element 刚 `createElement` 出来就天生是脏的，所以 `mount` 之后不需要任何人标脏它就能被 build——这也是"`initState` 里 `setState` 是多余的"的源码依据。
+`_dirty` 的初值是 `true`（`:5323`）。一个新的 Element 刚 `createElement` 出来就天生是脏的，所以 `mount` 之后不需要任何人标脏它就能被 build。这也是"`initState` 里 `setState` 是多余的"的源码依据。
 
 ### 4.4 脏列表的排序与 `_dirtyElementsNeedsResorting`
 
-帧到了，`_flushDirtyElements` 开始工作：
+帧到了，`_flushDirtyElements` 开始工作。
 
 ```dart
 // framework.dart:2798-2843（节选）
@@ -258,7 +258,7 @@ void _flushDirtyElements({required Element debugBuildRoot}) {
 }
 ```
 
-排序函数：
+排序函数。
 
 ```dart
 // framework.dart:3616-3631
@@ -275,9 +275,9 @@ static int _sort(Element a, Element b) {
 }
 ```
 
-**`depth` 的唯一用途就是排序**（第三篇已确认），保证"父先于子"的拓扑序——因为子 Element 可能被父的 build 顺手换掉，先 build 父能省一次无用功。第二条规则（不脏的排前面）是为了让"循环中被取消的脏标记"表现为"这个元素已经不需要 build 了"，把它排到后面可以让 `_dirtyElementIndexAfter` 的下标回退逻辑更简单。
+**`depth` 的唯一用途就是排序**（第三篇已确认），保证"父先于子"的拓扑序，因为子 Element 可能被父的 build 顺手换掉，先 build 父能省一次无用功。第二条规则（不脏的排前面）是为了让"循环中被取消的脏标记"表现为"这个元素已经不需要 build 了"，把它排到后面可以让 `_dirtyElementIndexAfter` 的下标回退逻辑更简单。
 
-**`_dirtyElementsNeedsResorting` 是"构建期间又变脏"的信号**。它由跳 4 设置：
+`_dirtyElementsNeedsResorting` 是"构建期间又变脏"的信号。它由跳 4 设置。
 
 ```dart
 // framework.dart:2726-2728（节选）
@@ -286,7 +286,7 @@ if (_dirtyElementsNeedsResorting != null) {   // 只有"正在构建"时才非 n
 }
 ```
 
-`_flushDirtyElements` 的循环不直接用 `index++`，而是用 `_dirtyElementIndexAfter`：
+`_flushDirtyElements` 的循环不直接用 `index++`，而是用 `_dirtyElementIndexAfter`。
 
 ```dart
 // framework.dart:2849-2870（节选）
@@ -306,9 +306,9 @@ int _dirtyElementIndexAfter(int index) {
 }
 ```
 
-`_dirtyElementsNeedsResorting` 用 `bool?` 而不是 `bool` 是有意的——**`null` 表示"不在构建中"**（初值），此时跳 4 里那句判断不成立，所以不会设 `true`。`_flushDirtyElements` 进出时把它设成 `false` / `null`，正好构成一个"构建中"的作用域标记。这就是为什么 `_dirtyElementIndexAfter` 敢直接 `!`：它能被调到就说明正在 `_flushDirtyElements` 里。
+`_dirtyElementsNeedsResorting` 用 `bool?` 表达三个状态，普通 `bool` 只能表达两个。**`null` 表示"不在构建中"**（初值），此时跳 4 里那句判断不成立，所以不会设 `true`。`_flushDirtyElements` 进出时把它设成 `false` / `null`，正好构成一个"构建中"的作用域标记。这就是为什么 `_dirtyElementIndexAfter` 敢直接 `!`。它能被调到就说明正在 `_flushDirtyElements` 里。
 
-**为什么需要重排？** 因为在 build 过程中会有新的 Element 变脏（比如父 build 时给某个子 `setState`）。这些新脏的 depth 可能比当前下标处的元素更浅，必须插到前面。重排之后下标可能要**回退**（注释里解释的原因：本来脏但已不活跃的元素可能被排到右边，导致 `index - 1` 处出现新的待处理元素）。最后那个 `while` 循环就是处理这个回退。
+**为什么需要重排？** 因为在 build 过程中会有新的 Element 变脏（比如父 build 时给某个子 `setState`）。这些新脏的 depth 可能比当前下标处的元素更浅，必须插到前面。重排之后下标可能要**回退**（注释里解释的原因，本来脏但已不活跃的元素可能被排到右边，导致 `index - 1` 处出现新的待处理元素）。最后那个 `while` 循环就是处理这个回退。
 
 ### 4.5 `buildScope` 的入口与"每帧一次"
 
@@ -323,9 +323,9 @@ void buildScope(Element context, [VoidCallback? callback]) {
 }
 ```
 
-`callback` 只在两个地方非空：`RootWidget.attach`（`binding.dart:2005`）和 `LayoutBuilder`（`layout_builder.dart:270`）。**常规的每帧调用（`binding.dart:1571`）不传 callback**，所以第一行的早退就是"这一帧没有脏 Element 就什么都不做"。
+`callback` 只在两个地方非空。`RootWidget.attach`（`binding.dart:2005`）和 `LayoutBuilder`（`layout_builder.dart:270`）。**常规的每帧调用（`binding.dart:1571`）不传 callback**，所以第一行的早退就是"这一帧没有脏 Element 就什么都不做"。
 
-它的 `finally` 负责复位全局状态：
+它的 `finally` 负责复位全局状态。
 
 ```dart
 // framework.dart:3112-3118（节选）
@@ -336,11 +336,11 @@ void buildScope(Element context, [VoidCallback? callback]) {
 }
 ```
 
-`_scheduledFlushDirtyElements` 的复位点在 `buildScope`，而不是 `_flushDirtyElements`。这两处分别在 `BuildOwner` 和 `BuildScope` 上，各自负责自己的标志——**这就是分层的代价：两个 `finally` 都要对**。
+`_scheduledFlushDirtyElements` 在 `buildScope` 复位。`_flushDirtyElements` 只处理脏列表。这两处分别在 `BuildOwner` 和 `BuildScope` 上，各自负责自己的标志。**这就是分层的代价。两个 `finally` 都要对**。
 
 ### 4.6 与帧的衔接
 
-跳 5 只有一行：
+跳 5 只有一行。
 
 ```dart
 // binding.dart:1430 起（节选）
@@ -360,9 +360,9 @@ void _handleBuildScheduled() {
 }
 ```
 
-那个断言值得单独提：**在 `drawFrame` 期间请求新帧会抛错**。因为 `drawFrame` 已经包住了 build / layout / paint 三阶段，任何在其中的标脏都应该由同一个 `buildScope` 处理完。这也从反面证明了"一帧一次"：**帧内不需要新帧**。
+那个断言值得单独提，**在 `drawFrame` 期间请求新帧会抛错**。因为 `drawFrame` 已经包住了 build / layout / paint 三阶段，任何在其中的标脏都应该由同一个 `buildScope` 处理完。这也从反面证明了"一帧一次"。**帧内不需要新帧**。
 
-`scheduleFrame()` 之后的事属于 `SchedulerBinding`：`ensureFrameCallbacksRegistered` → `PlatformDispatcher.scheduleFrame()` → 引擎回调 → `handleDrawFrame` → `drawFrame`。这条链的第一跳 `setState` → `scheduleFrame` 已经讲完；帧本身如何产生见**第 4 卷 18 篇**。
+`scheduleFrame()` 之后的事属于 `SchedulerBinding`。`ensureFrameCallbacksRegistered` → `PlatformDispatcher.scheduleFrame()` → 引擎回调 → `handleDrawFrame` → `drawFrame`。这条链的第一跳 `setState` → `scheduleFrame` 已经讲完；帧本身如何产生见**第 4 卷 18 篇**。
 
 ## 五、核心对象：`BuildOwner` vs `BuildScope`
 
@@ -380,7 +380,7 @@ void _handleBuildScheduled() {
 | 谁能创建 | 只有 `WidgetsBinding` / `RootWidget.attach` | 任何 Element 都可以覆盖 `buildScope` getter |
 | 谁在用 | 全体 | `LayoutBuilder`（`layout_builder.dart:121`）是框架内的例子 |
 
-**一句话区分**：`BuildOwner` 管"全局的一份状态"（注册表、暂存区、是否请求过帧），`BuildScope` 管"这一片区域的脏列表"。
+一句话区分，`BuildOwner` 管"全局的一份状态"（注册表、暂存区、是否请求过帧），`BuildScope` 管"这一片区域的脏列表"。
 
 ## 六、源码实验
 
@@ -392,11 +392,11 @@ awk '/^class BuildOwner/,/^}/' framework.dart | grep -n "_dirtyElements"
 awk '/^final class BuildScope/,/^}/' framework.dart | grep -n "_dirtyElements"
 ```
 
-**预测**：按老资料的说法，第一个命令应该命中。
+按老资料的说法，第一个命令应该命中。
 
 **实际**：第一个命令**无输出**；第二个命令命中类内的两处相对行 `:25` 和 `:26`，对应文件里的 `:2710` 和 `:2711`。
 
-**说明**：这是 3.44.8 与常见资料最明显的一处结构差异。**`BuildOwner` 里根本没有 `_dirtyElements`**，只有 `_scheduledFlushDirtyElements`。如果你的调试代码或文章里写 `buildOwner._dirtyElements`，在 3.44 上是找不到的。这也是第三十六篇把 `BuildScope`（`:2684`）单独列进入口锚点的原因——它是这一版新增的机制层。
+这是 3.44.8 与常见资料最明显的一处结构差异。**`BuildOwner` 里根本没有 `_dirtyElements`**，只有 `_scheduledFlushDirtyElements`。如果你的调试代码或文章里写 `buildOwner._dirtyElements`，在 3.44 上是找不到的。这也是第三十六篇把 `BuildScope`（`:2684`）单独列进入口锚点的原因。它是这一版新增的机制层。
 
 ### 实验 2：观察 `_dirtyElementsNeedsResorting` 被置真的时机
 
@@ -417,7 +417,7 @@ grep -n "_dirtyElementsNeedsResorting" packages/flutter/lib/src/widgets/framewor
 2874:    _dirtyElementsNeedsResorting = null;                           ← 退出构建
 ```
 
-**说明**：8 处里 4 处是状态的读写，2 处是判断。注意 `2734` 的读判断用的是 `!= null`——**这正是 `bool?` 而不是 `bool` 的用途**：`null` 表示"不在构建中，别设"，`false` 表示"在构建中，但还不需要重排"，`true` 表示"需要重排"。三态布尔量。
+8 处里 4 处是状态的读写，2 处是判断。注意 `2734` 的读判断用的是 `!= null`。`bool?` 多出来的 null 状态让这里能区分是否正在刷新，`bool` 表达不了这层差别。`null` 表示"不在构建中，别设"，`false` 表示"在构建中，但还不需要重排"，`true` 表示"需要重排"。三态布尔量。
 
 ### 实验 3：确认 `_dirty` 的初值是 `true`
 
@@ -425,16 +425,16 @@ grep -n "_dirtyElementsNeedsResorting" packages/flutter/lib/src/widgets/framewor
 grep -n "bool _dirty = true;\|bool get dirty" packages/flutter/lib/src/widgets/framework.dart
 ```
 
-**预测**：既然要"标脏"，初值应该是 `false`。
+既然要"标脏"，初值应该是 `false`。
 
-**实际**：
+运行后的输出如下。
 
 ```text
 5322:  bool get dirty => _dirty;
 5323:  bool _dirty = true;
 ```
 
-**说明**：初值是 `true`。这解释了两件事：（1）新 Element 的 `mount` → `_firstBuild` → `rebuild()` 不需要 `force: true` 就能通过 `if (!_dirty && !force) return` 这道关（`:5505`）；（2）`initState` 里调 `setState` 是纯多余，因为 `markNeedsBuild` 会在 `:5386` 直接返回。
+初值是 `true`。这解释了两件事。（1）新 Element 的 `mount` → `_firstBuild` → `rebuild()` 不需要 `force: true` 就能通过 `if (!_dirty && !force) return` 这道关（`:5505`）；（2）`initState` 里调 `setState` 是纯多余，因为 `markNeedsBuild` 会在 `:5386` 直接返回。
 
 ### 实验 4：两个调试开关 + 早退条件
 
@@ -444,7 +444,7 @@ grep -n "debugPrintBuildScope = false\|debugPrintScheduleBuildForStacks = false"
 sed -n '3056,3060p' packages/flutter/lib/src/widgets/framework.dart
 ```
 
-**实际**：开关在 `debug.dart:88`（`debugPrintBuildScope`）和 `debug.dart:101`（`debugPrintScheduleBuildForStacks`）；`buildScope` 的前三行是：
+**实际**：开关在 `debug.dart:88`（`debugPrintBuildScope`）和 `debug.dart:101`（`debugPrintScheduleBuildForStacks`）；`buildScope` 的前三行是下面这样。
 
 ```dart
   void buildScope(Element context, [VoidCallback? callback]) {
@@ -454,21 +454,21 @@ sed -n '3056,3060p' packages/flutter/lib/src/widgets/framework.dart
     }
 ```
 
-**说明**：把两个开关都打开跑第二节的 Demo，会看到：
+把两个开关都打开跑第二节的 Demo，会看到下方的结果。
 
 - 静止时一帧都不打印（`:3058` 的早退要求"没有 callback **且**脏列表为空"两个条件同时成立）；
-- 点一次触发两次 `setState`，只看到**一次** `scheduleBuildFor` 相关的输出——第二次在 `:5387` 就被挡下了；
+- 点一次触发两次 `setState`，只看到**一次** `scheduleBuildFor` 相关的输出。第二次在 `:5387` 就被挡下了；
 - `buildScope called with context ...` 每次只在真有脏 Element 的帧出现。
 
-另外，`buildScope` 的早退条件解释了它的文档为什么说"To flush the current dirty list without performing any other work, this function can be called with no callback"——**传 null 才是"只冲刷脏列表"的语义**，传 callback 时即使列表为空也要继续，因为 callback 本身可能标脏（`RootWidget.attach`（`binding.dart:2005`）和 `LayoutBuilder`（`layout_builder.dart:270`）就是这么用的）。
+另外，`buildScope` 的早退条件解释了它的文档为什么说"To flush the current dirty list without performing any other work, this function can be called with no callback"。**传 null 才是"只冲刷脏列表"的语义**，传 callback 时即使列表为空也要继续，因为 callback 本身可能标脏（`RootWidget.attach`（`binding.dart:2005`）和 `LayoutBuilder`（`layout_builder.dart:270`）就是这么用的）。
 
 ## 七、结论
 
-1. `setState` 的全部效果是"执行回调 + `markNeedsBuild`"。`markNeedsBuild` 有三道去重：`Element._dirty`（`:5386`）挡重复标脏、`Element._inDirtyList`（`:5327`）挡重复入队、`BuildOwner._scheduledFlushDirtyElements`（`:2918`）挡重复请求帧。**一帧内多次 `setState` 只产生一次 build，但回调每次都会执行。**
-2. **`_dirtyElements` 在 `BuildScope`（`:2711`）上，不在 `BuildOwner` 上**——这是 3.44 的结构。`BuildScope` 还可能被 `LayoutBuilder` 之类的 Element 覆盖（`layout_builder.dart:121`），使一片子树拥有独立的脏列表与独立的 build 时机。`BuildOwner` 只保留"是否已请求过帧"这一个全局标志。
-3. `_flushDirtyElements` 先 `sort(Element._sort)`（`:2800`，按 `depth` 保证父先于子），然后边遍历边判断 `_dirtyElementsNeedsResorting`（`:2850`）。这个 `bool?` 是三态的：`null` = 不在构建中、`false` = 构建中且有序、`true` = 构建中且需要重排。**构建期间新变脏的 Element 会被重新插到正确位置，必要时下标回退。**
+1. `setState` 的全部效果是"执行回调 + `markNeedsBuild`"。`markNeedsBuild` 有三道去重。`Element._dirty`（`:5386`）挡重复标脏、`Element._inDirtyList`（`:5327`）挡重复入队、`BuildOwner._scheduledFlushDirtyElements`（`:2918`）挡重复请求帧。**一帧内多次 `setState` 只产生一次 build，但回调每次都会执行。**
+2. `_dirtyElements` 在 `BuildScope`（`:2711`）上，不在 `BuildOwner` 上。这是 3.44 的结构。`BuildScope` 还可能被 `LayoutBuilder` 之类的 Element 覆盖（`layout_builder.dart:121`），使一片子树拥有独立的脏列表与独立的 build 时机。`BuildOwner` 只保留"是否已请求过帧"这一个全局标志。
+3. `_flushDirtyElements` 先 `sort(Element._sort)`（`:2800`，按 `depth` 保证父先于子），然后边遍历边判断 `_dirtyElementsNeedsResorting`（`:2850`）。这个 `bool?` 是三态的。`null` = 不在构建中、`false` = 构建中且有序、`true` = 构建中且需要重排。**构建期间新变脏的 Element 会被重新插到正确位置，必要时下标回退。**
 
-**`setState` 只是把 Element 塞进它所属 `BuildScope` 的脏列表并请一帧；真正的 rebuild 发生在下一帧 `drawFrame` 里 `buildScope(rootElement)` → `_flushDirtyElements` 那一刻。**
+`setState` 只是把 Element 塞进它所属 `BuildScope` 的脏列表并请一帧；真正的 rebuild 发生在下一帧 `drawFrame` 里 `buildScope(rootElement)` → `_flushDirtyElements` 那一刻。
 
 ## 八、边界声明
 

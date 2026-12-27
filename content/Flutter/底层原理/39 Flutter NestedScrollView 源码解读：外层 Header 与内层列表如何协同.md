@@ -6,20 +6,20 @@
 > 关联业务页面位于独立项目的 `lib/app/modules/tribe/sub_pages/target_city_post_flow/`；本文中的框架结论依据 Flutter SDK 源码，通用示例可在示例工程中复现
 > 系列: [40 Flutter EasyRefresh 源码解读](40 Flutter EasyRefresh 源码解读：滚动物理与指示器状态机.md) · [41 从刷新闪烁 Bug 到滚动体系](41 从下拉刷新闪烁 Bug 到滚动体系：一次 Flutter 排障复盘.md)
 
-`NestedScrollView` 经常被描述为“外层头部 + 内层列表”的组合控件。这个描述能帮助入门，却不足以解释真实 Bug：为什么一次拖动会同时影响 outer 和 inner？为什么 `jumpTo` 可能改变多个列表？为什么下拉刷新放错位置后，手势会被吸顶 Header 消耗？
+`NestedScrollView` 经常被描述为“外层头部 + 内层列表”的组合控件。这个描述能帮助入门，却不足以解释真实 Bug。为什么一次拖动会同时影响 outer 和 inner？为什么 `jumpTo` 可能改变多个列表？为什么下拉刷新放错位置后，手势会被吸顶 Header 消耗？
 
-答案藏在它的实现里：`NestedScrollView` 在内部建立一个 `_NestedScrollCoordinator`，让一个 outer `ScrollPosition` 与可同时挂载多个 inner position 的集合共享一套拖动、惯性和边界分配规则，而不是把两个 `ScrollView` 简单套起来。
+`NestedScrollView` 会建立一个 `_NestedScrollCoordinator`，让一个 outer `ScrollPosition` 和同时挂载的多个 inner position 共用拖动、惯性和边界分配规则。只在界面上把两个 `ScrollView` 嵌套起来，不会自动接上这套协调逻辑。
 
 ## 本章目标与完成标准
 
-阅读后应当能够：
+读完可以用下面几项检查自己的理解。
 
 1. 从源码中找到 outer、inner controller 与 `_NestedScrollCoordinator` 的创建位置；
 2. 根据 `applyUserOffset` 解释一次拖动如何在 outer 和 inner 之间分配；
 3. 根据 `ScrollNotification.depth` 判断通知来自哪一层 viewport；
 4. 解释为什么 `RefreshIndicator` 包住 `NestedScrollView` 后可能“指示器能出现，回调却不触发”。
 
-项目对应位置：
+项目对应位置如下。
 
 ```text
 lib/app/modules/tribe/sub_pages/target_city_post_flow/
@@ -30,7 +30,7 @@ lib/app/modules/tribe/sub_pages/target_city_post_flow/
 
 ## 一、先建立正确的模型
 
-一个典型页面是：
+一个典型页面的写法如下。
 
 ```text
 NestedScrollView
@@ -43,7 +43,7 @@ NestedScrollView
         └── CustomScrollView (Tab B)
 ```
 
-画面看起来只有一条竖向滚动轴，内部却至少存在两类位置：
+画面看起来只有一条竖向滚动轴，内部却至少存在两类位置。
 
 | 位置 | 管理内容 | 典型范围 |
 | --- | --- | --- |
@@ -76,13 +76,13 @@ const NestedScrollView({
 });
 ```
 
-`NestedScrollView.controller` 对应外层 position；`NestedScrollViewState.innerController` 才是注入 `body` 的 inner controller，而且它可以同时挂载多个 inner position。`physics` 只直接作用于外层 ScrollView。内层列表通过 `body` 下方注入的 `PrimaryScrollController` 接入协调器，而不是由 `NestedScrollView.physics` 直接配置。若要让 outer 和 inner 使用同一种 physics，通常要把同一套 physics 传给内层列表，或让它们从共同的 `ScrollConfiguration` 继承。
+`NestedScrollView.controller` 对应外层 position；`NestedScrollViewState.innerController` 才是注入 `body` 的 inner controller，而且它可以同时挂载多个 inner position。`physics` 只直接作用于外层 ScrollView。内层列表通过 `body` 下方注入的 `PrimaryScrollController` 接入协调器。`NestedScrollView.physics` 不会直接配置内层列表。若要让 outer 和 inner 使用同一种 physics，通常要把同一套 physics 传给内层列表，或让它们从共同的 `ScrollConfiguration` 继承。
 
 源码注释还明确了一个约束：自定义 `ScrollPhysics.applyBoundaryConditions` 不应允许位置超出传入的 `minScrollExtent` 和 `maxScrollExtent`。如果违反这个不变量，协调器的 outer/inner 分配会变得不稳定。
 
 ### 2.2 `build` 阶段创建协调器视图
 
-`NestedScrollViewState.build` 会先把外层 physics 组合成最终对象：
+`NestedScrollViewState.build` 会先把外层 physics 组合成最终对象。
 
 ```dart
 final ScrollPhysics scrollPhysics =
@@ -94,7 +94,7 @@ final ScrollPhysics scrollPhysics =
 
 然后创建 `_NestedScrollViewCustomScrollView`。它不是普通的 `CustomScrollView`，重写了 `buildViewport`，使用 `NestedScrollViewViewport`。
 
-外层 sliver 由 `_buildSlivers` 拼接：
+外层 sliver 由 `_buildSlivers` 拼接。
 
 ```dart
 return <Widget>[
@@ -109,7 +109,6 @@ return <Widget>[
 ];
 ```
 
-这里有三个关键点：
 
 1. `headerSliverBuilder` 返回的 Header 属于 outer。
 2. `body` 被放进 `SliverFillRemaining`，从布局上成为 outer sliver 的后续部分。
@@ -123,7 +122,7 @@ return <Widget>[
 
 ### 3.1 `_NestedScrollController`
 
-NestedScrollView 创建两个 `_NestedScrollController`：
+NestedScrollView 创建两个 `_NestedScrollController`。
 
 ```dart
 _outerController = _NestedScrollController(
@@ -140,17 +139,17 @@ Flutter 3.44.8 的 `_NestedScrollCoordinator` 创建 controller 时会把它们�
 
 ### 3.2 `_NestedScrollPosition`
 
-outer 和 inner position 都是 `_NestedScrollPosition`。它实现 `ScrollActivityDelegate`，把普通 ScrollPosition 的行为转交给 coordinator：
+outer 和 inner position 都是 `_NestedScrollPosition`。它实现 `ScrollActivityDelegate`，把普通 ScrollPosition 的行为转交给 coordinator。
 
 - `applyUserOffset` 交给 `_NestedScrollCoordinator.applyUserOffset`
 - `goBallistic` 交给 coordinator 统一创建 outer/inner activity
 - `setPixels` 不允许直接使用，源码里会 `assert(false)`
 
-最后一点解释了很多看似奇怪的现象：NestedScrollView 不希望某个 position 独立修改像素，因为另一侧 position 必须同步更新。需要改变整体位置时，应通过 coordinator 的 `jumpTo`/`animateTo` 或外层 controller 完成。
+最后一点解释了很多看似奇怪的现象。NestedScrollView 不希望某个 position 独立修改像素，因为另一侧 position 必须同步更新。需要改变整体位置时，应通过 coordinator 的 `jumpTo`/`animateTo` 或外层 controller 完成。
 
 ### 3.3 `_NestedScrollCoordinator`
 
-它是整个实现的核心，主要职责包括：
+它是整个实现的核心，主要职责包括以下几项。
 
 - 管理 outer/inner position 集合
 - 把手指拖动 delta 分配给 outer 和 inner
@@ -158,7 +157,7 @@ outer 和 inner position 都是 `_NestedScrollPosition`。它实现 `ScrollActiv
 - 将 outer/inner 的坐标互相转换
 - 在多个 inner position 存在时维持一致的滚动方向和活动状态
 
-协调器同时维护：
+协调器会同时维护内外两套控制器。
 
 ```dart
 late _NestedScrollController _outerController;
@@ -174,7 +173,7 @@ Iterable<_NestedScrollPosition> get _innerPositions;
 
 ### 4.1 向上拖动：先消化 inner 的负越界，再移动 Header
 
-源码使用 `delta < 0` 表示手指向上拖动：
+源码使用 `delta < 0` 表示手指向上拖动。
 
 ```dart
 if (delta < 0.0) {
@@ -198,7 +197,7 @@ if (delta < 0.0) {
 }
 ```
 
-可以把它翻译成：
+向下拖动时，外层和内层按下列顺序消耗位移。
 
 1. 如果某个 inner 处于负越界，先让它回到边界。
 2. 剩余 delta 交给 outer，推动 Header 折叠。
@@ -230,13 +229,13 @@ if (innerDelta != 0.0) {
 }
 ```
 
-`floatHeaderSlivers` 会改变向下拖动的优先级：打开后 outer Header 优先参与回拉。这就是为什么一个 floating Header 在 `NestedScrollView` 中通常需要同时配置 `floatHeaderSlivers: true`。
+`floatHeaderSlivers` 会改变向下拖动的优先级。打开后 outer Header 优先参与回拉。这就是为什么一个 floating Header 在 `NestedScrollView` 中通常需要同时配置 `floatHeaderSlivers: true`。
 
 源码会把每个 inner 返回的 `overscroll` 依次保存到 `overscrolls`，让 outer 先消费其中的最大值；outer 消费后，再按 `remainingDelta = overscrolls[i] - outerDelta` 对仍有剩余越界的 inner 调用 `applyFullDragUpdate`。这一步保证多个 inner 同时 attach 时，各自的剩余越界不会被错误地合并成一个值。
 
 ### 4.3 多 inner 的隐含成本
 
-源码会遍历 `_innerPositions`，而不是只处理当前 Tab。保活的多个 Tab 如果同时挂载，它们都可能参与：
+源码会遍历 `_innerPositions`，其他仍挂载的 Tab 也可能收到更新。保活的多个 Tab 如果同时挂载，它们都可能参与。
 
 - `beginActivity`
 - `applyUserOffset`
@@ -251,7 +250,7 @@ if (innerDelta != 0.0) {
 
 手指松开后，outer 和 inner 不能各自独立地创建惯性动画。否则 Header 折叠距离和列表滚动距离会断开。
 
-协调器会选择一个代表性的 inner position，调用 `_getMetrics`，把 outer+inner 的组合滚动范围映射为一个连续的 `_NestedScrollMetrics`：
+协调器会选择一个代表性的 inner position，调用 `_getMetrics`，把 outer+inner 的组合滚动范围映射为一个连续的 `_NestedScrollMetrics`。
 
 ```dart
 final _NestedScrollMetrics metrics = _getMetrics(innerPosition, velocity);
@@ -263,7 +262,7 @@ return _outerPosition!.createBallisticScrollActivity(
 );
 ```
 
-`_NestedScrollMetrics` 继承 `FixedScrollMetrics`，额外保存：
+`_NestedScrollMetrics` 继承 `FixedScrollMetrics`，另外记录内外坐标之间的偏移信息。
 
 | 字段 | 用途 |
 | --- | --- |
@@ -273,7 +272,7 @@ return _outerPosition!.createBallisticScrollActivity(
 
 ### 5.1 `nestOffset` 与 `unnestOffset`
 
-协调器把一个“整体滚动坐标”映射到具体 position：
+协调器把一个“整体滚动坐标”映射到具体 position。
 
 ```dart
 double nestOffset(double value, _NestedScrollPosition target) {
@@ -294,11 +293,11 @@ double nestOffset(double value, _NestedScrollPosition target) {
 }
 ```
 
-这段代码解释了一个重要事实：对 NestedScrollView 的 outer 或 inner controller 调用 `animateTo`/`jumpTo`，都会先通过 `_NestedScrollCoordinator` 把目标坐标转换后同步到另一侧及已挂载的 inner。不要把它和直接调用 `ScrollPosition.setPixels` 混为一谈：后者会进入 coordinator 的 `setPixels`，在 Flutter 3.44.8 的 debug 构建中触发 `assert(false)`，并不是一种可以用来“反向推动 outer”的公开操作。
+这段代码解释了一个重要事实。对 NestedScrollView 的 outer 或 inner controller 调用 `animateTo`/`jumpTo`，都会先通过 `_NestedScrollCoordinator` 把目标坐标转换后同步到另一侧及已挂载的 inner。不要把它和直接调用 `ScrollPosition.setPixels` 混为一谈。后者会进入 coordinator 的 `setPixels`，在 Flutter 3.44.8 的 debug 构建中触发 `assert(false)`，并不是一种可以用来“反向推动 outer”的公开操作。
 
 ### 5.2 `goBallistic(0)` 也不是“什么都不做”
 
-源码中的：
+源码的相关实现如下。
 
 ```dart
 void goBallistic(double velocity) {
@@ -317,7 +316,7 @@ void goBallistic(double velocity) {
 
 ## 六、`SliverOverlapAbsorber` 与 `Injector` 为什么必须成对
 
-外层 Header 可能处于 pinned 状态，内层列表的 viewport 却不知道 Header 占了多少空间。Flutter 用一个共享 handle 传递重叠量：
+外层 Header 可能处于 pinned 状态，内层列表的 viewport 却不知道 Header 占了多少空间。Flutter 用一个共享 handle 传递重叠量。
 
 ```dart
 // outer
@@ -334,13 +333,13 @@ SliverOverlapInjector(
 
 `SliverOverlapAbsorber` 把 Header 的布局重叠量记录到 handle，`SliverOverlapInjector` 在内层补回同样的高度。没有 absorber，injector 没有正确数据；没有 injector，内层第一条内容可能被 pinned Header 压住。
 
-同城帖子流的结构就是这个模式：外层有可收缩城市 Header，两个 Tab 内部各有一个 `CustomScrollView`，每个列表首个 sliver 都是 `SliverOverlapInjector`。
+同城帖子流的结构就是这个模式。外层有可收缩城市 Header，两个 Tab 内部各有一个 `CustomScrollView`，每个列表首个 sliver 都是 `SliverOverlapInjector`。
 
 ---
 
 ## 七、滚动通知与刷新组件的关系
 
-`ScrollNotification` 是从具体 Scrollable 向上冒泡的通知，不等同于 coordinator 内部的 delta 分配。一个嵌套页面中，通知可能来自：
+`ScrollNotification` 从发出它的 Scrollable 开始向上冒泡，和 coordinator 在内部怎样分配 delta 是两个过程。嵌套页面的通知可能由不同位置发出。
 
 - outer Scrollable
 - 当前 Tab 的 inner Scrollable
@@ -348,7 +347,7 @@ SliverOverlapInjector(
 
 `RefreshIndicator` 先用 `notificationPredicate` 过滤通知。Flutter 3.44.8 的默认谓词是 `defaultScrollNotificationPredicate`，只接受 `notification.depth == 0`。`depth` 表示通知向上冒泡时经过了多少个 viewport；它是相对于监听器位置的层级，不是固定的“outer 等于 0、inner 等于 1”枚举。
 
-同城页面的实际结构是：
+同城页面的实际结构如下。
 
 ```text
 RefreshIndicator
@@ -357,7 +356,7 @@ RefreshIndicator
         └── inner CustomScrollView viewport
 ```
 
-外部业务项目的临时日志记录了这个页面的 inner overscroll 到达外层 `RefreshIndicator` 时为 `depth == 2`。本仓库现有的 `nested_scroll_view` widget 测试没有覆盖 `ExtendedTabBarView` 这条通知路径，因此这个数字只能作为该页面的实测值，不能当作通用常量。如果沿用默认谓词，圆形指示器可能只能响应 outer 的部分通知，inner 的关键更新和结束通知被过滤，最终表现为无法稳定触发。项目按页面的已知嵌套结构接受竖向且 `depth <= 2` 的通知：
+外部业务项目的临时日志记录了这个页面的 inner overscroll 到达外层 `RefreshIndicator` 时为 `depth == 2`。本仓库现有的 `nested_scroll_view` widget 测试没有覆盖 `ExtendedTabBarView` 这条通知路径，因此这个数字反映的是该页面实际的嵌套结构，换了组件结构后要重新核对。如果沿用默认谓词，圆形指示器可能只能响应 outer 的部分通知，inner 的关键更新和结束通知被过滤，最终表现为无法稳定触发。项目按页面的已知嵌套结构接受竖向且 `depth <= 2` 的通知。
 
 ```dart
 bool _isRefreshScrollNotification(ScrollNotification notification) {
@@ -368,7 +367,7 @@ bool _isRefreshScrollNotification(ScrollNotification notification) {
 
 这里不能机械地在所有页面复制 `depth <= 2`。viewport 层级变化后，先打印通知类型、轴和 depth，再收紧谓词范围。
 
-判断刷新应该包哪一层：
+判断刷新应该包哪一层。
 
 | 需求 | 推荐位置 |
 | --- | --- |
@@ -384,7 +383,7 @@ bool _isRefreshScrollNotification(ScrollNotification notification) {
 
 原问题页面使用 `NestedScrollView + EasyRefresh.nested`。数据刷新完成前，controller 会调用一个滚动锚定工具；EasyRefresh 同时在处理 Header 的 clamping 回弹。
 
-两个系统都可能调用：
+这两处逻辑都可能请求修改滚动位置。
 
 - `jumpTo`
 - `goBallistic(0)`
@@ -393,7 +392,7 @@ bool _isRefreshScrollNotification(ScrollNotification notification) {
 
 如果锚定工具在拖动或 hold 阶段执行 `jumpTo`，NestedScrollCoordinator 会把 outer 和 inner 的 activity 一起切换；EasyRefresh 的 `userOffsetNotifier` 可能因此从 true 变成 false，误把一次仍在进行的手势判断为松手。
 
-修复锚定时，不能只看“目标 pixels 是否相同”，还要看当前 activity：
+修复锚定时，不能只看“目标 pixels 是否相同”，还要看当前 activity。
 
 ```text
 Drag/HoldScrollActivity  -> 不打断
@@ -401,9 +400,9 @@ BallisticScrollActivity  -> 可以做最小范围的 idle/锚定
 IdleScrollActivity       -> 不需要处理
 ```
 
-这个边界说明了为什么单看 widget 代码很难定位 Bug：真正的冲突发生在两个独立的滚动协调器之间。
+这个边界说明了为什么单看 widget 代码很难定位 Bug。真正的冲突发生在两个独立的滚动协调器之间。
 
-最终方案让顶部和底部只各有一个所有者：系统 `RefreshIndicator` 负责顶部刷新，EasyRefresh 仅保留 Footer 负责上拉加载。两者仍共享 NestedScrollView 的滚动链，因此还需要处理 inner 通知深度和刷新后的 Footer 复位；这两个补偿点不能从“换了一个刷新控件”直接推导出来，必须结合 coordinator 与通知冒泡路径验证。
+最终方案让顶部和底部只各有一个所有者。系统 `RefreshIndicator` 负责顶部刷新，EasyRefresh 仅保留 Footer 负责上拉加载。两者仍共享 NestedScrollView 的滚动链，因此还需要处理 inner 通知深度和刷新后的 Footer 复位；这两个补偿点不能从“换了一个刷新控件”直接推导出来，必须结合 coordinator 与通知冒泡路径验证。
 
 ---
 
@@ -496,4 +495,4 @@ outer 和 inner 是多个 position，只是由 coordinator 统一分配拖动与
 
 ## 十四、总结
 
-`NestedScrollView` 更像一套把 outer、inner、拖动和惯性统一起来的协调协议，而不是一条滚动轴；任何刷新、锚定或动画组件接入它，都必须先理解这套协议。
+`NestedScrollView` 用同一协调器分配 outer、inner 的拖动位移和惯性。刷新、锚定或动画组件接入时，都要按这套分配规则处理。

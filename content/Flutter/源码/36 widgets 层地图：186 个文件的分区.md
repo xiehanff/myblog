@@ -1,20 +1,18 @@
 # 36 widgets 层地图：186 个文件的分区
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `packages/flutter/lib/src/widgets`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `packages/flutter/lib/src/widgets`
 
 ## 一、问题
 
-`widgets` 是 framework 里最大的一层：**186 个文件、156.3k 行**。它是 `rendering`（48 文件 / 52.0k 行）的三倍。
+`widgets` 是 framework 里最大的一层。**186 个文件、156.3k 行**。它是 `rendering`（48 文件 / 52.0k 行）的三倍。
 
-于是"怎么读"这个问题比其它层更尖锐：**如果只读 20%，该读哪些？**
+如果时间只够读 20%，可以从解释 Element 如何复用的文件开始。沿着熟悉的 `Container` 或 `Text` 找下去，容易进入 `basic.dart`（8573 行）和 `editable_text.dart`（6864 行）。即使花两周读组件实现，Elements 的更新路径也得翻到别处找。
 
-错误直觉是"`widgets` 这个名字最熟悉，所以从最熟悉的地方开始读"——于是从 `Container` 或 `Text` 入手，一路读到 `basic.dart`（8573 行）和 `editable_text.dart`（6864 行），两周之后既不知道自己读到哪了，也说不清 Element 到底怎么被复用。
-
-正确的直觉相反：**这一层里"机制"和"组件"是两个完全不同的品种**。机制只有 17 个文件（20.7k 行，占 13%），组件有 169 个文件。这篇要做的就是把这两类分开，并给出"只读 20%"的具体名单。
+这一层的框架机制集中在 17 个文件（20.7k 行，占 13%），其余 169 个是组件文件。下面的分区列出了接近全部代码 20% 时，可以优先读的文件。
 
 ## 二、最小 Demo
 
-一个最小可运行程序，把这一层最核心的四个角色同时摆出来：
+一个最小可运行程序，把这一层最核心的四个角色同时摆出来。
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -48,9 +46,9 @@ class _CounterState extends State<Counter> {
 }
 ```
 
-把它 `runApp` 起来，在 `build` 里打一行 `context.runtimeType`，会看到输出是 `StatefulElement` 而不是 `BuildContext`——这是这一卷要反复用到的一个事实（第三十七篇展开）。
+把它 `runApp` 起来，在 `build` 里打一行 `context.runtimeType`，会看到实际类型是 `StatefulElement`，声明中的 `BuildContext` 是它暴露的接口。这是这一卷要反复用到的一个事实（第三十七篇展开）。
 
-再看一眼依赖方向，就知道为什么这一层的入口必须从机制文件开始：
+再看一眼依赖方向，就知道为什么这一层的入口必须从机制文件开始。
 
 ```bash
 # widgets 依赖几乎所有下层，但没有任何一层依赖它
@@ -79,7 +77,7 @@ grep -c "^import '" widgets/framework.dart                   # 11
 
 `widgets.dart` 一共 188 行，173 个 `export`。其中 4 个指向别的包（`package:characters`、`package:vector_math`、`foundation.dart`、`rendering.dart`），**169 个指向 `src/widgets/` 下的文件**。
 
-186 减 169 是 17，正好是这 17 个没有被导出的文件：
+186 减 169 是 17，正好是这 17 个没有被导出的文件。
 
 ```text
 _window.dart  _window_io.dart  _window_web.dart  _window_linux.dart
@@ -91,16 +89,16 @@ _platform_selectable_region_context_menu_web.dart
 _accessibility_evaluations.dart   constants.dart
 ```
 
-前 16 个可以按两种模式归位：
+前 16 个可以按两种模式归位。
 
 | 模式 | 文件 | 谁在用 |
 |---|---|---|
 | 条件导入的实现文件 | `_window*`、`_web_image*`、`_web_browser_detection*`、`_html_element_view*`、`_platform_selectable_region_context_menu*` | 门面文件用 `if (dart.library.js_interop)` 选择 |
 | 纯内部实现 | `_accessibility_evaluations.dart` | 无障碍规则评估（`MinimumTapTargetEvaluation` 等），只被 `binding.dart:39` import |
 
-`constants.dart` 是唯一的例外：它只有 19 行，一个常量 `kMinInteractiveDimension`。**它不在 `widgets.dart` 的导出名单里**，只被同目录的 3 个文件直接 import（`autocomplete.dart:17`、`editable_text.dart:36`、`text_selection.dart:21`）。见第六节实验 2。
+`constants.dart` 是唯一的例外。它只有 19 行，一个常量 `kMinInteractiveDimension`。**它不在 `widgets.dart` 的导出名单里**，只被同目录的 3 个文件直接 import（`autocomplete.dart:17`、`editable_text.dart:36`、`text_selection.dart:21`）。见第六节实验 2。
 
-`src/material/constants.dart` 里有一份**同名同值的副本**（`material/constants.dart:27` 也是 `const double kMinInteractiveDimension = 48.0;`）。两个文件互不相干，各自被本层文件 import——所以`package:flutter/material.dart` 用起来不会冲突。
+`src/material/constants.dart` 里有一份**同名同值的副本**（`material/constants.dart:27` 也是 `const double kMinInteractiveDimension = 48.0;`）。两个文件互不相干，各自被本层文件 import，所以`package:flutter/material.dart` 用起来不会冲突。
 
 ### 4.2 条件导入：和 foundation 层同一套手法
 
@@ -109,7 +107,7 @@ _accessibility_evaluations.dart   constants.dart
 import '_window_io.dart' if (dart.library.js_interop) '_window_web.dart' as window_impl;
 ```
 
-同一模式在本层共 6 处：
+同一模式在本层共 6 处。
 
 | 门面文件 | 实现文件 | 分叉原因 |
 |---|---|---|
@@ -120,11 +118,11 @@ import '_window_io.dart' if (dart.library.js_interop) '_window_web.dart' as wind
 | `platform_selectable_region_context_menu.dart:5-6` | `_platform_selectable_region_context_menu_io` / `..._web` | Web 走浏览器原生右键菜单（这处是 `export` + `if`，不是 `import`） |
 | `_window_positioner.dart` | 引 `_window.dart` | 本层内部二次分叉 |
 
-这一层的条件导入比 foundation 层"重"。foundation 分叉的是 `defaultTargetPlatform`、`compute` 这类**一行为主**的开关；widgets 分叉的是一整块**平台专属控件**（多窗口、原生元素嵌入、右键菜单），每个 `_io` 文件背后都是几百行。所以看到 `_window_io.dart` 有 43 行而 `_window_linux.dart` 有 1453 行，不要意外——门面只负责选，重量在三个具体平台实现里。
+这一层的条件导入比 foundation 层"重"。foundation 分叉的是 `defaultTargetPlatform`、`compute` 这类**一行为主**的开关；widgets 分叉的是一整块**平台专属控件**（多窗口、原生元素嵌入、右键菜单），每个 `_io` 文件背后都是几百行。所以看到 `_window_io.dart` 有 43 行而 `_window_linux.dart` 有 1453 行，不要意外。门面只负责选，重量在三个具体平台实现里。
 
 ### 4.3 一帧的编排链：只有 3 跳
 
-`binding.dart` 的名字容易让人以为它很大。它 2155 行，但**真正的编排只有 3 跳**：
+`binding.dart` 的名字容易让人以为它很大。它 2155 行，但**真正的编排只有 3 跳**。
 
 ```dart
 // binding.dart:1536 起（节选）
@@ -138,7 +136,7 @@ void drawFrame() {
 }
 ```
 
-三跳的分工：
+三跳的分工。
 
 | 跳 | 调用 | 谁被驱动 |
 |---|---|---|
@@ -146,7 +144,7 @@ void drawFrame() {
 | 2 | `super.drawFrame()`（`RendererBinding`） | `PipelineOwner` 的 layout / paint 流水线 |
 | 3 | `buildOwner!.finalizeTree()` | `_inactiveElements` 里的 Element → `unmount` |
 
-`buildOwner` 的 `onBuildScheduled` 在 `initInstances` 里接上：
+`buildOwner` 的 `onBuildScheduled` 在 `initInstances` 里接上。
 
 ```dart
 // binding.dart:476-477
@@ -154,11 +152,11 @@ _buildOwner = BuildOwner();
 buildOwner!.onBuildScheduled = _handleBuildScheduled;
 ```
 
-`_handleBuildScheduled`（`binding.dart:1430`）做的事就是 `scheduleFrame()`——**这就是"setState 不是立即刷新屏幕"的最短答案**：`setState` 只到 `_handleBuildScheduled`，剩下的事等下一帧 `drawFrame`。完整链路见第四十二篇，帧的来源见第四卷 18 篇。
+`_handleBuildScheduled`（`binding.dart:1430`）做的事就是 `scheduleFrame()`。**这就是"setState 不是立即刷新屏幕"的最短答案**。`setState` 只到 `_handleBuildScheduled`，剩下的事等下一帧 `drawFrame`。完整链路见第四十二篇，帧的来源见第四卷 18 篇。
 
 ### 4.4 组件是怎么挂在机制上的
 
-`framework.dart:312` 的 `Widget.createElement()` 是唯一的缝合点：
+`framework.dart:312` 的 `Widget.createElement()` 是唯一的缝合点。
 
 ```dart
 // framework.dart:347-349
@@ -170,13 +168,13 @@ Element createElement();
 - `StatelessWidget.createElement()` → `StatelessElement(this)`（`:531`）
 - `StatefulWidget.createElement()` → `StatefulElement(this)`（`:779`）
 - `InheritedWidget.createElement()` → `InheritedElement(this)`（`:1859`）
-- `RenderObjectWidget.createElement()` 声明在 `:1899`，由三个子类各自实现：`:1944`（Leaf）/ `:1967`（SingleChild）/ `:2051`（MultiChild）
+- `RenderObjectWidget.createElement()` 声明在 `:1899`，由三个子类各自实现。`:1944`（Leaf）/ `:1967`（SingleChild）/ `:2051`（MultiChild）
 
-`Widget` 是 `@immutable` 的，`Element` 是可变的长生命周期对象。整层的设计都围绕这条分界线：**配置（Widget）随便重建，身份（Element）尽量复用**。169 个组件文件里所有的 `createElement`、`createRenderObject`、`updateRenderObject` 都是在给这条分界线补具体内容。
+`Widget` 是 `@immutable` 的，`Element` 是可变的长生命周期对象。整层的设计都围绕这条分界线。**配置（Widget）随便重建，身份（Element）尽量复用**。169 个组件文件里所有的 `createElement`、`createRenderObject`、`updateRenderObject` 都是在给这条分界线补具体内容。
 
 ## 五、核心对象：十三个分区与各自的分量
 
-把 186 个文件按职责分区。下面这张表就是本文的结论——**加粗的是机制，其余是组件**。
+把 186 个文件按职责分区。下面这张表就是本文的结论。**加粗的是机制，其余是组件**。
 
 ### 总表
 
@@ -218,11 +216,11 @@ Element createElement();
 | `unique_widget.dart` | 37 | `UniqueWidget` |
 | `constants.dart` | 19 | **零引用** |
 
-A 区之外，`framework.dart` 的机制**没有任何一处被复制**。6.5k 行的 `navigator.dart`、6.9k 行的 `editable_text.dart` 全部是"在 `ComponentElement` / `RenderObjectElement` 上做扩展"——它们自己定义 `createElement` 和新的 Element 子类，但**升级/复用判定仍然回到 `Widget.canUpdate`**。这就是为什么只读 A 区就能读懂其余 169 个文件的骨架。
+A 区之外，`framework.dart` 的机制**没有任何一处被复制**。6.5k 行的 `navigator.dart`、6.9k 行的 `editable_text.dart` 全部是"在 `ComponentElement` / `RenderObjectElement` 上做扩展"。它们自己定义 `createElement` 和新的 Element 子类，但**升级/复用判定仍然回到 `Widget.canUpdate`**。这就是为什么只读 A 区就能读懂其余 169 个文件的骨架。
 
 ### 只读 20% 的名单
 
-156.3k 行的 20% 是 31k 行。按下面顺序读，约 21k 行，正好落在 20% 以内：
+156.3k 行的 20% 是 31k 行。按下面顺序读，约 21k 行，正好落在 20% 以内。
 
 ```text
 1. framework.dart    7 455 行   本卷 37–44 全部内容
@@ -248,7 +246,7 @@ find src/widgets -name '*.dart' | wc -l              # 186
 
 **实际**：169 vs 186，差额 17。但下划线文件只有 16 个，第 17 个是 `constants.dart`。
 
-**说明**：这个差额是可以逐项对上的，说明这一层的门面是完整的（没有"写了但忘了导出"的公开 API）。
+这个差额是可以逐项对上的，说明这一层的门面是完整的（没有"写了但忘了导出"的公开 API）。
 
 ### 实验 2：三种"被引用"的形态
 
@@ -266,9 +264,9 @@ grep -rn "import 'constants.dart'" src/widgets/
 
 **实际**：三个命令的输出分别是 `169`、第六节 4.3 已列的 6 行、以及 3 行（`autocomplete.dart:17`、`editable_text.dart:36`、`text_selection.dart:21`）。
 
-**说明**：这里推翻了预测里的等价关系。186 个文件里，**127 个被同层兄弟文件直接 import**，**57 个只被 `widgets.dart` export、不被任何兄弟文件 import**，两者相加 184，剩下 2 个（`_platform_selectable_region_context_menu_web.dart`、`_web_browser_detection_web.dart`）只出现在跨行书写的条件导入第二行上，用逐行 grep 扫不到。所以判断一个 widgets 文件是否被用到，要跑两次检查（import 和 export），只看 import 会把 57 个文件误判成死代码。
+这里推翻了预测里的等价关系。186 个文件里，**127 个被同层兄弟文件直接 import**，**57 个只被 `widgets.dart` export、不被任何兄弟文件 import**，两者相加 184，剩下 2 个（`_platform_selectable_region_context_menu_web.dart`、`_web_browser_detection_web.dart`）只出现在跨行书写的条件导入第二行上，用逐行 grep 扫不到。所以判断一个 widgets 文件是否被用到，要跑两次检查（import 和 export），只看 import 会把 57 个文件误判成死代码。
 
-这个计数也顺手解释了为什么 `constants.dart` 特殊：它**既没被 export，也没被跨目录 import，只有 3 个同目录文件 import 它**。它属于"本层内部工具"，不是公开 API。
+这个计数也顺手解释了为什么 `constants.dart` 特殊。它的引用只来自同目录的 3 个文件，没有公开导出，也没有跨目录 import。它属于"本层内部工具"，不是公开 API。
 
 ### 实验 3：`framework.dart` 到底依赖了本层谁
 
@@ -296,11 +294,11 @@ grep -n "^import" framework.dart
 
 本层只引了 6 个。
 
-**说明**：这是"机制文件不吃组件"的直接证据。`framework.dart` 反过来被 100+ 个文件 import，但自己只向上要 6 个兄弟——其中 `inherited_model.dart` 和 `notification_listener.dart` 是为了给 `InheritedModel` / `NotificationListener` 提供 Element 基类而反向依赖。**读源码时"谁引用我"比"我引用谁"更能定位文件的层级**。
+这是"机制文件不吃组件"的直接证据。`framework.dart` 反过来被 100+ 个文件 import，但自己只向上要 6 个兄弟。其中 `inherited_model.dart` 和 `notification_listener.dart` 是为了给 `InheritedModel` / `NotificationListener` 提供 Element 基类而反向依赖。**读源码时"谁引用我"比"我引用谁"更能定位文件的层级**。
 
 ### 实验 4：确认一帧的三跳
 
-读完第四节 4.3 后，用调试开关把这一帧打出来：
+读完第四节 4.3 后，用调试开关把这一帧打出来。
 
 ```dart
 // 在任何 Widget 的 build 之前执行
@@ -316,15 +314,15 @@ void main() {
 
 **实际**：只在有脏 Element 的帧才打印（`buildScope` 开头有 `if (callback == null && buildScope._dirtyElements.isEmpty) return;`，`framework.dart:3058`）。静止不动时一帧都不打印。
 
-**说明**：这条早退是整个"按需重建"的入口。它同时解释了为什么 `setState` 之后必须要有一个东西去 `scheduleFrame`——如果没有任何人请求新帧，`drawFrame` 根本不会被调用，脏列表就一直躺着。那个"东西"就是 `BuildOwner.onBuildScheduled`。
+这条早退是整个"按需重建"的入口。它同时解释了为什么 `setState` 之后必须要有一个东西去 `scheduleFrame`，如果没有任何人请求新帧，`drawFrame` 根本不会被调用，脏列表就一直躺着。那个"东西"就是 `BuildOwner.onBuildScheduled`。
 
 ## 七、结论
 
-1. `widgets` 层 186 个文件里，**真正的机制是 A 区 17 个文件 / 20.7k 行（13%）**；其余 169 个文件是组件，它们都在重复同一件事：定义 `createElement` / `createRenderObject` / `updateRenderObject`，把配置翻译成 Element 和 RenderObject 的操作。
+1. `widgets` 层 186 个文件里，**真正的机制是 A 区 17 个文件 / 20.7k 行（13%）**；其余 169 个文件是组件，它们都在重复同一件事。定义 `createElement` / `createRenderObject` / `updateRenderObject`，把配置翻译成 Element 和 RenderObject 的操作。
 2. **只读 20% 的具体名单**是：`framework.dart` 全文 + `binding.dart` 的 `WidgetsBinding` 段（约 1 250 行）+ `basic.dart` 前 2 300 行。这三处加起来约 11k 行，比 20% 还少一半。
-3. `binding.dart` 虽然 2 155 行，但一帧的编排只有三跳：`buildOwner.buildScope(rootElement)` → `super.drawFrame()` → `buildOwner.finalizeTree()`。**其余 1 900 行是 Views 管理、无障碍、热重载、平台消息转发**，本卷不追。
+3. `binding.dart` 虽然 2 155 行，但一帧的编排只有三跳。`buildOwner.buildScope(rootElement)` → `super.drawFrame()` → `buildOwner.finalizeTree()`。**其余 1 900 行是 Views 管理、无障碍、热重载、平台消息转发**，本卷不追。
 
-**widgets 层是"17 个协议文件 + 169 个翻译官"，读完 `framework.dart` 就等于拿到了读其余 169 个文件的字典。**
+widgets 层是"17 个协议文件 + 169 个翻译官"，读完 `framework.dart` 就等于拿到了读其余 169 个文件的字典。
 
 ## 八、边界声明
 

@@ -1,20 +1,20 @@
 # 18 一帧的五个阶段：handleBeginFrame 到 handleDrawFrame
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `packages/flutter/lib/src/scheduler/binding.dart`（1470 行）
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `packages/flutter/lib/src/scheduler/binding.dart`（1470 行）
 
 ## 一、问题
 
-引擎只有两个回调：`onBeginFrame` 和 `onDrawFrame`。但 `SchedulerPhase` 有五个值（`idle`、`transientCallbacks`、`midFrameMicrotasks`、`persistentCallbacks`、`postFrameCallbacks`）。
+引擎只有两个回调，`onBeginFrame` 和 `onDrawFrame`。但 `SchedulerPhase` 有五个值（`idle`、`transientCallbacks`、`midFrameMicrotasks`、`persistentCallbacks`、`postFrameCallbacks`）。
 
 多出来的三个阶段从哪来？
 
-常见错误直觉有两个：一是"一帧就是 `drawFrame`"（这只对应第三、四个阶段，它之前有整段动画回调，之后还有 post-frame 回调）；二是"`handleBeginFrame` 和 `handleDrawFrame` 是两个独立事件"——它们其实**必须严格交替**，中间的 `midFrameMicrotasks` 不是回调，而是"`handleBeginFrame` 返回、`handleDrawFrame` 还没被调用"这段**函数调用的间隙**。
+常见错误直觉有两个，一是"一帧就是 `drawFrame`"（这只对应第三、四个阶段，它之前有整段动画回调，之后还有 post-frame 回调）；二是"`handleBeginFrame` 和 `handleDrawFrame` 是两个独立事件"。它们其实**必须严格交替**，`midFrameMicrotasks` 指的是 `handleBeginFrame` 返回后、`handleDrawFrame` 被调用前的间隔，框架没有为它单独注册回调。
 
 Flutter 的一帧是"两次引擎调用 + 一次函数返回"，并不是"一个函数"。五个阶段里唯一没有代码可读的那个（`midFrameMicrotasks`），恰恰是唯一允许帧内 microtask 执行的窗口。
 
 ## 二、最小 Demo
 
-在四类回调里各打印一次 `schedulerPhase`，就能把五个阶段全部点亮。`SchedulerBinding.instance` 要求 binding 已初始化，且测试环境里没有引擎 vsync——所以直接放进 `testWidgets`，用 `pump` 推进帧：
+在四类回调里各打印一次 `schedulerPhase`，就能把五个阶段全部点亮。`SchedulerBinding.instance` 要求 binding 已初始化，且测试环境里没有引擎 vsync，所以直接放进 `testWidgets`，用 `pump` 推进帧。
 
 ```dart
 import 'dart:async';
@@ -57,7 +57,7 @@ void main() {
 }
 ```
 
-输出顺序就是这一帧的真实时间线：`transient → microtask → persistent → post-frame → idle`，`transient#2` 只在第二帧出现。
+输出顺序就是这一帧的真实时间线。`transient → microtask → persistent → post-frame → idle`，`transient#2` 只在第二帧出现。
 
 ## 三、入口锚点
 
@@ -80,7 +80,7 @@ void main() {
 
 ### 4.1 第一跳：引擎 → 私有包装
 
-引擎只会调用注册在 `platformDispatcher` 上的两个回调，而它们不是 `handleBeginFrame` 本身：
+引擎只会调用注册在 `platformDispatcher` 上的两个回调，而它们不是 `handleBeginFrame` 本身。
 
 ```dart
 // scheduler/binding.dart:888-891
@@ -90,7 +90,7 @@ void ensureFrameCallbacksRegistered() {
 }
 ```
 
-中间隔一层私有包装，是为了处理 warm-up 帧与引擎帧的竞争：
+中间隔一层私有包装，是为了处理 warm-up 帧与引擎帧的竞争。
 
 ```dart
 // scheduler/binding.dart:1168-1178
@@ -106,9 +106,9 @@ void _handleBeginFrame(Duration rawTimeStamp) {
 }
 ```
 
-`_handleDrawFrame`（`:1180`）是它的对偶：如果之前丢掉了 begin，就把 draw 也丢掉，改为在 post-frame 回调里补排一帧，并在补排前把 `_hasScheduledFrame` 清零（`:1193`）——否则 `scheduleFrame` 会被去重逻辑挡住。
+`_handleDrawFrame`（`:1180`）是它的对偶。如果之前丢掉了 begin，就把 draw 也丢掉，改为在 post-frame 回调里补排一帧，并在补排前把 `_hasScheduledFrame` 清零（`:1193`），否则 `scheduleFrame` 会被去重逻辑挡住。
 
-`_warmUpFrame` 期间引擎帧会被**成对丢弃**而不是排队。这就是热重载时"没看到明显卡顿但状态已经刷新"的原因：warm-up 帧把 build/layout/paint 都做完了一次，真正的引擎帧只是把它发到 GPU。
+`_warmUpFrame` 期间引擎帧会直接成对丢弃。这就是热重载时"没看到明显卡顿但状态已经刷新"的原因。warm-up 帧把 build/layout/paint 都做完了一次，真正的引擎帧只是把它发到 GPU。
 
 ### 4.2 阶段 1：`handleBeginFrame`
 
@@ -126,13 +126,13 @@ void handleBeginFrame(Duration? rawTimeStamp) {
   _hasScheduledFrame = false;                      // 1254
 ```
 
-三件事按顺序发生：
+三件事按顺序发生。
 
-1. **时间戳折算**：`_adjustForEpoch`（`:1116`）把引擎的原始时间戳换成"本 epoch 内、且按 `timeDilation` 缩放"的值。`timeDilation` 改变时会触发 `resetEpoch`（`:1103`），保证回调看到的时间戳永远单调递增。
-2. **清去重开关**：`_hasScheduledFrame = false`。这一行必须在这里——帧已经开始了，再去重就会挡住本帧内新提出的排帧请求。
-3. **断言 phase 是 idle**：如果上一帧没把 phase 复位就再次进来，这里会直接炸。
+1. 时间戳折算。`_adjustForEpoch`（`:1116`）把引擎的原始时间戳换成"本 epoch 内、且按 `timeDilation` 缩放"的值。`timeDilation` 改变时会触发 `resetEpoch`（`:1103`），保证回调看到的时间戳永远单调递增。
+2. 清去重开关。`_hasScheduledFrame = false`。这一行必须在这里。帧已经开始了，再去重就会挡住本帧内新提出的排帧请求。
+3. 断言 phase 是 idle。如果上一帧没把 phase 复位就再次进来，这里会直接炸。
 
-然后进入瞬态阶段：
+然后进入瞬态阶段有下面的情况。
 
 ```dart
 // scheduler/binding.dart:1255-1273
@@ -153,7 +153,7 @@ void handleBeginFrame(Duration? rawTimeStamp) {
   }
 ```
 
-这里有三个设计点，每一个都能单独当考点：
+这里有三个设计点，每一个都能单独当考点。
 
 | 代码 | 为什么这么写 |
 |---|---|
@@ -165,7 +165,7 @@ void handleBeginFrame(Duration? rawTimeStamp) {
 
 `handleBeginFrame` 一返回，引擎（在测试里是 `pump`）就会调用 `handleDrawFrame`。**这两次调用之间没有任何框架代码**，但 Dart 的事件循环会在这个空隙里把微任务队列跑干。
 
-`handleDrawFrame` 的第一行就是这段空隙的"收据"：
+`handleDrawFrame` 的第一行就是这段空隙的"收据"。
 
 ```dart
 // scheduler/binding.dart:1338-1340
@@ -174,9 +174,9 @@ void handleDrawFrame() {
   _frameTimelineTask?.finish(); // end the "Animate" phase
 ```
 
-`midFrameMicrotasks` 这个阶段没有注册接口，也没有容器。你无法"注册一个 mid-frame microtask 回调"——只能从瞬态回调里 `scheduleMicrotask` 或 `await` 一个已经完成的 Future 来间接进入。它存在的意义是把"帧内排出的微任务"与"帧外的微任务"区分开：前者会在本帧的 layout/paint 之前跑掉。
+`midFrameMicrotasks` 这个阶段没有注册接口，也没有容器。你无法"注册一个 mid-frame microtask 回调"。只能从瞬态回调里 `scheduleMicrotask` 或 `await` 一个已经完成的 Future 来间接进入。它存在的意义是把"帧内排出的微任务"与"帧外的微任务"区分开。前者会在本帧的 layout/paint 之前跑掉。
 
-**这也是一个陷阱来源**：在瞬态回调里 `await` 一个 Future，续体一定在 persistent 回调**之前**执行。很多"为什么我的 `setState` 在这一帧就生效了"的问题，答案就在这个阶段。
+这也是一个陷阱来源，在瞬态回调里 `await` 一个 Future，续体一定在 persistent 回调**之前**执行。很多"为什么我的 `setState` 在这一帧就生效了"的问题，答案就在这个阶段。
 
 ### 4.4 阶段 3、4、5：`handleDrawFrame`
 
@@ -205,7 +205,7 @@ void handleDrawFrame() {
   }
 ```
 
-两个"复制一份再遍历"（`List.of`）与瞬态阶段的"换表"是同一个目的：**遍历期间对容器的修改不影响本次遍历**。但 post-frame 用了比瞬态更强的动作——直接 `clear()`：
+两个"复制一份再遍历"（`List.of`）与瞬态阶段的"换表"是同一个目的。**遍历期间对容器的修改不影响本次遍历**。但 post-frame 用了比瞬态更强的动作。直接 `clear()`。
 
 | | 瞬态 | 常驻 | 帧后 |
 |---|---|---|---|
@@ -213,11 +213,11 @@ void handleDrawFrame() {
 | 遍历中新增的回调 | 落到下一帧 | **本帧不执行**（复制品已定），下一帧执行 | 落到下一帧 |
 | 遍历中取消 | 靠 `_removedIds` | 无取消接口 | 无取消接口 |
 
-`_persistentCallbacks` 的 `List.of` 复制意味着：如果你在 persistent 回调里再 `addPersistentFrameCallback`，它从下一帧开始生效。而 post-frame 的 `clear()` 会把这个新回调留在 `_postFrameCallbacks` 里等下一帧。
+`_persistentCallbacks` 的 `List.of` 复制意味着。如果你在 persistent 回调里再 `addPersistentFrameCallback`，它从下一帧开始生效。而 post-frame 的 `clear()` 会把这个新回调留在 `_postFrameCallbacks` 里等下一帧。
 
 ### 4.5 谁在 persistent 阶段干活
 
-persistent 阶段在 framework 里只有一个真正的注册点：
+persistent 阶段在 framework 里只有一个真正的注册点。
 
 ```dart
 // rendering/binding.dart:61
@@ -230,7 +230,7 @@ void _handlePersistentFrameCallback(Duration timeStamp) {
 }
 ```
 
-`RendererBinding.drawFrame`（`rendering/binding.dart:642-652`）是五个动作的固定顺序：`flushLayout` → `flushCompositingBits` → `flushPaint` → 每个 `RenderView.compositeFrame()`（把 layer 树交给 GPU）→ `flushSemantics()`（把语义树交给操作系统）。而 `WidgetsBinding.drawFrame`（`widgets/binding.dart:1536`）在它外面又包了一圈：
+`RendererBinding.drawFrame`（`rendering/binding.dart:642-652`）是五个动作的固定顺序。`flushLayout` → `flushCompositingBits` → `flushPaint` → 每个 `RenderView.compositeFrame()`（把 layer 树交给 GPU）→ `flushSemantics()`（把语义树交给操作系统）。而 `WidgetsBinding.drawFrame`（`widgets/binding.dart:1536`）在它外面又包了一圈。
 
 ```dart
 // widgets/binding.dart:1570-1578（节选）
@@ -241,7 +241,7 @@ void _handlePersistentFrameCallback(Duration timeStamp) {
       buildOwner!.finalizeTree();               // 3. 卸载本帧被移除的 Element
 ```
 
-调度层的"一帧五阶段"与 widgets 层文档里的"一帧 10 个阶段"（`widgets/binding.dart:1477-1532`）是**同一段代码的两个切面**，并不矛盾：后者把 persistent 阶段内部又切成 8 步，其中第 10 步"finalization phase in the scheduler layer"就是本层的 post-frame 阶段。
+调度层的"一帧五阶段"与 widgets 层文档里的"一帧 10 个阶段"（`widgets/binding.dart:1477-1532`）是**同一段代码的两个切面**，并不矛盾。后者把 persistent 阶段内部又切成 8 步，其中第 10 步"finalization phase in the scheduler layer"就是本层的 post-frame 阶段。
 
 ### 4.6 旁路：`scheduleWarmUpFrame`
 
@@ -277,14 +277,14 @@ void scheduleWarmUpFrame() {
 }
 ```
 
-四个细节值得逐个记住：
+四个细节值得逐个记住。
 
-1. **`handleBeginFrame(null)`**：时间戳是 null，于是 `rawTimeStamp ?? _lastRawTimeStamp` 会复用上一帧的时间戳（首帧则复用 `Duration.zero`）。调试 banner 在这种情况下打印 `(warm-up frame)` 而不是时间。
-2. **`resetEpoch()`**：warm-up 帧用的往往是上一帧的旧时间戳（可能差几百毫秒）。不重置 epoch，热重载后第一帧会出现时间跳变，隐式动画会"跳过所有中间帧直接结束"。
-3. **`lockEvents` + `await endOfFrame`**：整个 warm-up 帧期间锁住输入事件。`endOfFrame`（`:847`）内部就是注册一个 post-frame 回调来完成一个 `Completer`。
-4. **`hadScheduledFrame` 的抄底**：warm-up 期间如果已经有一个真帧被排了，`scheduleFrame` 的去重会让它被跳过（`_hasScheduledFrame` 已在 `handleBeginFrame` 里清成 false，但 warm-up 用的是 `handleBeginFrame` 里那段逻辑……所以这里要显式补排）。
+1. `handleBeginFrame(null)`，时间戳是 null，于是 `rawTimeStamp ?? _lastRawTimeStamp` 会复用上一帧的时间戳（首帧则复用 `Duration.zero`）。调试 banner 在这种情况下只打印 `(warm-up frame)`。
+2. `resetEpoch()`，warm-up 帧用的往往是上一帧的旧时间戳（可能差几百毫秒）。不重置 epoch，热重载后第一帧会出现时间跳变，隐式动画会"跳过所有中间帧直接结束"。
+3. `lockEvents` + `await endOfFrame`。整个 warm-up 帧期间锁住输入事件。`endOfFrame`（`:847`）内部就是注册一个 post-frame 回调来完成一个 `Completer`。
+4. `hadScheduledFrame` 的抄底。warm-up 期间如果已经有一个真帧被排了，`scheduleFrame` 的去重会让它被跳过（`_hasScheduledFrame` 已在 `handleBeginFrame` 里清成 false，但 warm-up 用的是 `handleBeginFrame` 里那段逻辑……所以这里要显式补排）。
 
-`PlatformDispatcher.scheduleWarmUpFrame` 在 dart:ui 里只是两个 `Timer.run`：
+`PlatformDispatcher.scheduleWarmUpFrame` 在 dart:ui 里只是两个 `Timer.run`。
 
 ```dart
 // dart:ui platform_dispatcher.dart:905-910
@@ -298,7 +298,7 @@ void scheduleWarmUpFrame({required VoidCallback beginFrame, required VoidCallbac
 }
 ```
 
-**这就是 `midFrameMicrotasks` 阶段在 warm-up 帧里也成立的原因**：两次 `Timer.run` 之间必然插着一次微任务清空。
+这就是 `midFrameMicrotasks` 阶段在 warm-up 帧里也成立的原因，两次 `Timer.run` 之间必然插着一次微任务清空。
 
 ## 五、核心对象：五个阶段的对照
 
@@ -310,7 +310,7 @@ void scheduleWarmUpFrame({required VoidCallback beginFrame, required VoidCallbac
 | `persistentCallbacks` | `handleDrawFrame` | `WidgetsBinding.drawFrame` / `RendererBinding.drawFrame` 全流程 | 由 `State.setState` 经 `markNeedsBuild` 触发的脏标记 | 直接改 Element 树结构（会把本帧的一致性搞乱） |
 | `postFrameCallbacks` | `handleDrawFrame` 的中间段 | 布局后测量、`ScrollController` 对齐、`endOfFrame` 的完成 | 读本帧的最终几何信息、再排一帧 | 假设这次回调之后还有别的帧后回调会看到你的修改 |
 
-**这五个阶段的顺序不是设计选择，是被"两次引擎调用"这个物理事实逼出来的**：`onBeginFrame` 与 `onDrawFrame` 之间的返回动作天然提供了一次微任务窗口，而 `onDrawFrame` 之后已经没有第三次调用可用，所以"帧后"的东西只能挤在 `handleDrawFrame` 的尾段。
+这五个阶段的顺序不是设计选择，是被"两次引擎调用"这个物理事实逼出来的，`onBeginFrame` 与 `onDrawFrame` 之间的返回动作天然提供了一次微任务窗口，而 `onDrawFrame` 之后已经没有第三次调用可用，所以"帧后"的东西只能挤在 `handleDrawFrame` 的尾段。
 
 ## 六、源码实验
 
@@ -329,11 +329,11 @@ nested transient    : SchedulerPhase.transientCallbacks
 persistent callback : SchedulerPhase.persistentCallbacks
 ```
 
-**预测**：四类回调读到四种 phase；`midFrameMicrotasks` 能被 microtask 观察到；在瞬态回调里注册的瞬态回调落到下一帧。
+**预测**：四类回调读到四种 phase。`midFrameMicrotasks` 能被 microtask 观察到。在瞬态回调里注册的瞬态回调落到下一帧。
 
 **实际**：全部与预测一致。`nested transient` 出现在第二帧，且读到的 phase 依然是 `transientCallbacks`。
 
-**说明**：这里有一个反直觉点——**microtask 确实观察到了 `midFrameMicrotasks`**。也就是说这个"没有框架代码"的阶段并非不可观测，只要你在瞬态回调里排微任务就一定落在这里。
+这里有一个反直觉点，**microtask 确实观察到了 `midFrameMicrotasks`**。也就是说这个"没有框架代码"的阶段并非不可观测，只要你在瞬态回调里排微任务就一定落在这里。
 
 ### 实验 2：`_removedIds` 到底防住了什么
 
@@ -350,9 +350,9 @@ victimId = sb.scheduleFrameCallback((Duration ts) {
 await tester.pump();
 ```
 
-**预测**：既然 `cancelFrameCallbackWithId` 会 `_transientCallbacks.remove(id)`，而表在遍历前已经被换成空表，这个 `remove` 应该无效，victim 照样执行。
+既然 `cancelFrameCallbackWithId` 会 `_transientCallbacks.remove(id)`，而表在遍历前已经被换成空表，这个 `remove` 应该无效，victim 照样执行。
 
-**实际**（输出）：
+运行后的输出如下。
 
 ```text
 frame1 transient#1: 已取消 2
@@ -360,15 +360,15 @@ frame1 transient#1: 已取消 2
 
 `victim 执行了` 一行**没有出现**。
 
-**说明**：`remove` 对快照确实无效（快照是局部变量 `callbacks`），真正起作用的是下一行的 `_removedIds.add(id)` 加上遍历时的 `if (!_removedIds.contains(id))`。第一次做这个实验时我把顺序写反了（先注册 victim 再注册取消者），victim 就正常执行了——这也说明**注册顺序决定了同一帧内谁先跑**。
+`remove` 对快照确实无效（快照是局部变量 `callbacks`），真正起作用的是下一行的 `_removedIds.add(id)` 加上遍历时的 `if (!_removedIds.contains(id))`。第一次做这个实验时我把顺序写反了（先注册 victim 再注册取消者），victim 就正常执行了。这也说明**注册顺序决定了同一帧内谁先跑**。
 
 ### 实验 3：post-frame 回调分别在哪个阶段注册
 
-**做法**：在第一个 post-frame 回调内部再注册第二个 post-frame 回调，并打印注册时的 `hasScheduledFrame`。
+做法，在第一个 post-frame 回调内部再注册第二个 post-frame 回调，并打印注册时的 `hasScheduledFrame`。
 
 **预测**：两者都会在"下一帧"执行。
 
-**实际**（输出）：
+运行后的输出如下。
 
 ```text
 frame1 transient#1: cancelFrameCallbackWithId(2)
@@ -380,10 +380,10 @@ postFrame 注册于 postFrame 阶段 → 需要下一帧
 --- frame 2 结束 ---
 ```
 
-**说明**：三条结论都从这段输出里得到：
+三条结论都从这段输出里得到。
 
 1. 在 persistent 阶段之前注册的 post-frame 回调，**本帧就跑**（因为 `List.of` 复制发生在 persistent 之后）。
-2. 在 post-frame 阶段内部注册的回调，要等下一个**排了帧**的时刻——注意中间那次 `pump` 什么都没发生。
+2. 在 post-frame 阶段内部注册的回调，要等下一个**排了帧**的时刻。注意中间那次 `pump` 什么都没发生。
 3. `addPostFrameCallback` 不排帧。这是 `flutter_test` 的 `pump` 里 `if (hasScheduledFrame)` 前置判断的直接后果（`flutter_test/lib/src/binding.dart:2256`）。
 
 ### 实验 4：间隔极短的阶段需要"制造"出来
@@ -394,7 +394,7 @@ grep -n "handleBeginFrame\|handleDrawFrame" packages/flutter_test/lib/src/bindin
 
 **预测**：测试框架会像引擎一样调用这两个方法。
 
-**实际**：这条命令会返回十几行，其中与本节相关的是 `flutter_test/lib/src/binding.dart:2256-2261`：
+**实际**：这条命令会返回十几行，其中与本节相关的是 `flutter_test/lib/src/binding.dart:2256-2261`。
 
 ```dart
 // flutter_test/lib/src/binding.dart:2256-2261
@@ -406,9 +406,9 @@ grep -n "handleBeginFrame\|handleDrawFrame" packages/flutter_test/lib/src/bindin
       }
 ```
 
-**说明**：**两次 `flushMicrotasks()` 是测试框架替引擎补的**。真实引擎里这一段由 Dart 事件循环自然完成；在测试里必须显式刷新，否则 `midFrameMicrotasks` 阶段的回调永远不会执行，所有 `await` 后面写的东西都会"消失"。这也解释了为什么测试里 `pump()` 之后立刻能看到异步续体的结果。
+两次 `flushMicrotasks()` 是测试框架替引擎补的。真实引擎里这一段由 Dart 事件循环自然完成；在测试里必须显式刷新，否则 `midFrameMicrotasks` 阶段的回调永远不会执行，所有 `await` 后面写的东西都会"消失"。这也解释了为什么测试里 `pump()` 之后立刻能看到异步续体的结果。
 
-顺带一个发现：同一个文件里还有一处**强制"两半帧必须交替"的守卫**——`flutter_test/lib/src/binding.dart:2788` 与 `:2806` 分别在 `handleBeginFrame` / `handleDrawFrame` 里检查配对，不配对时抛 `StateError`（"called before previous handleDrawFrame()"）。这正是 4.1 节那句引擎约束在测试框架里的镜像。
+顺带一个发现，同一个文件里还有一处**强制"两半帧必须交替"的守卫**。`flutter_test/lib/src/binding.dart:2788` 与 `:2806` 分别在 `handleBeginFrame` / `handleDrawFrame` 里检查配对，不配对时抛 `StateError`（"called before previous handleDrawFrame()"）。这正是 4.1 节那句引擎约束在测试框架里的镜像。
 
 ### 实验 5：`timeDilation` 会重置 epoch
 
@@ -418,15 +418,15 @@ grep -n "resetEpoch" packages/flutter/lib/src/scheduler/binding.dart
 
 **实际**：`timeDilation` 的 setter（`:45`）在赋值前调用 `SchedulerBinding._instance?.resetEpoch();`，`resetEpoch`（`:1103`）把 `_epochStart` 设成"当前已换算的时间"并清空 `_firstRawTimeStampInEpoch`。
 
-**说明**：不这么做的话，把 `timeDilation` 从 10 调回 1 会让时间戳突然倒退，而所有帧回调都假设时间戳单调递增。`_epochStart` 的文档（`:1086-1102`）是本层最好的"为什么需要 epoch"说明，值得整段读。
+不这么做的话，把 `timeDilation` 从 10 调回 1 会让时间戳突然倒退，而所有帧回调都假设时间戳单调递增。`_epochStart` 的文档（`:1086-1102`）是本层最好的"为什么需要 epoch"说明，值得整段读。
 
 ## 七、结论
 
-1. 一帧是"两次引擎调用 + 一次函数返回"：`handleBeginFrame`（阶段 1）→ 返回（阶段 2，微任务窗口）→ `handleDrawFrame`（阶段 3、4）→ `idle`（阶段 5）。`midFrameMicrotasks` 没有注册接口，只能从瞬态回调里 `scheduleMicrotask` 间接进入，且它在测试环境里要靠测试框架显式 `flushMicrotasks` 才能被观察到。
-2. 三个回调容器的遍历前处理各不相同——瞬态**换表**（新注册落下一帧）、常驻**复制**（新注册从下一帧起生效）、帧后**复制并清空**（注册时机决定落在本帧还是下一帧）。`_removedIds` 只在瞬态阶段存在，因为只有瞬态回调有 id 和取消接口。
-3. `_warmUpFrame` 是绕过 vsync 的完整旁路：时间戳传 `null` 复用上一帧、用两次 `Timer.run` 制造微任务窗口、期间 `lockEvents` 挡住输入、结束时 `resetEpoch` 防止热重载后的时间跳变；同时它会**成对丢弃**期间到来的引擎帧，并用 `_rescheduleAfterWarmUpFrame` 补排一帧。
+1. 一帧是"两次引擎调用 + 一次函数返回"。`handleBeginFrame`（阶段 1）→ 返回（阶段 2，微任务窗口）→ `handleDrawFrame`（阶段 3、4）→ `idle`（阶段 5）。`midFrameMicrotasks` 没有注册接口，只能从瞬态回调里 `scheduleMicrotask` 间接进入，且它在测试环境里要靠测试框架显式 `flushMicrotasks` 才能被观察到。
+2. 三个回调容器的遍历前处理各不相同。瞬态**换表**（新注册落下一帧）、常驻**复制**（新注册从下一帧起生效）、帧后**复制并清空**（注册时机决定落在本帧还是下一帧）。`_removedIds` 只在瞬态阶段存在，因为只有瞬态回调有 id 和取消接口。
+3. `_warmUpFrame` 是绕过 vsync 的完整旁路。时间戳传 `null` 复用上一帧、用两次 `Timer.run` 制造微任务窗口、期间 `lockEvents` 挡住输入、结束时 `resetEpoch` 防止热重载后的时间跳变；同时它会**成对丢弃**期间到来的引擎帧，并用 `_rescheduleAfterWarmUpFrame` 补排一帧。
 
-**五个阶段里只有两个是引擎给的，另外三个是 framework 用"返回动作"和"函数内的顺序"自己切出来的。**
+五个阶段里只有两个是引擎给的，另外三个是 framework 用"返回动作"和"函数内的顺序"自己切出来的。
 
 ## 八、边界声明
 

@@ -1,22 +1,18 @@
 # 30 rendering 层地图与三棵树总览
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `packages/flutter/lib/src/rendering`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `packages/flutter/lib/src/rendering`
 
 ## 一、问题
 
-`rendering` 是 framework 里最核心的一层，也是最大的一层：**48 个文件、51955 行**（用 `wc -l` 数得），比 foundation 大 4.5 倍。
+`rendering` 是 framework 里最核心的一层，也是最大的一层。**48 个文件、51955 行**（用 `wc -l` 数得），比 foundation 大 4.5 倍。
 
-"它太大"并不是问题所在，真正的问题是：**Widget / Element / RenderObject 这三棵树，到底谁负责什么？RenderObject 挂在哪棵树上？**
+Widget、Element 和 RenderObject 各管一部分工作。Widget 是不可变配置，每次 build 都可能换新。Element 留在树上，负责身份和复用。RenderObject 负责布局、绘制，持有 size、offset、layer 等渲染数据。前两者在 `widgets` 层，第三者在 rendering 层，按约束计算尺寸。
 
-错误直觉是"Widget 树 = 界面结构，Element 树 = 中间产物，RenderObject 树 = 同样的结构再存一份"。按这个直觉，你会以为三者是同一棵树的三个副本、节点一一对应。
-
-实际上三者的**节点数量不对应**：`Container`、`StatelessWidget` / `StatefulWidget` 这类**组合型** Widget 会有自己的 Element，但**不单独创建 RenderObject**（`Container` 只是把 `Padding` / `DecoratedBox` / `ConstrainedBox` 等组合起来，RenderObject 由叶子上的那些 RenderObjectWidget 各自创建）。注意 `Padding` 和 `Center` **不属于**这一类——它们虽然看起来"只是影响约束"，实际上都是 `SingleChildRenderObjectWidget`：`Padding` 创建 `RenderPadding`（`widgets/basic.dart:2309`），`Center` 继承 `Align`（`:2550`）、经 `Align.createRenderObject` 创建 `RenderPositionedBox`（`:2504`）。反过来一个 `RenderFlex` 会同时产生一个 RenderObject 和 N 个 `FlexParentData`。
-
-三棵树的分工是"配置 / 身份 / 计算"。Widget 是配置（不可变、每次 build 都可能换新），Element 是身份（常驻、决定复用谁），RenderObject 是计算（持有 size、offset、layer，真正干活）。前两者在 `widgets` 层，第三者在本层——而这正是 rendering 存在的理由：**它不关心你的 Widget 怎么写，只关心"给我约束、我给你尺寸"**。
+三棵树的节点数量也可能不同。`StatelessWidget` 和 `StatefulWidget` 有自己的 Element，通过组合其他 Widget 形成界面。例如 `Container` 会组合 `Padding`、`DecoratedBox` 和 `ConstrainedBox`，再由各自的 RenderObjectWidget 创建渲染对象。`Padding` 和 `Center` 都是 `SingleChildRenderObjectWidget`。前者创建 `RenderPadding`（`widgets/basic.dart:2309`），后者继承 `Align`（`:2550`），通过 `Align.createRenderObject` 创建 `RenderPositionedBox`（`:2504`）。`RenderFlex` 对应一个 RenderObject，其 N 个孩子分别使用 `FlexParentData`。
 
 ## 二、最小 Demo
 
-`rendering` 层可以脱离 Widget 单独用。下面这段不 import `widgets.dart`，只用手写 RenderBox 画出两个色块：
+`rendering` 层可以脱离 Widget 单独用。下面这段不 import `widgets.dart`，只用手写 RenderBox 画出两个色块。
 
 ```dart
 import 'package:flutter/rendering.dart';
@@ -67,7 +63,7 @@ class RenderDot extends RenderBox {
 
 ### 4.1 48 个文件怎么分区
 
-先把地图建起来。按职责分五区（行数按 3.44.8 源码统计）：
+先把地图建起来。按职责分五区（行数按 3.44.8 源码统计）。
 
 ```text
 骨架        11 文件  15965 行   object / box / layer / binding / view / debug ...
@@ -77,13 +73,13 @@ sliver 族   16 文件  11675 行   sliver / viewport / sliver_grid / sliver_lis
 平台视图     1 文件    850 行   platform_view
 ```
 
-骨架区只有 11 个文件，但它是**唯一必须顺序读的部分**。盒子族和 sliver 族是"骨架的两个具体协议"——前者假设尺寸是 `Size`，后者假设尺寸是 `SliverGeometry`。文本与编辑占 15% 的行数，但它是 `RenderBox` 协议的一个特例，不影响主干。
+骨架区只有 11 个文件，但它是**唯一必须顺序读的部分**。盒子族和 sliver 族是"骨架的两个具体协议"。前者假设尺寸是 `Size`，后者假设尺寸是 `SliverGeometry`。文本与编辑占 15% 的行数，但它是 `RenderBox` 协议的一个特例，不影响主干。
 
-两个数字值得记住：`object.dart` 6773 行、`box.dart` 3388 行，两者合计 10161 行，占本层 20%，但**本卷 30–35 篇有 5 篇在讲这两个文件**。
+两个数字值得记住，`object.dart` 6773 行、`box.dart` 3388 行，两者合计 10161 行，占本层 20%，但**本卷 30–35 篇有 5 篇在讲这两个文件**。
 
 ### 4.2 RenderObject 的诞生与挂载
 
-RenderObject **不是** Widget 直接 new 出来的。链路的起点在 `RenderObjectElement.mount`：
+RenderObject **不是** Widget 直接 new 出来的。链路的起点在 `RenderObjectElement.mount`。
 
 ```dart
 // widgets/framework.dart:6784-6801（节选）
@@ -97,7 +93,7 @@ void mount(Element? parent, Object? newSlot) {
 }
 ```
 
-第 3 步 `attachRenderObject` 分两条路：如果当前 Element 是 render 树的根（`RawView` 的 `_RawViewElement`），就直接把 RenderObject 设成 `PipelineOwner.rootNode`；否则找到最近的 `RenderObjectElement` 祖先，由它把新的 RenderObject 插进自己的 RenderObject 的孩子列表（列表插入最终会走到 `adoptChild`）:
+第 3 步 `attachRenderObject` 分两条路。如果当前 Element 是 render 树的根（`RawView` 的 `_RawViewElement`），就直接把 RenderObject 设成 `PipelineOwner.rootNode`；否则找到最近的 `RenderObjectElement` 祖先，由它把新的 RenderObject 插进自己的 RenderObject 的孩子列表（列表插入最终会走到 `adoptChild`）:
 
 ```dart
 // widgets/view.dart:499-505（节选，render 树的根）
@@ -110,7 +106,7 @@ void mount(Element? parent, Object? newSlot) {
 }
 ```
 
-`rootNode` 的 setter 只有三行，但它决定了整棵树的归属：
+`rootNode` 的 setter 只有三行，但它决定了整棵树的归属。
 
 ```dart
 // rendering/object.dart:1079-1086
@@ -126,7 +122,7 @@ set rootNode(RenderObject? value) {
 
 ### 4.3 一帧的顺序
 
-`RendererBinding.drawFrame` 是整个渲染管线的顺序声明，只有 4 行有效代码：
+`RendererBinding.drawFrame` 是整个渲染管线的顺序声明，只有 4 行有效代码。
 
 ```dart
 // rendering/binding.dart:642-653
@@ -143,13 +139,13 @@ void drawFrame() {
 }
 ```
 
-顺序不能换：布局必须发生在绘制之前（否则画的是过期尺寸），合成位必须发生在绘制之前（否则 `paintChild` 会走错分支），绘制必须发生在合成之前（否则 Scene 里没有内容）。第 32 篇和第 35 篇分别展开 1/2/3 步的细节。
+顺序不能换，布局必须发生在绘制之前（否则画的是过期尺寸），合成位必须发生在绘制之前（否则 `paintChild` 会走错分支），绘制必须发生在合成之前（否则 Scene 里没有内容）。第 32 篇和第 35 篇分别展开 1/2/3 步的细节。
 
-这 5 步是**全局的阶段顺序**，不是"每个 View 各自跑完整条链路"。`drawFrame` 只调 `rootPipelineOwner` 的 `flushXxx`；每个 `flushXxx` 先清完**自己**的脏表，末尾才 `for (final PipelineOwner child in _children) child.flushXxx();` 递归子 owner（`object.dart:1186` / `:1250` / `:1334` / `:1652`）。所以多 View 场景恰恰是**"所有 View 的 layout 都做完（root 及其全部子 owner），才开始 compositing bits；所有 compositing bits 做完才开始 paint"**——阶段之间由 `drawFrame` 切换，owner 树只决定同一阶段内的处理顺序（root 先、子 owner 后）。子 owner 树由 `View` 建立：`_RawViewElement._attachView` 用 `View.pipelineOwnerOf(context)` 找到父 owner（无 `View` 祖先时是 `rootPipelineOwner`）并 `adoptChild`（`widgets/view.dart:198` / `:512-517`）。唯一不走 owner 递归的是第 4 步 `compositeFrame`——它按 `renderViews` 列表逐个 View 把 Layer 树交给引擎。
+这 5 步是**全局的阶段顺序**，不是"每个 View 各自跑完整条链路"。`drawFrame` 只调 `rootPipelineOwner` 的 `flushXxx`。每个 `flushXxx` 先清完**自己**的脏表，末尾才 `for (final PipelineOwner child in _children) child.flushXxx();` 递归子 owner（`object.dart:1186` / `:1250` / `:1334` / `:1652`）。所以多 View 场景恰恰是**"所有 View 的 layout 都做完（root 及其全部子 owner），才开始 compositing bits。所有 compositing bits 做完才开始 paint"**。阶段之间由 `drawFrame` 切换，owner 树只决定同一阶段内的处理顺序（root 先、子 owner 后）。子 owner 树由 `View` 建立。`_RawViewElement._attachView` 用 `View.pipelineOwnerOf(context)` 找到父 owner（无 `View` 祖先时是 `rootPipelineOwner`）并 `adoptChild`（`widgets/view.dart:198` / `:512-517`）。唯一不走 owner 递归的是第 4 步 `compositeFrame`。它按 `renderViews` 列表逐个 View 把 Layer 树交给引擎。
 
 ### 4.4 Widget 树的 build 与 render 树的 layout 谁先谁后
 
-一帧里 `WidgetsBinding.drawFrame` 先调 `buildOwner.buildScope`，再调 `super.drawFrame()`（即上面的 `RendererBinding.drawFrame`）。所以顺序是：
+一帧里 `WidgetsBinding.drawFrame` 先调 `buildOwner.buildScope`，再调 `super.drawFrame()`（即上面的 `RendererBinding.drawFrame`）。所以顺序是下面这样。
 
 ```text
 build（Widget → Element → 可能更新 RenderObject 配置）
@@ -161,7 +157,7 @@ compositing bits → paint（RenderObject 生成 Layer）
 composite（Layer → Scene）
 ```
 
-这解释了一个高频困惑："为什么在 `build` 里读不到 `RenderBox.size`？"——因为 build 阶段 layout 还没发生，此时 `size` 是上一帧的值甚至是空。
+这解释了一个高频困惑。"为什么在 `build` 里读不到 `RenderBox.size`？"，因为 build 阶段 layout 还没发生，此时 `size` 是上一帧的值甚至是空。
 
 ## 五、核心对象：三棵树与两个 owner
 
@@ -175,7 +171,7 @@ composite（Layer → Scene）
 | 数量与 Element 的关系 | 1 Widget → 0/1/N Element | — | 1 Element → 0/1/N RenderObject |
 | 谁创建 | 业务代码 | `inflateWidget` | `RenderObjectElement.createRenderObject` |
 
-两个 owner 的分工也必须分清：
+两个 owner 的分工也必须分清。
 
 | | `BuildOwner`（widgets 层） | `PipelineOwner`（本层） |
 |---|---|---|
@@ -197,11 +193,11 @@ grep -c "^export 'src/rendering/" rendering.dart   # 48
 grep -c "^export" rendering.dart                   # 51
 ```
 
-**预测**：如果 rendering 像 foundation 那样有"门面 / 实现"之分，导出行数应该明显小于文件数。
+如果 rendering 像 foundation 那样有"门面 / 实现"之分，导出行数应该明显小于文件数。
 
 **实际**：48 对 48，**完全相等**。另外 3 行 export 分别指向 `foundation`（只挑 5 个符号）、`semantics` 和 `vector_math_64`。
 
-**说明**：这是 rendering 与 foundation 的一个结构性差异（对比 01 篇的实验 2：foundation 42 个文件只有 29 个被导出）。rendering 是"全部公开"的层——因为自定义 RenderObject 是用户会直接做的事，而 foundation 的下划线文件是平台分叉的实现细节。
+这是 rendering 与 foundation 的一个结构性差异（对比 01 篇的实验 2，foundation 42 个文件只有 29 个被导出）。rendering 是"全部公开"的层，因为自定义 RenderObject 是用户会直接做的事，而 foundation 的下划线文件是平台分叉的实现细节。
 
 ### 实验 2：`isRepaintBoundary` 是类级别属性，框架自己就在用
 
@@ -210,9 +206,9 @@ cd /Users/hax/fvm/default/packages/flutter/lib/src
 grep -rn --include="*.dart" "bool get isRepaintBoundary => true" .
 ```
 
-**预测**：如果"RepaintBoundary 是用户手动加的"，那这条 grep 应该只命中 `proxy_box.dart` 里的 `RenderRepaintBoundary`。
+如果"RepaintBoundary 是用户手动加的"，那这条 grep 应该只命中 `proxy_box.dart` 里的 `RenderRepaintBoundary`。
 
-**实际**：14 条命中，分布在 11 个文件里：
+实际输出为 14 条命中，分布在 11 个文件里。
 
 ```text
 rendering/view.dart:315              RenderView
@@ -228,7 +224,7 @@ widgets/two_dimensional_viewport.dart:807
 cupertino/text_selection_toolbar.dart:243
 ```
 
-**说明**：`RenderViewport`（也就是所有 `ListView` / `SingleChildScrollView` 的视口）**自带 repaint boundary**。所以"页面上除了我写的 `RepaintBoundary` 之外没有别的边界"是错的——滚动区域天然就是边界。这条结论直接决定了第 35 篇要回答的问题（在 `ListView` 里再加一层 `RepaintBoundary` 往往只是多一层）。
+`RenderViewport`（也就是所有 `ListView` / `SingleChildScrollView` 的视口）**自带 repaint boundary**。所以"页面上除了我写的 `RepaintBoundary` 之外没有别的边界"是错的。滚动区域天然就是边界。这条结论直接决定了第 35 篇要回答的问题（在 `ListView` 里再加一层 `RepaintBoundary` 往往只是多一层）。
 
 ### 实验 3：`owner` 的传播是"父递归传给孩子"
 
@@ -238,9 +234,9 @@ grep -rn --include="*.dart" "\.attach(owner)" . | wc -l    # 31
 grep -rn --include="*.dart" "child.attach(owner)" . | head
 ```
 
-**预测**：如果 owner 是由每个节点自己去申请/查表的，源码里应该出现类似 `findOwner()` 的调用。
+如果 owner 是由每个节点自己去申请/查表的，源码里应该出现类似 `findOwner()` 的调用。
 
-**实际**：31 处 `attach(owner)` 命中，全是 `super.attach(owner)` 和 `child.attach(owner)` 两种形态。单孩子版本的 `RenderObjectWithChildMixin` 最短，只有三行：
+实际输出为 31 处 `attach(owner)` 命中，全是 `super.attach(owner)` 和 `child.attach(owner)` 两种形态。单孩子版本的 `RenderObjectWithChildMixin` 最短，只有三行。
 
 ```dart
 // rendering/object.dart:4222-4226
@@ -251,15 +247,15 @@ void attach(PipelineOwner owner) {
 }
 ```
 
-**说明**：整个 SDK 里没有"向上找 owner"的代码。`owner` 是**从 `rootNode` 向下推**的（`object.dart:1085` 的 `_rootNode?.attach(this)` 是起点），所以同树同 owner 是结构保证。若发现两个同树节点的 `owner` 不同，唯一可能是中间隔着一个 `View`——`widgets/view.dart:513` 的 `_attachView` 会为新 `PipelineOwner` 调 `adoptChild`，形成 owner 的父子树。
+整个 SDK 里没有"向上找 owner"的代码。`owner` 是**从 `rootNode` 向下推**的（`object.dart:1085` 的 `_rootNode?.attach(this)` 是起点），所以同树同 owner 是结构保证。若发现两个同树节点的 `owner` 不同，唯一可能是中间隔着一个 `View`。`widgets/view.dart:513` 的 `_attachView` 会为新 `PipelineOwner` 调 `adoptChild`，形成 owner 的父子树。
 
 ## 七、结论
 
-1. 三棵树的分工是**配置 / 身份 / 计算**：Widget 是每次 build 都可能换新的配置，Element 是决定复用谁的身份，RenderObject 是持有 size / offset / layer 的计算者。三者节点数量不对应——组合型 Widget（`Container`、`StatelessWidget` / `StatefulWidget`）有 Element 但不单独创建 RenderObject；`Padding`、`Center` 这类 RenderObjectWidget 则是 Element 与 RenderObject 一一对应（`RenderPadding` / `RenderPositionedBox`）。
+1. 三棵树的分工是**配置 / 身份 / 计算**。Widget 是每次 build 都可能换新的配置，Element 是决定复用谁的身份，RenderObject 是持有 size / offset / layer 的计算者。三者节点数量不对应。组合型 Widget（`Container`、`StatelessWidget` / `StatefulWidget`）有 Element 但不单独创建 RenderObject；`Padding`、`Center` 这类 RenderObjectWidget 则是 Element 与 RenderObject 一一对应（`RenderPadding` / `RenderPositionedBox`）。
 2. `RenderObject` 由 `RenderObjectElement.mount` 里的 `createRenderObject` 创建（`widgets/framework.dart:6790`），`owner` 从 render 树的根开始通过 `attach(PipelineOwner)` 递归下发。因此"同一棵 render 树的节点共用一个 `PipelineOwner`"是结构保证。
 3. `RendererBinding.drawFrame`（`rendering/binding.dart:642`）写死了一帧的 5 步顺序：layout → compositing bits → paint → composite → semantics。每个 `flushXxx` 会先处理自己的脏表，再递归处理子 `PipelineOwner`。
 
-**rendering 层是"给我约束、还你尺寸和图层"的计算层，它的入口是 `PipelineOwner`，它的输出是 Layer 树。**
+rendering 层是"给我约束、还你尺寸和图层"的计算层，它的入口是 `PipelineOwner`，它的输出是 Layer 树。
 
 ## 八、边界声明
 

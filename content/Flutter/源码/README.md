@@ -4,7 +4,7 @@
 
 ## 版本锚定
 
-这个系列所有结论、行号、类名都来自下面这一份源码，不引用 GitHub main/master：
+这个系列所有结论、行号、类名都来自下面这一份源码，不引用 GitHub main/master。
 
 ```text
 Flutter: 3.44.8   channel: stable
@@ -15,7 +15,7 @@ SDK 路径: /Users/hax/fvm/default
 Framework 源码根: packages/flutter/lib/src
 ```
 
-**SDK 升级后如何复核锚点**：文中每个锚点都写成 `文件:行号`，直接 grep 核对即可。
+SDK 升级后如何复核锚点，文中每个锚点都写成 `文件:行号`，直接 grep 核对即可。
 
 ```bash
 # 例：复核 setState 的入口
@@ -29,7 +29,7 @@ grep -rn --include="*.dart" -E "^(abstract )?class RenderFlex\b" packages/flutte
 
 ## 分层地图
 
-下面这张表是把 `packages/flutter/lib/src` 下全部 681 个文件的 import 扫一遍得到的真实依赖，不是凭印象排的（括号内为引用次数）：
+下面这张表是把 `packages/flutter/lib/src` 下全部 681 个文件的 import 扫一遍得到的真实依赖，不是凭印象排的（括号内为引用次数）。
 
 | 层 | 依赖的其它层 | 规模 |
 |---|---|---|---|
@@ -45,7 +45,7 @@ grep -rn --include="*.dart" -E "^(abstract )?class RenderFlex\b" packages/flutte
 | widgets | foundation, rendering, services, gestures, scheduler, painting, physics, animation, semantics | 186 文件 / 156.3k 行 |
 | material / cupertino | widgets 及其余各层 | 250 文件 / 259.1k 行 |
 
-第一层内部没有互相引用：`painting` 依赖 `services` 与 `gestures`，但都是单向的（`services`、`gestures` 都不回头依赖 `painting`），所以六个层之间是一张 DAG。全图唯一的技术性环来自 `animation/curves.dart:11`——为 dartdoc 链接而 `import 'package:flutter/cupertino.dart'`，代码零使用。阅读顺序按依赖强度和必要性排：
+第一层内部没有互相引用。`painting` 依赖 `services` 与 `gestures`，但都是单向的（`services`、`gestures` 都不回头依赖 `painting`），所以六个层之间是一张 DAG。全图唯一的技术性环来自 `animation/curves.dart:11`。为 dartdoc 链接而 `import 'package:flutter/cupertino.dart'`，代码零使用。阅读顺序按依赖强度和必要性排。
 
 ```text
 foundation
@@ -126,11 +126,11 @@ material / cupertino
 | 13 留白补全 | 60 | [RenderSliverGrid 与 RenderTable：两种网格的布局算法](60%20RenderSliverGrid%20与%20RenderTable：两种网格的布局算法.md) | 索引公式现算的网格几何与全表一次解列宽的表格求解 |
 | 14 生态扩展 | 61 | [dio 源码解析：一次 request 穿过的层](61%20dio%20源码解析：一次%20request%20穿过的层.md) | 拦截器即 Future 链、RequestOptions 唯一事实源与 Adapter 平台边界（锚定 dio 5.11.0，源码在 pub cache） |
 
-扩充计划不占文章编号：后续想补什么、已补到哪，统一放在 [../源码计划/源码阅读系列后续扩充计划.md](../源码计划/源码阅读系列后续扩充计划.md)，编号正文只写内容本体。
+扩充计划不占文章编号。后续想补什么、已补到哪，统一放在 [../源码计划/源码阅读系列后续扩充计划.md](../源码计划/源码阅读系列后续扩充计划.md)，编号正文只写内容本体。
 
 ## 版本差异速查
 
-写作过程中反复撞到"流传很广的说法"与 3.44.8 源码不一致的地方，按篇号列在这里，便于单独核对：
+写作过程中反复撞到"流传很广的说法"与 3.44.8 源码不一致的地方，按篇号列在这里，便于单独核对。
 
 | 篇 | 发现 |
 |---|---|
@@ -167,7 +167,7 @@ material / cupertino
 
 ## 单篇结构
 
-正文篇通常固定八节，读的时候可以跳读，写的时候不许省：
+正文篇通常固定八节，读的时候可以跳读，写的时候不许省。
 
 ```text
 一、问题        一句话问题 + 一个常见错误直觉

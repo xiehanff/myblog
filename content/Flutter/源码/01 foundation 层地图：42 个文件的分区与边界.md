@@ -1,18 +1,14 @@
 # 01 foundation 层地图：42 个文件的分区与边界
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `packages/flutter/lib/src/foundation`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `packages/flutter/lib/src/foundation`
 
 ## 一、问题
 
-`foundation` 是最底层，所以"应该先读它"。但打开目录一看是 42 个文件、11.4k 行，`diagnostics.dart` 一个文件就 3707 行。
-
-于是问题变成：**这里面哪些是"机制"，哪些只是"工具"？如果只读 20%，该读哪 20%？**
-
-错误直觉是"底层 = 基础 = 都要细读"。实际上 foundation 里真正的机制只有三块：**身份契约、通知机制、平台绑定**。其余是容器算法和诊断工具。
+最底层的 `foundation` 有 42 个文件、11.4k 行，单是 `diagnostics.dart` 就有 3707 行。如果只能读 20%，可以把时间留给身份契约、通知机制和平台绑定。这三部分会在上层反复出现，容器算法和诊断工具可以遇到时再查。
 
 ## 二、最小 Demo
 
-foundation 可以脱离任何 Widget 单独使用。下面这段只 import foundation：
+foundation 可以脱离任何 Widget 单独使用。下面这段只 import foundation。
 
 ```dart
 import 'package:flutter/foundation.dart';
@@ -31,7 +27,7 @@ void main() {
 }
 ```
 
-这段代码说明了一件事：foundation 里大部分东西**和 UI 无关**。它是"如果不依赖 dart:ui 就该放在这里的那些东西"。
+这段代码说明了一件事。foundation 里大部分东西**和 UI 无关**。它是"如果不依赖 dart:ui 就该放在这里的那些东西"。
 
 ## 三、入口锚点
 
@@ -50,9 +46,9 @@ void main() {
 
 `foundation.dart` 只有 55 行，全是 export。打开 `foundation.dart` 的第一段可以看到它先把 `package:meta` 的一部分重新导出（`@protected`、`@mustCallSuper`、`@visibleForTesting` 等），再逐个导出 `src/foundation/` 下的文件。
 
-把 `src/foundation` 里所有 import 归类后，依赖分三种：
+把 `src/foundation` 里所有 import 归类后，依赖分三种。
 
-**第一种：Dart 核心库。** 绝大多数文件只依赖这些。
+**第一种，Dart 核心库。** 绝大多数文件只依赖这些。
 
 ```text
 dart:async        Future / Zone / scheduleMicrotask
@@ -62,7 +58,7 @@ dart:developer    postEvent / registerExtension / TimelineTask
 dart:io           仅 _io 实现里用，如 exit(0)
 ```
 
-**第二种：`dart:ui`，只有 5 个文件用。** 这个数字很重要——它决定了 foundation 能不能"几乎与渲染无关"：
+**第二种，`dart:ui`，只有 5 个文件用。** 这个数字很重要。它决定了 foundation 能不能"几乎与渲染无关"。
 
 | 文件 | 为什么需要 dart:ui |
 |---|---|
@@ -72,7 +68,7 @@ dart:io           仅 _io 实现里用，如 exit(0)
 | `memory_allocations.dart` | 泄漏追踪的创建/释放事件 |
 | `binding.dart` | 整个 `BindingBase` 就是给 `PlatformDispatcher` 做接线的 |
 
-`binding.dart` 里紧跟着这行 import 的一句注释很能说明框架的态度：
+`binding.dart` 里紧跟着这行 import 的一句注释很能说明框架的态度。
 
 ```dart
 // binding.dart:19
@@ -81,20 +77,20 @@ import 'dart:ui' as ui show Brightness, PlatformDispatcher, SingletonFlutterWind
 // Before adding any more dart:ui imports, please read the README.
 ```
 
-**第三种：其它层，只有 1 处。** `_error_dumper_web.dart:7` 引用了 `../web.dart`，而这是 Web 平台的错误打印实现，不算真正的层间依赖。
+**第三种，其它层，只有 1 处。** `_error_dumper_web.dart:7` 引用了 `../web.dart`，而这是 Web 平台的错误打印实现，不算真正的层间依赖。
 
-foundation 是唯一一个"删除其它所有层之后仍然能编译"的层。这不是巧合，是它能承载 `Key`、`Listenable` 这类跨层契约的原因——它们必须在所有层都能被引用，就不能反过来依赖任何层。
+foundation 是唯一一个"删除其它所有层之后仍然能编译"的层。这不是巧合，是它能承载 `Key`、`Listenable` 这类跨层契约的原因。它们必须在所有层都能被引用，就不能反过来依赖任何层。
 
 ### 4.2 条件导入：一个 API，两份实现
 
-foundation 里有 13 个以下划线开头的文件，它们在 `foundation.dart` 里一个都没被导出。它们的存在方式是**条件导入**：
+foundation 里有 13 个以下划线开头的文件，它们在 `foundation.dart` 里一个都没被导出。它们的存在方式是**条件导入**。
 
 ```dart
 // platform.dart:9
 import '_platform_io.dart' if (dart.library.js_interop) '_platform_web.dart' as platform;
 ```
 
-这行代码在编译期做选择：如果目标平台有 `dart.library.js_interop`（即编译到 Web），就换成 `_platform_web.dart`。同样的模式出现在 6 处：
+这行代码在编译期做选择。如果目标平台有 `dart.library.js_interop`（即编译到 Web），就换成 `_platform_web.dart`。同样的模式出现在 6 处。
 
 | 门面文件 | 实现文件 | 分叉原因 |
 |---|---|---|
@@ -105,17 +101,17 @@ import '_platform_io.dart' if (dart.library.js_interop) '_platform_web.dart' as 
 | `timeline.dart` | `_timeline_io` / `_timeline_web` | Web 用 `performance` API |
 | `error_dumper.dart` | `_error_dumper_io` / `_error_dumper_web` | 错误输出通道不同 |
 
-条件导入是 framework 处理平台差异的标准手法。你在上层看到 `defaultTargetPlatform`、`isCanvasKit` 这类"读起来很普通"的 getter，背后都藏着一对文件。遇到这类 getter 想看实现，先看门面文件里的 `if (dart.library...)`，再决定打开哪一个实现——否则你会以为自己读漏了代码。
+条件导入是 framework 处理平台差异的标准手法。你在上层看到 `defaultTargetPlatform`、`isCanvasKit` 这类"读起来很普通"的 getter，背后都藏着一对文件。遇到这类 getter 想看实现，先看门面文件里的 `if (dart.library...)`，再决定打开哪一个实现，否则你会以为自己读漏了代码。
 
 ### 4.3 对外面：42 个文件中只有 29 个被导出
 
 `foundation.dart` 一共 30 个 export，其中 1 个指向 `package:meta`，29 个指向 `src/foundation/`。42 减 13（条件导入的实现文件）正好是 29。
 
-`src/foundation/` 下的文件分成两类——**门面**（被 export，上层可见）和**实现**（下划线开头，只在编译期被条件导入选中）。判断一个文件是否属于公开 API，看 `foundation.dart` 里有没有它，不要看它在不在 `src` 下。
+`src/foundation/` 下的文件有两种。门面文件经 export 暴露给上层；实现文件以下划线开头，只有编译期的条件导入才会选中它们。判断一个文件是否属于公开 API，看 `foundation.dart` 里有没有它，不要看它在不在 `src` 下。
 
 ## 五、核心对象：五个分区与各自的分量
 
-把 42 个文件按职责分成五区。下面这张表就是本文的结论——**加粗的是机制，其余是工具**。
+把 42 个文件按职责分成五区。下面这张表就是本文的结论。**加粗的是机制，其余是工具**。
 
 ### A 区：身份与契约（≈683 行）
 
@@ -137,7 +133,7 @@ A 区是"上层要共同遵守的契约"。`Key` 是其中唯一有实际算法�
 | `observer_list.dart` | 161 | `ObserverList` / `HashedObserverList`，框架自用的观察者容器（第五篇） |
 | `memory_allocations.dart` | 336 | 对象创建/释放事件，DevTools 与 leak_tracker 的数据源 |
 
-B 区是 foundation 最常被上层引用的部分：`ScrollController`、`AnimationController`、`TextEditingController`、`PageController` 全都是 `ChangeNotifier` 的子类。
+B 区是 foundation 最常被上层引用的部分。`ScrollController`、`AnimationController`、`TextEditingController`、`PageController` 全都是 `ChangeNotifier` 的子类。
 
 ### C 区：容器与算法（≈2144 行）
 
@@ -166,9 +162,9 @@ C 区是"框架自己需要但 dart:core 没提供"的东西。它们的共同�
 | `print.dart` | 219 | `debugPrint`，限速输出，避免被日志压垮 |
 | `debug.dart` | 172 | 各种 `debugXxx` 开关 |
 
-D 区占了本层一半代码量，**但它并不是本文的主干**。读上层代码时，凡是撞见 `assert(...)`、`FlutterError.fromParts(...)`、`debugFillProperties`、`toString`、`informationCollector`，都可以先整块跳过——它们负责"把错误讲清楚"，不负责"什么时候出错"。
+D 区占了本层一半代码量，**但它并不是本文的主干**。读上层代码时，凡是撞见 `assert(...)`、`FlutterError.fromParts(...)`、`debugFillProperties`、`toString`、`informationCollector`，都可以先整块跳过。它们负责"把错误讲清楚"，不负责"什么时候出错"。
 
-只有两处值得回头细看：一是错误文案本身（它常常是理解机制的最快入口，第七篇会示范），二是 `assert` 限定的前置条件（它往往精确描述了这个方法对调用者的要求）。
+只有两处值得回头细看。一是错误文案本身（它常常是理解机制的最快入口，第七篇会示范），二是 `assert` 限定的前置条件（它往往精确描述了这个方法对调用者的要求）。
 
 ### E 区：绑定与平台（≈1310 行）
 
@@ -180,7 +176,7 @@ D 区占了本层一半代码量，**但它并不是本文的主干**。读上�
 | `capabilities.dart` | 23 | `isCanvasKit` / `isSkwasm`，只有 Web 有意义 |
 | `service_extensions.dart` | 84 | `ext.flutter.*` 的名字常量枚举 |
 
-E 区是 foundation 里唯一"向上为主"的部分：它自己不产生机制，只负责把 `dart:ui` 和平台底层接到框架里。
+E 区是 foundation 里唯一"向上为主"的部分。它自己不产生机制，只负责把 `dart:ui` 和平台底层接到框架里。
 
 ### 分区小结
 
@@ -192,7 +188,7 @@ B 通知与观察者 ≈1066 行   上层引用最频繁，最该先读
 A 身份与契约   ≈ 683 行   行数最少，但决定了 Element 的更新行为
 ```
 
-**这份地图本身能用**：以后在 foundation 里迷路时，先看这个文件属于哪一区，再决定现在读它还是先跳过它。
+这份地图本身能用，以后在 foundation 里迷路时，先看这个文件属于哪一区，再决定现在读它还是先跳过它。
 
 ## 六、源码实验
 
@@ -212,7 +208,7 @@ grep -rn "^import '\.\./" foundation | sort
 
 **实际**：第 1 条输出 5 个文件（`binding` / `change_notifier` / `debug` / `diagnostics` / `memory_allocations`），第 2 条输出 1 个文件（`_error_dumper_web.dart`，Web 专用）。
 
-**说明**：这个封闭性是"最底层"这个身份的定义，不是描述。
+这个封闭性是"最底层"这个身份的定义，不是描述。
 
 ### 实验 2：确认导出面比文件数小
 
@@ -233,15 +229,15 @@ for f in foundation/*.dart; do
 done | sort -rn | head
 ```
 
-**说明**：这个方法只能看到相对路径形式的引用。更实用的做法是记住结论——上层最常引用的 foundation 成员是 `ChangeNotifier` 家族、`diagnostics` 家族和 `binding` 家族，正好对应 B / D / E 三区。
+这个方法只能看到相对路径形式的引用。更实用的做法是记住结论。上层最常引用的 foundation 成员是 `ChangeNotifier` 家族、`diagnostics` 家族和 `binding` 家族，正好对应 B / D / E 三区。
 
 ## 七、结论
 
-1. foundation 的真正机制只有三块：**身份契约（A）、通知机制（B）、平台绑定（E）**。C 区是工具，D 区占一半篇幅但读上层时可以整块跳过。
-2. foundation 的封闭性是可以验证的事实：42 个文件里只有 5 个碰 `dart:ui`，只有 1 个跨出目录。这让它能承载跨层契约。
+1. foundation 的真正机制只有三块。**身份契约（A）、通知机制（B）、平台绑定（E）**。C 区是工具，D 区占一半篇幅但读上层时可以整块跳过。
+2. foundation 的封闭性是可以验证的事实。42 个文件里只有 5 个碰 `dart:ui`，只有 1 个跨出目录。这让它能承载跨层契约。
 3. 面对 `defaultTargetPlatform`、`isCanvasKit`、`compute` 这类 getter/函数时，先看门面文件里的 `if (dart.library...)` 条件导入，再决定打开哪份实现。
 
-**foundation 里只有 Key、Listenable、Binding 三件事是机制，其余都是它们和上层要用的工具。**
+foundation 里只有 Key、Listenable、Binding 三件事是机制，其余都是它们和上层要用的工具。
 
 ## 八、边界声明
 

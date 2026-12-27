@@ -6,15 +6,15 @@ tags: [Flutter, 面试, 架构, iOS推送, APNs, 静默推送, 推送扩展, JPu
 
 # iOS 推送
 
-> iOS 推送和 Android 推送底层完全是两套机制：iOS 就 APNs 一条通道，没有厂商通道碎片化那堆事，但自己的约束也不少：证书体系复杂、推送扩展能力受限、用户一旦拒收就没辙。这篇把 iOS 推送的整条链路拆开讲。
+> iOS 和 Android 的推送底层完全是两套机制。iOS 只有 APNs 一条通道，不用折腾各家厂商通道，但限制也不少，证书体系偏复杂，推送扩展能力受限，用户拒收之后也没有别的系统弹窗机会。这篇把 iOS 推送从接入到冷启动的整条链路梳理一遍。
 
 ---
 
 ## 概述：iOS 推送解决什么问题？
 
-iOS 推送最核心的约束就一条：**Apple 不让 App 在后台挂长连接。** 推送只能走 APNs（Apple Push Notification service）中转。这看着像限制，背后是 Apple 把整个推送生态统一管起来了：一个通道、一套规则、一个证书体系。
+iOS 推送最核心的约束就是 Apple 不允许 App 在后台保持长连接，消息只能经过 APNs（Apple Push Notification service）中转。这样限制的同时，整套推送生态也高度统一，通道、规则和证书体系都由 Apple 管。
 
-和 Android 的核心差异：
+下面这张表对比了 iOS 和国内 Android 的主要差异。
 
 | 维度 | iOS | Android (国内) |
 |------|-----|---------------|
@@ -25,7 +25,7 @@ iOS 推送最核心的约束就一条：**Apple 不让 App 在后台挂长连接
 | 透传/静默 | 有限制（payload 大小、频率） | 相对自由 |
 | 富媒体 | 要 Notification Extension | 相对自由 |
 
-通用机制之外，这篇还会带上某个已上线半年的 Flutter 混合开发项目（下文简称"该项目"）的工程实践：jpush_flutter 插件托管 APNs 注册（宿主 AppDelegate 零手写推送代码）、点击通知冷启动时 launchOptions 的补偿链路，还有一份上线前 entitlements 检查清单。
+除了通用机制，文中还会结合一个已上线半年的 Flutter 混合开发项目（后文简称该项目）的实际做法，聊一聊 jpush_flutter 托管 APNs 注册（宿主 AppDelegate 里没有手写推送代码）、点击通知冷启动时基于 launchOptions 的补偿链路，以及上线前的 entitlements 检查清单。
 
 ---
 
@@ -35,7 +35,7 @@ iOS 推送最核心的约束就一条：**Apple 不让 App 在后台挂长连接
 
 #### 证书体系：最让人头疼的入门门槛
 
-[iOS] APNs 证书有三种格式，各自对应一种接入方式：
+[iOS] APNs 证书分成三种格式，分别对应不同的接入方式。
 
 | 类型 | 格式 | 有效期 | 适用场景 |
 |------|------|--------|---------|
@@ -43,18 +43,14 @@ iOS 推送最核心的约束就一条：**Apple 不让 App 在后台挂长连接
 | 生产证书 (.p12) | PKCS12 | 1 年 | App Store 发布 |
 | Token (.p8) | PKCS8 (API Key) | 永不过期 | 推荐，服务端不用管证书 |
 
-**为什么推荐 .p8 Token？**
-
-- .p12 证书每年过期，到期得重新生成、更新服务端配置，忘了更新，所有推送当场全挂
-- .p8 Token 永不过期，走 JWT 认证，服务端只要维护一个 Key ID + Team ID + Key 文件
-- 缺点：.p8 Token 每小时要重新生成一次 JWT Token，这事服务端自动做掉就行
+实际项目里一般更推荐 .p8 Token。.p12 证书每年都会过期，到期后必须重新生成并替换服务端配置，一旦漏掉，推送就会全部失效。.p8 Token 永不过期，走 JWT 认证，服务端只要维护 Key ID、Team ID 和 Key 文件。它唯一的麻烦是需要每小时重新签发一次 JWT Token，好在服务端定时处理就行。
 
 #### 证书配置步骤
 
-1. **Apple Developer Console** → Keys → 创建 APNs Key (.p8)
-2. 记录 Key ID、Team ID
-3. 下载 .p8 文件（**只能下载一次**，丢了只能重新生成）
-4. 服务端使用 .p8 文件生成 JWT：
+1. 登录 Apple Developer Console，进入 Keys 页面创建 APNs Key (.p8)。
+2. 记录 Key ID 和 Team ID。
+3. 下载 .p8 文件。它只能下载一次，弄丢了就得重新生成。
+4. 服务端读取 .p8 文件生成 JWT。
 
 ```python
 # Python 示例：生成 APNs JWT Token
@@ -74,14 +70,14 @@ def generate_apns_token(key_path, key_id, team_id):
 
 #### 设备 Token 获取：自建插件 vs 插件托管
 
-[iOS] 拿 Token 的标准链路是：申请权限 → `registerForRemoteNotifications` → APNs 下发 deviceToken → 上报服务端。落到 Flutter 工程上就两条路线：
+[iOS] 获取 Token 的标准链路是申请权限，调用 `registerForRemoteNotifications`，等待 APNs 下发 deviceToken，再上报给服务端。落到 Flutter 工程里通常有两条路线。
 
 | 路线 | 做法 | 适用 |
 |------|------|------|
-| 自建插件 | 自己写 FlutterPlugin：UNUserNotificationCenterDelegate + didRegisterForRemoteNotificationsWithDeviceToken | 深度定制、多服务商 |
+| 自建插件 | 自己写 FlutterPlugin，实现 UNUserNotificationCenterDelegate 和 didRegisterForRemoteNotificationsWithDeviceToken | 深度定制、多服务商 |
 | 插件托管（真实项目采用） | 直接用 jpush_flutter 等成熟插件，由插件 hook AppDelegate 完成注册 | 单一服务商、快速上线 |
 
-自建路线的核心代码（托管模式在幕后替你干的也是这些事），排查"收不到 Token"的时候得能看懂：
+下面这段是自建路线的核心实现。即使采用托管模式，底层走的也是这套逻辑，排查收不到 Token 的问题时依然要看得懂。
 
 ```swift
 // iOS 原生端（自建插件核心逻辑）
@@ -112,30 +108,30 @@ class PushPlugin: NSObject, FlutterPlugin, UNUserNotificationCenterDelegate {
 
 ##### 插件托管注册：宿主 AppDelegate 零手写代码
 
-该项目用的是 jpush_flutter 3.3.9（iOS Pods：JPush 5.9.0 + JCore 5.4.0），宿主 AppDelegate.m 里**没有一行手写的推送注册代码**：插件注册的时候 hook 了 AppDelegate 生命周期，APNs 注册和 JPush SDK 初始化它自己就做完了，宿主只管 window 和混合栈初始化：
+该项目接的是 jpush_flutter 3.3.9（iOS Pods 为 JPush 5.9.0 + JCore 5.4.0），宿主 AppDelegate.m 里没有手写推送注册代码。插件在注册阶段会 hook AppDelegate 生命周期，自己完成 APNs 注册和 JPush SDK 初始化，宿主只负责 window 和混合栈初始化。
 
-- 权限申请在 Dart 侧一行就能触发：`jPush.applyPushAuthority(const NotificationSettingsIOS(sound: true, alert: true, badge: true))`
-- deviceToken 从回调流里拿：`onReceiveDeviceToken` 里持久化，然后跟 registrationId 一起上报服务端
-- `jPush.setup(production: true)` 决定 JPush 侧走 APNs 生产通道，这个值必须和打包环境一致
+Dart 侧只需要管三件事。触发权限申请可以直接调 `jPush.applyPushAuthority(const NotificationSettingsIOS(sound: true, alert: true, badge: true))`。拿到 deviceToken 的时机在 `onReceiveDeviceToken` 回调里，存到本地后和 registrationId 一起上报服务端。另外 `jPush.setup(production: true)` 用来指定 JPush 走 APNs 生产通道，这个值必须和打包环境一致。
 
-托管模式的好处是原生工程在推送这块零维护成本；代价是注册时机、通知代理优先级这些细节全被包起来了，出问题时先查插件版本和这几个参数，再往系统层查。
+托管模式省掉了原生侧的维护成本，不过注册时机和通知代理的回调顺序也被包进插件里了。真遇到收不到推送的情况，通常得按插件版本、上面这几个参数、系统层的顺序往下查。
 
 #### 上线前检查清单（真实项目踩坑版）
 
 | 检查项 | 要求 | 不满足的后果 |
 |--------|------|-------------|
-| Entitlements 的 aps-environment | App Store/TestFlight 包必须为 `production` | development 环境注册的 token 在生产通道收不到推送，而且**没有任何编译期报错**，某个项目上线前自查发现这项还留着 development，惊出一身冷汗 |
+| Entitlements 的 aps-environment | App Store/TestFlight 包必须为 `production` | development 环境注册的 token 在生产通道收不到推送，而且没有任何编译期报错，某个项目上线前自查发现这项还留着 development，惊出一身冷汗 |
 | setup 的 production 参数 | Dart 侧 `jPush.setup(production: true)` | 传 false 调试行为和线上不一致，问题会拖到线上才暴露 |
-| 推送证书与打包环境 | .p8/.p12、provisioning 与打包方式（Debug/Ad hoc/App Store）匹配 | 推送会悄悄失败：注册成功、发送成功，就是收不到 |
+| 推送证书与打包环境 | .p8/.p12、provisioning 与打包方式（Debug/Ad hoc/App Store）匹配 | 推送会悄悄失败，注册成功、发送成功，就是收不到 |
 | badge 清零时机 | 初始化时 `setBadge(0)` + 点击通知时 `setBadge(0)` | 角标残留，用户反感 |
 
 #### Token 变化场景
 
-[iOS] 下面这些场景会让 Token 发生变化，必须重新上报：
+[iOS] 下面几种情况会导致 Token 发生变化，必须重新上报。
+
 - 用户卸载重装 App
 - 用户恢复设备
 - 用户升级 iOS
-- **每次启动都该重新获取并上报**，这是最佳实践
+
+比较稳妥的做法是每次启动 App 都重新获取并上报一次。
 
 ---
 
@@ -158,12 +154,7 @@ class PushPlugin: NSObject, FlutterPlugin, UNUserNotificationCenterDelegate {
 }
 ```
 
-关键点：
-- `content-available: 1` 是静默推送的标志
-- **不弹通知栏**，用户没感觉
-- App 在后台被唤醒，去跑 `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)`
-- 系统会唤醒它，但**不保证什么时候**（可能延迟几分钟到几小时）
-- 后台能跑的时间上限 **30 秒**
+这里的标志字段是 `content-available: 1`。静默推送不会弹出通知栏，用户感知不到，系统会在后台唤醒 App 并回调 `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)`。不过系统不保证唤醒时机，延迟几分钟到几小时都有可能，而且单次后台执行时间最多 30 秒。
 
 #### 哪些场景会用它
 
@@ -176,12 +167,14 @@ class PushPlugin: NSObject, FlutterPlugin, UNUserNotificationCenterDelegate {
 
 #### 静默推送的限制
 
-1. **不保证即时送达**：什么时候唤醒 App 由 iOS 自己看着办，它看电量、看网络、看使用频率。静默推送发得太勤，还可能被系统限流
-2. **payload 大小限制**：走 APNs 发的常规远程通知 payload 上限 4KB，超了直接拒
-3. **授权和投递是两码事**：把 alert/sound/badge 授权关掉，不代表后台通知就能稳稳收到；后台通知本来就是低优先级、不保证投递，用户把 App 强制退出之后，系统也不会再去唤醒它
-4. **低电量模式**：iOS 开低电量模式后，后台通知可能被延迟，也可能直接丢
+静默推送的限制比较多，用之前得把预期降下来。
 
-**不这么做会怎样？** 拿静默推送当即时通讯的核心消息通道，用户会三天两头碰上消息延迟，体验还不如直接用通知栏消息。静默推送应该当**优化手段**来用，别把它当**核心通道**。
+1. iOS 会结合电量、网络和使用频率自己决定什么时候唤醒 App，不保证即时送达。发得太频繁，还会被系统限流。
+2. 走 APNs 的常规远程通知 payload 上限是 4KB，超过会被直接拒绝。
+3. 授权和投递要分开看。即便关掉了 alert、sound 和 badge 授权，也不代表后台通知就一定能送到。后台通知本身属于低优先级、不保证投递，而且用户一旦强杀 App，系统就不会再唤醒它。
+4. 开启低电量模式后，后台通知可能会被延迟，甚至直接丢弃。
+
+如果拿静默推送去扛即时通讯的核心消息链路，用户很容易频繁遇到消息延迟，实际体验反而不如直接发通知栏消息。它更适合作为预拉取和同步的优化手段，不适合当主力通道。
 
 ---
 
@@ -189,7 +182,7 @@ class PushPlugin: NSObject, FlutterPlugin, UNUserNotificationCenterDelegate {
 
 #### 为什么需要推送扩展？
 
-[iOS] 标准 APNs 通知只能显示文字，图片、视频、音频都显示不了。想在通知里展示富媒体内容，就得靠 Notification Service Extension 来处理：
+[iOS] 标准 APNs 通知只能展示文字，带不了图片、视频或音频。想要展示富媒体内容，需要通过 Notification Service Extension 在展示前做一次加工。
 
 ```
 APNs 推送到达 → 系统启动 NotificationServiceExtension
@@ -200,8 +193,8 @@ APNs 推送到达 → 系统启动 NotificationServiceExtension
 
 #### Extension 接入
 
-1. 在 Xcode 中添加 Notification Service Extension Target
-2. 实现 `UNNotificationServiceExtension`：
+1. 在 Xcode 中添加 Notification Service Extension Target。
+2. 实现 `UNNotificationServiceExtension`。
 
 ```swift
 class NotificationService: UNNotificationServiceExtension {
@@ -263,15 +256,15 @@ class NotificationService: UNNotificationServiceExtension {
 }
 ```
 
-关键点：`mutable-content: 1` 会让系统触发 Notification Service Extension。
+payload 里的 `mutable-content: 1` 是触发 Notification Service Extension 的开关。
 
 #### Extension 的坑
 
-1. **独立 Target**：Extension 是单独的可执行文件，Bundle ID、Entitlements 都是自己的，拿不到主 App 的权限
-2. **30 秒超时**：资源下载超时了，就得把没改过的通知内容原样返回
-3. **内存限制**：Extension 内存大概 24-30MB，下载大图有可能 OOM
-4. **不支持自定义 UI**：Notification Service Extension 只能改通知内容，要自定义 UI 还得再来一个 Notification Content Extension
-5. **Flutter 插件冲突**：Extension Target 里不能引 Flutter 框架，只能纯原生实现
+1. Extension 是独立 Target 和单独的可执行文件，Bundle ID 和 Entitlements 都跟主 App 分开，直接拿不到主 App 的权限。
+2. 系统给的下载窗口只有 30 秒，超时就得把未修改的通知内容原样交回去。
+3. Extension 的可用内存大约在 24-30MB，下载大图容易触发 OOM。
+4. Notification Service Extension 只负责改通知内容，做不了自定义 UI，有界面定制需求还得另加 Notification Content Extension。
+5. Extension Target 里不能引入 Flutter 框架，只能用纯原生代码实现。
 
 ---
 
@@ -279,10 +272,10 @@ class NotificationService: UNNotificationServiceExtension {
 
 #### 什么时候弹权限弹窗
 
-[iOS] 推送权限申请，最佳实践是**别在 App 启动的时候就弹窗**，合适的时机是这两种：
+[iOS] 申请推送权限不要在 App 刚启动时就直接弹系统框，常见且效果更好的时机有两种。
 
-1. **场景触发**：等用户进了聊天页、或者下完单再来要权限，这时候他心里有底
-2. **预授权弹窗**：先拿自己的弹窗把"为什么要推送"解释清楚，用户点头了再调系统弹窗
+1. 等用户进入聊天页或者下完单这类明确需要通知的场景再申请，用户更容易理解原因。
+2. 在调系统弹窗之前，用自己的弹窗说明推送用途，用户点同意之后再拉起系统授权框。
 
 ```dart
 // Flutter 侧预授权流程
@@ -312,7 +305,7 @@ class PushPermissionManager {
 
 #### 用户拒收之后怎么办
 
-[iOS] 用户一旦拒收推送权限，**系统权限弹窗就再也弹不出来了**，只能引导他去系统设置里手动开：
+[iOS] 用户一旦拒绝推送权限，系统授权弹窗就不会再出现了，App 里只能提供入口，引导用户去系统设置页手动打开。
 
 ```dart
 // 引导用户去设置
@@ -331,16 +324,16 @@ if let url = URL(string: UIApplication.openSettingsURLString) {
 
 #### 替代方案
 
-用户拒收推送之后，还有这些替代方案能保住触达能力：
+用户拒收推送之后，还可以靠下面几种替代方案维持触达。
 
 | 方案 | 说明 | 限制 |
 |------|------|------|
 | App 内消息中心 | 在 App 里展示未读消息 | 用户不打开 App 就看不到 |
 | 短信验证码/通知 | 服务端通过短信通知 | 成本高，骚扰感强 |
 | 邮件通知 | 低优先级场景 | 打开率极低 |
-| 静默推送 | 想借它在后台同步数据 | **用户关推送后同样不生效** |
+| 静默推送 | 想借它在后台同步数据 | 用户关推送后同样不生效 |
 
-**不这么做会怎样？** 不做预授权、上来就弹系统权限窗口，授权率可能只有 20-30%。做了预授权，能提到 50-60%。
+如果跳过预授权、启动就弹系统授权框，授权率通常只有 20-30%。加上预授权说明之后，一般能提到 50-60%。
 
 ---
 
@@ -348,15 +341,15 @@ if let url = URL(string: UIApplication.openSettingsURLString) {
 
 #### 设计目标
 
-跨平台推送架构最麻烦的地方是：**iOS 走 APNs，Android 走厂商通道或者聚合通道，两端能力不对等。** 抽象层得管三件事：
+跨平台推送最棘手的地方在于两端能力并不对等，iOS 走 APNs，Android 走厂商通道或聚合通道。抽象层主要负责把三件事收拢起来。
 
-1. **统一消息模型**：两端的消息格式差异，抽象层吃掉
-2. **能力降级**：iOS 不支持的功能，得有个优雅的降级方案
-3. **Token 统一管理**：两端 Token 格式和拿到的时机都不一样，交给抽象层统一上报
+1. 统一消息模型，屏蔽两端消息格式的差异。
+2. 对 iOS 不支持的能力做好降级方案。
+3. 统一管理 Token，处理好两端的格式差异和异步获取时机，再对外做统一上报。
 
 #### 真实项目的落地形态：一个 Manager 收敛五大职责
 
-该项目没先去造抽象接口，直接让一个 JPushManager 单例同时服务双端（极光在 iOS 之上又封装了一层 APNs），跨端差异全在它内部消化掉，业务层完全不用管（完整实现见 09-Android推送篇第 6 节）：
+该项目没有一开始就拆出抽象接口，而是直接用 JPushManager 单例同时服务双端（极光在 iOS 上也包了一层 APNs）。跨端差异全收在它内部，业务层不用感知平台细节，完整实现可以参考 09-Android推送篇第 6 节。
 
 | 职责 | iOS 行为 | Android 行为 | 统一出口 |
 |------|---------|-------------|---------|
@@ -379,7 +372,7 @@ class JPushManager {
 }
 ```
 
-这五个职责是推送抽象层的"最小完备集"，少哪一条都会在某个场景掉链子：没有冷启动补偿，点通知冷启动就等于白点；没有登录补报，服务端永远拿不到最新的 registrationId。以后真要接多服务商，再在这一层下面按 PushService 接口拆出 iOS/Android 两套实现，业务层代码一行不用动。
+这五个职责基本是一个可用推送层的底线，缺一项都会在对应场景出问题。少了冷启动补偿，点击通知拉起 App 就会没反应；少了登录补报，服务端就拿不到最新的 registrationId。将来真遇到多服务商需求，再在这一层下面按 PushService 接口拆成 iOS 和 Android 两套实现，业务层不用跟着改。
 
 #### 平台差异处理策略
 
@@ -407,7 +400,7 @@ PushService createPushService() {
 
 #### 问题：点击通知冷启动时，回调还没注册
 
-[iOS] 用户点通知把 App 拉起来（冷启动）的时候，通知数据在 `launchOptions[UIApplicationLaunchOptionsRemoteNotificationKey]` 里；可这会儿 Flutter Engine 才刚启动，`addEventHandler` 还没注册上，onOpenNotification 当然收不到。**冷启动点通知"没反应"，是 iOS 推送接入最容易漏掉的一个场景**（测试的时候 App 多半在后台，走的是热启动回调，一测就"过"了）。
+[iOS] 用户点击通知冷启动 App 时，通知数据放在 `launchOptions[UIApplicationLaunchOptionsRemoteNotificationKey]` 里。但此时 Flutter Engine 刚启动，`addEventHandler` 还没有注册完成，onOpenNotification 自然收不到这条事件。冷启动点通知没反应是 iOS 推送里非常容易漏测的场景，因为平时调试时 App 往往挂在后台，走的是热启动回调，很容易以为已经跑通了。
 
 ```
 点击通知 → iOS 冷启动拉起 App（launchOptions 携带通知数据）
@@ -417,9 +410,9 @@ PushService createPushService() {
 
 #### 真实方案：原生缓存 + MethodChannel 主动拉取
 
-该项目用三步搞定：**AppDelegate 从 launchOptions 提取远程通知 payload → 自建 MethodChannel 暴露 getLaunchData 并 clear-on-read → Flutter 推送初始化完成后主动拉一次，走统一路由分发。**
+该项目的做法是让 AppDelegate 从 launchOptions 提取远程通知 payload，再通过自建 MethodChannel 暴露一个读完即清的 getLaunchData 接口，等 Flutter 推送初始化结束时主动拉取一次，走统一的路由分发。
 
-第 1 步 [iOS]：AppDelegate 只负责缓存远程通知 payload：
+第一步在 iOS 端完成，AppDelegate 只负责把远程通知 payload 缓存下来。
 
 ```objective-c
 // AppDelegate.h
@@ -434,7 +427,7 @@ _pendingRemoteNotification =
 // 其余只做 window / 混合栈初始化：没有任何手写推送代码（注册由插件托管，见第 1 节）
 ```
 
-第 2 步 [iOS]：在原生桥接类 NativeFlutterBridge 的 MethodChannel（如 `com.example.app.method.channel`）里加一个 case，读完马上把缓存清掉：
+第二步同样在 iOS 端，在原生桥接类 NativeFlutterBridge 的 MethodChannel（如 `com.example.app.method.channel`）里增加一个分支，读取后立刻清空缓存。
 
 ```objective-c
 - (void)handleMethodCall:(FlutterMethodCall *)call result:(FlutterResult)result {
@@ -454,7 +447,7 @@ _pendingRemoteNotification =
 }
 ```
 
-第 3 步 [双端]：Flutter 在推送初始化（setupJPush）末尾主动拉一次、解析出来：
+第三步在双端共用的 Flutter 代码里做，等 setupJPush 初始化到末尾时主动拉取并解析。
 
 ```dart
 static void _getLaunchData() async {
@@ -477,12 +470,12 @@ static void _getLaunchData() async {
 }
 ```
 
-四个关键细节：
+落地时有四个细节需要留意。
 
-1. **拉取时机**：放到 setupJPush 末尾。太早，引擎或者通道还没就绪，调用直接失败；太晚，用户已经在首页待着了才跳走
-2. **解析差异**：iOS 在原生侧只提取 `UIApplicationLaunchOptionsRemoteNotificationKey` 对应的 payload；Android 走 `JMessageExtra → n_extras`，而且字段可能是 JSON 字符串，String/Map 两种类型都得兼容
-3. **统一出口**：冷启动解析出来的 PushModel，跟热启动（onOpenNotification）用的是同一个 jumpTo 分发，冷热行为一致
-4. **一次性消费**：原生返回前先 clear 掉 pending payload，Dart 跳转完成后再把 pushModel 置空；两层防线，免得 setup 重试或者页面重建导致重复跳转
+1. 拉取时机要放在 setupJPush 末尾。调用太早时引擎或通道还没就绪，会直接失败；太晚的话，用户已经在首页停了一会儿才被跳走。
+2. 两端的数据结构要分开解析。iOS 原生侧只提取 `UIApplicationLaunchOptionsRemoteNotificationKey` 对应的 payload；Android 走 `JMessageExtra → n_extras`，这个字段可能是 JSON 字符串，代码里得同时兼容 String 和 Map。
+3. 冷启动解析出的 PushModel 和热启动（onOpenNotification）共用同一个 jumpTo 分发入口，保证两条路径的行为一致。
+4. 缓存要做成一次性消费。原生侧在返回前清空 pending payload，Dart 侧跳转完成后把 pushModel 置空，避免 setup 重试或页面重建引起重复跳转。
 
 #### 整体时序
 
@@ -512,11 +505,11 @@ JPushManager.setupJPush() ──getLaunchData──▶ MethodChannel ──▶ N
 
 ### 坑2：以为模拟器完全不能测推送
 
-[iOS] "模拟器不支持 APNs、必须真机"这个老结论已经过时了：Xcode 11.4+ 就能用 `xcrun simctl push <device> <bundle-id> <payload.apns>` 直接给模拟器注入一条推送（payload 本地构造，不走真实 APNs 链路）；Xcode 14 / iOS 16+ 的模拟器登录 Apple ID 之后，还能注册并接收**真实 APNs 远程推送**。日常开发拿模拟器覆盖基础推送调试就够了，但静默推送、Notification Extension、生产环境验证还是得上真机，这三类行为在模拟器上并不完全等价。
+[iOS] 过去常说模拟器测不了 APNs、必须用真机，这个说法现在已经过时了。Xcode 11.4+ 可以用 `xcrun simctl push <device> <bundle-id> <payload.apns>` 直接往模拟器注入推送，不过 payload 是本地构造的，不走真实 APNs 链路。到了 Xcode 14 / iOS 16+，模拟器登录 Apple ID 后还能注册并接收真实的 APNs 远程推送。日常基础调试用模拟器就够了，静默推送、Notification Extension 和生产环境验证还是要靠真机，这几类行为在模拟器上和真机并不完全等价。
 
 ### 坑3：Notification Extension 未签名
 
-[iOS] Extension 是独立 Target，要单独配一份 Provisioning Profile。Extension 的签名配置要是错了，富媒体推送会悄悄降级成普通推送：一点报错都没有，就是图片不显示。
+[iOS] Extension 是独立 Target，需要单独配置一份 Provisioning Profile。如果 Extension 的签名配错了，富媒体推送会静默退化成普通文字通知，没有任何报错，现象就是图片出不来。
 
 ### 坑4：静默推送频率限制
 
@@ -524,11 +517,11 @@ JPushManager.setupJPush() ──getLaunchData──▶ MethodChannel ──▶ N
 
 ### 坑5：iOS 15+ 通知摘要
 
-[iOS] iOS 15 加了通知摘要，用户可以让通知"稍后显示"。推送就算成功送到了，用户也可能几个小时后才看到。这是平台行为，开发者管不了，但心里得有数：**推送到达 ≠ 用户感知**。
+[iOS] iOS 15 引入了通知摘要，用户可以把通知设为稍后汇总展示。哪怕推送成功送达设备，用户也可能几小时后才会看到。这是系统层行为，开发侧控制不了，排查触达时要记住推送到达不等于用户感知。
 
 ### 坑6：aps-environment 遗留 development，生产收不到推送
 
-[iOS] Entitlements 里的 `aps-environment` 决定 App 注册到开发通道还是生产 APNs 通道。Xcode 自动签名调试的时候经常把它设成 `development`；打 App Store/TestFlight 包时没去检查的话，**编译期一点报错都没有**，可 token 注册到的是开发通道，生产推送永远收不到：注册成功、服务端发送也返回成功，就用户手机不响。某个上线半年的项目发版前自查，发现这项还留着 development，从此把它写进了发版检查清单：
+[iOS] Entitlements 里的 `aps-environment` 决定 App 注册到开发通道还是生产 APNs 通道。Xcode 自动签名调试时经常把它写成 `development`，打包 App Store/TestFlight 如果没检查这一项，编译期不会报任何错，但 token 会被注册到开发通道，导致生产环境怎么推都收不到，而且客户端注册和服务端发送都会返回成功。那个上线半年的项目曾在发版前自查时发现这里还留着 development，后来就把这一项固定加进了发版清单。
 
 ```xml
 <!-- 上线前必查：App Store/TestFlight 包必须为 production -->
@@ -540,7 +533,7 @@ JPushManager.setupJPush() ──getLaunchData──▶ MethodChannel ──▶ N
 
 ### 坑7：推送证书与打包环境不匹配
 
-[iOS] 推送能不能送到，看三方对不对得上：Entitlements 的 aps-environment、推送凭证、APNs endpoint 和打包方式（Debug/Ad hoc/App Store）。`.p8` 把证书生命周期和多 App 密钥管理简化了，但不代表 Sandbox/Production 能忽略：设备 token 和服务端连的环境还是得对上。排查的时候，签名后的 entitlement、token 来源、JPush/APNs 环境参数、服务端发送 endpoint，一项一项对（见坑1 和第 1 节检查清单）。
+[iOS] 推送能不能送达，要看 Entitlements 的 aps-environment、推送凭证、APNs endpoint 和打包方式（Debug/Ad hoc/App Store）是否互相匹配。`.p8` 虽然简化了证书续期和多 App 密钥管理，但 Sandbox 和 Production 的区分依然不能忽略，设备 token 和服务端连的环境必须对得上。排查时建议按顺序核对签名后的 entitlement、token 来源、JPush/APNs 环境参数以及服务端发送 endpoint（具体见坑1 和第 1 节的检查清单）。
 
 ---
 
@@ -548,27 +541,27 @@ JPushManager.setupJPush() ──getLaunchData──▶ MethodChannel ──▶ N
 
 ### iOS 推送和 Android 推送的核心差异是什么？
 
-iOS 就 APNs 一个通道，离线推送由系统兜着，App 不用自己建长连接；Android（国内）得接好几家厂商通道，碎片化很严重。iOS 有证书体系，证书一过期推送全挂；Android 没有证书这个概念。iOS 不让后台保活，Android 能做但不可靠。iOS 这边还有静默推送、Notification Extension 这些系统级扩展能力。
+iOS 就 APNs 一个通道，离线推送由系统兜着，App 不用自己建长连接。国内 Android 则要接多家厂商通道，碎片化比较重。另外 iOS 有证书体系，证书过期会导致推送全部失效，Android 没有证书概念；iOS 不允许后台保活，Android 虽然能做但并不稳定，不过 iOS 额外提供了静默推送和 Notification Extension 这类系统级扩展能力。
 
 ### 为什么推荐用 .p8 Token 而不是 .p12 证书？
 
-.p12 证书每年过期，得手动更新服务端配置，一忘就是一整批推送全失败；.p8 Token 永不过期，服务端走 JWT 认证，证书管理这块的运维风险就没了。代价只有一个：每小时得重新生成 JWT，不过这个服务端自动做。
+.p12 证书每年都会过期，需要手动更新服务端配置，一旦漏掉，推送就会大面积失败。.p8 Token 永不过期，服务端走 JWT 认证，省掉了证书续期的运维风险。唯一的额外成本是每小时需要重新签发一次 JWT，交给服务端定时处理就行。
 
 ### 静默推送有什么限制？能用来做 IM 消息推送吗？
 
-静默推送不弹通知、不保证即时送达、后台只能跑 30 秒、低电量模式下会被延迟或者丢掉、用户关掉通知权限它同样失效。所以它不适合当 IM 的核心消息通道，更适合当优化手段：提前把数据同步好，用户打开 App 内容就已经在那儿了。IM 还是得用通知栏消息来保证可见性。
+静默推送不会弹通知，也不保证即时送达，后台运行上限只有 30 秒，低电量模式下可能被延迟或丢弃，用户关掉通知权限后同样失效。因此它不适合作为 IM 的核心消息通道，更适合用来做后台预同步，让用户打开 App 时就能看到最新数据。真正需要触达用户的 IM 消息还是得走通知栏。
 
 ### 用户拒收推送权限后怎么办？
 
-一旦拒收，系统权限弹窗就再也弹不出来了，只能在 App 里引导用户（跳系统设置页）自己手动开。最佳实践是请求权限之前先弹个预授权弹窗，把推送用途讲清楚，用户同意了再调系统弹窗，授权率能明显提上去。拒收之后，还能降级成 App 内消息中心、短信这些方式继续触达。
+用户一旦拒绝，系统授权弹窗就不会再出现，App 里只能提供跳转系统设置页的入口，引导用户手动打开。比较稳妥的做法是在拉起系统弹窗前，加一个预授权弹窗把推送用途说明白，用户同意后再调系统授权，通常能拉高不少授权率。对于已经拒收的用户，还可以降级走 App 内消息中心或短信触达。
 
 ### 点击推送冷启动 App 时，Flutter 侧怎么拿到通知数据？
 
-冷启动的时候，通知数据在 iOS 的 launchOptions / Android 的启动 Intent 里，可 Flutter 的推送回调这会儿还没注册上。方案是：iOS 原生在 didFinishLaunching 里只提取远程通知 payload，自建 MethodChannel 暴露一个 clear-on-read 的 getLaunchData；Flutter 在推送初始化完成后主动拉一次，解析成统一消息模型，走跟热启动一样的路由分发。这个"冷启动补偿"最容易被漏掉，不做的话，测试时 App 在后台点通知正常，冷启动点通知就没反应。
+冷启动时，通知数据挂在 iOS 的 launchOptions 或 Android 的启动 Intent 里，但 Flutter 侧的推送回调还没完成注册。常见的处理方式是由 iOS 原生在 didFinishLaunching 中只提取远程通知 payload，通过自建 MethodChannel 暴露一个读完即清的 getLaunchData 接口。等 Flutter 推送初始化完成后主动拉取一次，转成统一消息模型，再走跟热启动相同的路由分发。这一步冷启动补偿很容易被忽略，测试时如果 App 一直停在后台，热启动正常就误以为没问题，真到冷启动点击通知就会没有反应。
 
 ### 如果让你设计一个跨平台推送架构，如何处理两端能力差异？
 
-核心策略就八个字："抽象共性、降级差异"。1) 统一消息模型，两端的格式差异（比如极光 Android 的 extras 嵌套 vs iOS 的 userInfo）在平台实现层消化掉；2) 定义统一的 PushService 接口或者单例 Manager，iOS 和 Android 各写各的实现/内部分支；3) 能力不对等的地方打标记（比如 isRichMedia），不支持的平台优雅降级；4) Token 管理统一成回调 + 持久化 + 登录后补报；5) 两端都不可靠的能力别抽象（比如后台保活）。真实项目的经验是：单服务商阶段，一个 Manager 收敛"初始化/权限/标识上报/点击路由/冷启动补偿"这五大职责就够了，等多服务商的需求真出现了再去拆接口，别过度设计。
+思路上主要是抽象共性、降级差异。具体可以把两端消息格式的不同（例如极光 Android 的 extras 嵌套和 iOS 的 userInfo）消化在平台实现层，对外暴露统一的消息模型。同时提供统一的 PushService 接口或单例 Manager，在内部按 iOS 和 Android 分别实现。能力不对等的地方通过标记位（比如 isRichMedia）让不支持的平台降级处理。Token 管理统一走“回调 + 本地持久化 + 登录后补报”的流程，至于后台保活这种两端都不可靠的能力就直接不抽象。如果还处在单服务商阶段，一个 Manager 收拢初始化、权限、标识上报、点击路由和冷启动补偿这五块职责就够用了，等真的要接多家服务商时再往下拆接口。
 
 ---
 

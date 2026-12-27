@@ -1,12 +1,12 @@
 # 49 Navigator 与 Route 与 Overlay：页面为什么能叠起来
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `packages/flutter/lib/src/widgets/navigator.dart`（6224 行）、`widgets/routes.dart`（2434 行）、`widgets/overlay.dart`（2812 行）、`widgets/pages.dart`、`material/page.dart`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `packages/flutter/lib/src/widgets/navigator.dart`（6224 行）、`widgets/routes.dart`（2434 行）、`widgets/overlay.dart`（2812 行）、`widgets/pages.dart`、`material/page.dart`
 
 ## 一、问题
 
-`Navigator.push` 之后，新页面出现在旧页面之上，旧页面还能从边缘滑回来。最自然的解释是：**Navigator 就是一个页面栈，栈顶的页面画在上面。**
+`Navigator.push` 之后，新页面出现在旧页面之上，旧页面还能从边缘滑回来。最自然的解释是**Navigator 就是一个页面栈，栈顶的页面画在上面。**
 
-这个解释在"谁负责画"上错了。`NavigatorState.build` 里没有任何 `Stack`、没有 Z 序、没有偏移量：
+这个解释在"谁负责画"上错了。`NavigatorState.build` 里没有任何 `Stack`、没有 Z 序、没有偏移量。
 
 ```dart
 // navigator.dart:5908-5946（节选）
@@ -36,13 +36,13 @@ Widget build(BuildContext context) {
 }
 ```
 
-**Navigator 不画页面。它把 `Route` 产出的 `OverlayEntry` 交给 `Overlay`，由 Overlay 负责堆叠。** Navigator 的角色是"状态机 + 编排"：决定哪些 route 在场、什么时候进场出场、谁拿到 `didChangeNext`，然后把结果翻译成"往 Overlay 里插/删/移哪些 entry"。
+**Navigator 不画页面。它把 `Route` 产出的 `OverlayEntry` 交给 `Overlay`，由 Overlay 负责堆叠。** Navigator 的角色是"状态机 + 编排"。决定哪些 route 在场、什么时候进场出场、谁拿到 `didChangeNext`，然后把结果翻译成"往 Overlay 里插/删/移哪些 entry"。
 
-于是 "页面栈" 的准确说法是：**`_history` 是一个路由状态列表，`OverlayState._entries` 才是真正的绘制顺序列表**。两者由 `_flushHistoryUpdates` 同步，而不是同一个东西。
+于是 "页面栈" 的准确说法是**`_history` 是一个路由状态列表，`OverlayState._entries` 才是真正的绘制顺序列表**。`_flushHistoryUpdates` 负责同步这两份结构。
 
 ## 二、最小 Demo
 
-不写 `Navigator.push`，手动往 Overlay 里塞两个 entry，就能看出"叠"是怎么回事：
+不写 `Navigator.push`，手动往 Overlay 里塞两个 entry，就能看出"叠"是怎么回事。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -86,12 +86,12 @@ class _OverlayLayersState extends State<OverlayLayers> {
 }
 ```
 
-这个 Demo 说明两件事：
+这个 Demo 说明两件事。
 
 - **`Overlay` 本身没有任何"页面"概念**，它只认识 `OverlayEntry`。
 - **`Navigator` 也是被塞进 Overlay 的一层**（`WidgetsApp` 里就是这么做的）。所以"overlay 之上再加浮层"不需要 Navigator 参与。
 
-再看自动化的那一半——`MaterialPageRoute` 到底往 Overlay 里放了什么：
+再看自动化的那一半，`MaterialPageRoute` 到底往 Overlay 里放了什么。
 
 ```dart
 // routes.dart:2350-2358
@@ -107,7 +107,7 @@ Iterable<OverlayEntry> createOverlayEntries() {
 }
 ```
 
-**两个页面 = 四条 entry**。这就是第六节实验里"单页面 `_OverlayEntryWidget` 数量是 2、push 之后变成 3"的来源——第 4 条（被覆盖页面的 barrier）因为 `maintainState: false` 根本没被构建。
+两个页面 = 四条 entry。这就是第六节实验里"单页面 `_OverlayEntryWidget` 数量是 2、push 之后变成 3"的来源。第 4 条（被覆盖页面的 barrier）因为 `maintainState: false` 根本没被构建。
 
 ## 三、入口锚点
 
@@ -155,7 +155,7 @@ Navigator.push(context, MaterialPageRoute(builder: ...))
             └─ return route.popped                        ← 返回 Future<T?>
 ```
 
-注意 `push` 只做两件事：**造一个 `_RouteEntry` 塞进 `_history`，然后调 `_flushHistoryUpdates`**。所有真正的动作（install route、建 OverlayEntry、插入 Overlay、启动动画）都在 `_flushHistoryUpdates` 里，由 `_RouteEntry.currentState` 决定。
+注意 `push` 只做两件事。**造一个 `_RouteEntry` 塞进 `_history`，然后调 `_flushHistoryUpdates`**。所有真正的动作（install route、建 OverlayEntry、插入 Overlay、启动动画）都在 `_flushHistoryUpdates` 里，由 `_RouteEntry.currentState` 决定。
 
 ```dart
 // navigator.dart:5027-5030
@@ -167,7 +167,7 @@ Future<T?> push<T extends Object?>(Route<T> route) {
 
 ### 4.2 `_flushHistoryUpdates`：状态机与 Overlay 的同步点
 
-这是全篇最长的一个方法（`navigator.dart:4423` 起，约 300 行），它的形状是一个 `while` 从栈顶往下扫，按每个 entry 的 `currentState` 分支：
+这是全篇最长的一个方法（`navigator.dart:4423` 起，约 300 行），它的形状是一个 `while` 从栈顶往下扫，按每个 entry 的 `currentState` 分支。
 
 ```dart
 // navigator.dart:4434-4458（节选）
@@ -187,7 +187,7 @@ while (index >= 0) {
 }
 ```
 
-`handlePush` 是"从状态到画面"的关键一跳：
+`handlePush` 是"从状态到画面"的关键一跳。
 
 ```dart
 // navigator.dart:3222-3260（节选）
@@ -209,9 +209,9 @@ void handlePush({required NavigatorState navigator, required bool isNewFirst, ..
 }
 ```
 
-`handlePush` 里"动画结束了要再调一次 `_flushHistoryUpdates`"这一点很重要：**`push` 不是一个瞬间完成的动作，它跨了三帧以上**（push → pushing → idle），每次状态变化都要重跑同步。这也是为什么 `_history` 需要一个 `_RouteLifecycle` 状态机而不是一个 bool。
+`handlePush` 里"动画结束了要再调一次 `_flushHistoryUpdates`"这一点很重要。**`push` 不是一个瞬间完成的动作，它跨了三帧以上**（push → pushing → idle），每次状态变化都要重跑同步。所以 `_history` 用 `_RouteLifecycle` 状态机跟踪多段生命周期，一个 bool 无法表示这些中间状态。
 
-`install()` 定义在 `OverlayRoute` 上——**"route 产出 OverlayEntry"这一步是 `OverlayRoute` 独有的**：
+`install()` 定义在 `OverlayRoute` 上。**"route 产出 OverlayEntry"这一步是 `OverlayRoute` 独有的**。
 
 ```dart
 // routes.dart:68-72
@@ -222,7 +222,7 @@ void install() {
 }
 ```
 
-然后 Navigator 把这些 entry 交出去：
+然后 Navigator 把这些 entry 交出去。
 
 ```dart
 // navigator.dart:4124-4126
@@ -231,10 +231,10 @@ Iterable<OverlayEntry> get _allRouteOverlayEntries {
 }
 ```
 
-Navigator 与 Overlay 之间**没有专门的"插入"协议**，只有两条路径——
+Navigator 与 Overlay 之间**没有专门的"插入"协议**，只有两条路径。
 
-- **初始**：`Overlay(initialEntries: _allRouteOverlayEntries)`（`navigator.dart:5944-5947`）。只有 `overlay == null`（Overlay 还没建）时才用。
-- **后续**：`_RouteEntry.didAdd`（`navigator.dart:3376`）里调 `route.install()` + `route.didAdd()`，由 route 与 `Overlay` 完成插入。看 `OverlayRoute` 基类里那个很直白的说明（`routes.dart:563`）：
+- 初始。`Overlay(initialEntries: _allRouteOverlayEntries)`（`navigator.dart:5944-5947`）。只有 `overlay == null`（Overlay 还没建）时才用。
+- 后续。`_RouteEntry.didAdd`（`navigator.dart:3376`）里调 `route.install()` + `route.didAdd()`，由 route 与 `Overlay` 完成插入。看 `OverlayRoute` 基类里那个很直白的说明（`routes.dart:563`）。
 
 > This method should not remove its [overlayEntries] from the [Overlay].
 
@@ -251,7 +251,7 @@ Route<T>                          navigator.dart:161   ← 只有 popped / didPu
             └─ MaterialPageRoute  material/page.dart:35
 ```
 
-每一层加的东西很清楚：
+每一层加的东西很清楚。
 
 | 层 | 新增的概念 | 关键成员 |
 |---|---|---|
@@ -262,11 +262,11 @@ Route<T>                          navigator.dart:161   ← 只有 popped / didPu
 | `PageRoute` | 页面语义 | `opaque => true`、`barrierDismissible`、`canTransitionTo` |
 | `MaterialPageRoute` | Material 转场 | `MaterialRouteTransitionMixin`（一个 mixin，不是新机制） |
 
-`Route` 基类的 `overlayEntries` 返回的是 `const <OverlayEntry>[]`（`navigator.dart:247`）。所以**一个不继承 `OverlayRoute` 的 route 永远不会被画出来**——它能进 `_history`，但 `handlePush` 里的 `assert(route.overlayEntries.isNotEmpty)` 会直接失败。这就是"Route 与 OverlayEntry 是两个层次"的硬证据。
+`Route` 基类的 `overlayEntries` 返回的是 `const <OverlayEntry>[]`（`navigator.dart:247`）。所以**一个不继承 `OverlayRoute` 的 route 永远不会被画出来**。它能进 `_history`，但 `handlePush` 里的 `assert(route.overlayEntries.isNotEmpty)` 会直接失败。这就是"Route 与 OverlayEntry 是两个层次"的硬证据。
 
 ### 4.4 Overlay 侧：`_entries` 是绘制顺序，`opaque` 是剪刀
 
-`OverlayState` 只维护一个列表：
+`OverlayState` 只维护一个列表如下。
 
 ```dart
 // overlay.dart:650-651
@@ -274,7 +274,7 @@ class OverlayState extends State<Overlay> with TickerProviderStateMixin {
   final List<OverlayEntry> _entries = <OverlayEntry>[];
 ```
 
-`insert` 的唯一决策是"插在哪个下标"：
+`insert` 的唯一决策是"插在哪个下标"。
 
 ```dart
 // overlay.dart:742-748
@@ -288,7 +288,7 @@ void insert(OverlayEntry entry, {OverlayEntry? below, OverlayEntry? above}) {
 }
 ```
 
-`build` 则把列表**倒着**扫一遍，用 `opaque` 切出"在上面的（onstage）"和"被盖住的（offstage）"：
+`build` 则把列表**倒着**扫一遍，用 `opaque` 切出"在上面的（onstage）"和"被盖住的（offstage）"。
 
 ```dart
 // overlay.dart:888-918（节选）
@@ -311,11 +311,11 @@ Widget build(BuildContext context) {
 }
 ```
 
-三个结论都能从这 30 行读出来：
+三个结论都能从这 30 行读出来。
 
 1. **`opaque` 是能不能"盖住"的唯一判据。** 它由 entry 自己声明（`OverlayEntry(opaque: ...)`，`:117`）；`ModalRoute` 里 `_modalScope` 的 `canSizeOverlay: opaque` 也来自 `Route.opaque`。
 2. **`maintainState` 决定被盖住的 entry 是否还留在 widget 树里。** `ModalRoute._modalScope` 传的就是 `maintainState`（`routes.dart:2355`），而 `MaterialPageRoute` 默认 `maintainState: true`（`material/page.dart:41`）。
-3. **`_Theater` 的 `skipCount` 不是"不创建"，只是"标为 offstage"**。`skipCount` 的语义在 `_RenderTheater` 里（`overlay.dart:1194`），它让 offstage 的孩子不参与 layout 的 paint 部分但仍然存在。
+3. `_Theater` 的 `skipCount` 不是"不创建"，只是"标为 offstage"。`skipCount` 的语义在 `_RenderTheater` 里（`overlay.dart:1194`），它让 offstage 的孩子不参与 layout 的 paint 部分但仍然存在。
 
 ### 4.5 `_History` 为什么也继承 `ChangeNotifier`
 
@@ -336,7 +336,7 @@ class _History extends Iterable<_RouteEntry> with ChangeNotifier {
   }
 ```
 
-这不是为了页面重绘，是为了**通知外界"能不能 pop"变了**：
+这不是为了页面重绘，是为了**通知外界"能不能 pop"变了**。
 
 ```dart
 // navigator.dart:3743-3749（节选）
@@ -362,7 +362,7 @@ void _handleHistoryChanged() {
 | 动画归属 | 不持有 | `TransitionRoute` 持有 `AnimationController` | `tickerEnabled` 由 Overlay 传给 entry widget |
 | 状态机 | `_RouteLifecycle`（10 个状态，`navigator.dart:3109`） | 无 | 无 |
 
-**三句话记住分工**：`Route` 是"页面这份数据长什么样、怎么进场出场"，`OverlayEntry` 是"一块可以被堆叠的渲染内容"，`Navigator` 是"按什么顺序把前者变成后者"。
+三句话记住分工，`Route` 是"页面这份数据长什么样、怎么进场出场"，`OverlayEntry` 是"一块可以被堆叠的渲染内容"，`Navigator` 是"按什么顺序把前者变成后者"。
 
 ### `MaterialPageRoute` 到底比 `PageRoute` 多了什么
 
@@ -373,13 +373,13 @@ void _handleHistoryChanged() {
 | `buildContent` | 抽象 | `builder(context)` |
 | `debugLabel` | `runtimeType` | `'$runtimeType(${settings.name})'` |
 
-`MaterialPageRoute` 是"material 层没有新机制"最干净的例子：它只多了一个 mixin（提供平台自适应的 `buildTransitions`）和一个 `builder` 字段。第 51 篇会用同样的方法解剖 `Material` 与 `InkWell`。
+`MaterialPageRoute` 是"material 层没有新机制"最干净的例子。它只多了一个 mixin（提供平台自适应的 `buildTransitions`）和一个 `builder` 字段。第 51 篇会用同样的方法解剖 `Material` 与 `InkWell`。
 
 ## 六、源码实验
 
 ### 实验 1：一个 route 到底产生几条 OverlayEntry
 
-`MaterialApp(home: ...)`，然后 push 一个 `MaterialPageRoute`：
+`MaterialApp(home: ...)`，然后 push 一个 `MaterialPageRoute`。
 
 ```text
 LAB4 overlayWidgets=1 barriers=1
@@ -393,15 +393,15 @@ LAB4 home onstage=0 home any=1
 
 **实际**：push 之后只有 **3** 个 `_OverlayEntryWidget`、`_RenderTheater` 的 render child 也是 3。
 
-**说明**：按 4.4 节那段 `build` 的逻辑推演就能对上：`_entries` 从底到顶是
+按 4.4 节那段 `build` 的逻辑推演就能对上。`_entries` 从底到顶是
 
 ```text
 [route1.barrier, route1.scope, route2.barrier, route2.scope]
 ```
 
-倒着扫：`route2.scope`（onstage，且 `opaque == true` → `onstage` 置 false）、`route2.barrier`（已 offstage，`maintainState` 为 false → **不加**）、`route1.scope`（offstage 但 `maintainState` 为 true → 加，`tickerEnabled: false`）、`route1.barrier`（不加）。所以是 3 个。
+倒着扫，`route2.scope`（onstage，且 `opaque == true` → `onstage` 置 false）、`route2.barrier`（已 offstage，`maintainState` 为 false → **不加**）、`route1.scope`（offstage 但 `maintainState` 为 true → 加，`tickerEnabled: false`）、`route1.barrier`（不加）。所以是 3 个。
 
-`barriers(all)=1` 也就顺理成章：**第 1 个页面的 ModalBarrier 根本没有被构建**，不是"构建了但不可见"。
+`barriers(all)=1` 也就顺理成章。**第 1 个页面的 ModalBarrier 根本没有被构建**，不是"构建了但不可见"。
 
 `home any=1` 则说明第 1 个页面的**内容**还在树上（`maintainState: true` 保留），只是 `find.text('home')` 默认跳过 offstage 所以找不到。**如果你想让被覆盖页面的 widget 彻底不构建，把 `MaterialPageRoute(maintainState: false)`**，代价是回去时状态全丢。
 
@@ -415,7 +415,7 @@ grep -n "Overlay(" widgets/app.dart | head
 
 **实际**：`navigator.dart:5939` 是 `NavigatorState.build` 里那个唯一的 `Overlay(`；`widgets/app.dart` 里 `WidgetsApp` 也用 `Overlay` 把 Navigator 与 debug banner 叠在一起。
 
-**说明**：`Navigator` 与 `Overlay` 都是普通 widget，没有"必须由框架创建"的特权。这也是 `MaterialApp.builder` 能拿到 `navigator` 参数再自己包一层的原因（第二节的 Demo 就是照这个写的）。
+`Navigator` 与 `Overlay` 都是普通 widget，没有"必须由框架创建"的特权。这也是 `MaterialApp.builder` 能拿到 `navigator` 参数再自己包一层的原因（第二节的 Demo 就是照这个写的）。
 
 ### 实验 3：确认 `Route` 默认不产出任何 entry
 
@@ -425,7 +425,7 @@ grep -n "List<OverlayEntry> get overlayEntries" widgets/navigator.dart widgets/r
 
 **实际**：`navigator.dart:247` 是 `=> const <OverlayEntry>[]`；`routes.dart:64` 是 `=> _overlayEntries`（`OverlayRoute` 的覆写）。
 
-**说明**：两行代码把继承链的必要性说清了——**想被画出来就必须经过 `OverlayRoute`**。这也解释了 `_RouteEntry.handlePush` 里那句 `assert(route.overlayEntries.isNotEmpty)`（`navigator.dart:3242`）为什么放在 `install()` 之后立刻执行：它是在检查"你确实是 OverlayRoute 的后代"。
+两行代码把继承链的必要性说清了。**想被画出来就必须经过 `OverlayRoute`**。这也解释了 `_RouteEntry.handlePush` 里那句 `assert(route.overlayEntries.isNotEmpty)`（`navigator.dart:3242`）为什么放在 `install()` 之后立刻执行。它是在检查"你确实是 OverlayRoute 的后代"。
 
 ### 实验 4：观察 `_RouteLifecycle` 的 10 个状态
 
@@ -436,15 +436,15 @@ sed -n '3109,3145p' widgets/navigator.dart
 
 **实际**：`navigator.dart:3109` 起是 `_RouteLifecycle`，包含 `add` / `adding` / `push` / `pushReplace` / `replace` / `pushing` / `idle` / `pop` / `popping` / `remove` / `dispose` / `complete` 等取值。
 
-**说明**：这个状态机的分支数（十几个）远多于"push / pop"两个动作的直觉。多出来的状态主要是两类：**动画进行中**（`pushing` / `popping`）与**静默增删**（`add` / `remove` / `complete`，被 `canRemoveOrAdd` 控制）。`_flushHistoryUpdates` 里那个 `canRemoveOrAdd` 变量的作用是：**一旦在栈顶遇到"完全遮住下面的 route"，它下面的 route 的增删就不需要播放动画了**——这是"从深层页面直接跳回首页"能瞬时的原因。
+这个状态机的分支数（十几个）远多于"push / pop"两个动作的直觉。多出来的状态主要是两类。**动画进行中**（`pushing` / `popping`）与**静默增删**（`add` / `remove` / `complete`，被 `canRemoveOrAdd` 控制）。`_flushHistoryUpdates` 里那个 `canRemoveOrAdd` 变量的作用是**一旦在栈顶遇到"完全遮住下面的 route"，它下面的 route 的增删就不需要播放动画了**。这是"从深层页面直接跳回首页"能瞬时的原因。
 
 ## 七、结论
 
 1. `Navigator` 不绘制任何页面。它的 `build` 只有一个 `Overlay`（`navigator.dart:5944`），页面的堆叠完全由 `Overlay` 按 `_entries` 的顺序决定。真正的绘制在 `_RenderTheater`（`overlay.dart:1194`）。
-2. `Route` 的价值是"从生命周期契约生成 `OverlayEntry`"：基类 `Route.overlayEntries` 返回空列表（`navigator.dart:247`），只有 `OverlayRoute` 及其后代才通过 `createOverlayEntries`（`routes.dart:61`）产出 entry，而 `ModalRoute` 一次产出**两个**（barrier + scope，`routes.dart:2350`）。Route 负责产出，插删由 `_RouteEntry` 与 `OverlayState` 做。
-3. `OverlayState.build`（`overlay.dart:888`）用两个布尔量决定"构建哪些 entry"：`opaque` 切断 onstage 传播，`maintainState` 决定被盖住的 entry 是否保留在树上。一个 `MaterialPageRoute` 覆盖另一个时，`_RenderTheater` 只有 3 个 render child（4 条 entry 里第 1 页的 barrier 没被构建），而被覆盖页面的内容**仍在树上、只是 offstage**。
+2. `Route` 的价值是"从生命周期契约生成 `OverlayEntry`"。基类 `Route.overlayEntries` 返回空列表（`navigator.dart:247`），只有 `OverlayRoute` 及其后代才通过 `createOverlayEntries`（`routes.dart:61`）产出 entry，而 `ModalRoute` 一次产出**两个**（barrier + scope，`routes.dart:2350`）。Route 负责产出，插删由 `_RouteEntry` 与 `OverlayState` 做。
+3. `OverlayState.build`（`overlay.dart:888`）用两个布尔量决定"构建哪些 entry"。`opaque` 切断 onstage 传播，`maintainState` 决定被盖住的 entry 是否保留在树上。一个 `MaterialPageRoute` 覆盖另一个时，`_RenderTheater` 只有 3 个 render child（4 条 entry 里第 1 页的 barrier 没被构建），而被覆盖页面的内容**仍在树上、只是 offstage**。
 
-**Navigator 是路由状态的编排者，Route 是 `OverlayEntry` 的生产者，只有 Overlay 知道谁叠在谁上面。**
+Navigator 是路由状态的编排者，Route 是 `OverlayEntry` 的生产者，只有 Overlay 知道谁叠在谁上面。
 
 ## 八、边界声明
 

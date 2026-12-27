@@ -1,18 +1,16 @@
 # 24 GestureBinding 与 hitTest：一次 PointerDown 的完整路径
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `gestures/binding.dart`（639 行）、`gestures/hit_test.dart`（294 行）、`gestures/converter.dart`（323 行）
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `gestures/binding.dart`（639 行）、`gestures/hit_test.dart`（294 行）、`gestures/converter.dart`（323 行）
 
 ## 一、问题
 
 `Listener(onPointerDown: ...)` 的回调是谁调起来的？
 
-错误直觉是"引擎直接把触摸事件交给 `Listener`"，或者"`Listener` 注册了一个系统级回调"。这两种理解都会导致一个具体后果：**当你需要解释"为什么 move 事件还在发给已经移出范围的 widget"、"为什么两条路径上的 widget 收到的 `localPosition` 不一样"、"为什么 `onTap` 比 `onPointerDown` 晚**时，找不到可以查的地方。
-
-真实路径是一条被 `GestureBinding` 显式编排的四跳流水线，而且其中的顺序关系由**命中路径里的位置**保证，调度并不参与。
+从引擎到 `Listener` 的事件要经过 `GestureBinding` 分发。跟着这四步看命中路径，就能解释为什么手指移出 widget 后它还会收到 move、路径上不同 widget 的 `localPosition` 为什么不同，以及 `onTap` 为什么晚于 `onPointerDown`。回调的先后取决于命中路径中的位置。
 
 ## 二、最小 Demo
 
-一个 `Listener` 加一条全局路由，就能把"谁先谁后"和"坐标系不一致"两件事同时看出来：
+一个 `Listener` 加一条全局路由，就能把"谁先谁后"和"坐标系不一致"两件事同时看出来。
 
 ```dart
 import 'package:flutter/gestures.dart';
@@ -45,7 +43,7 @@ void main() {
 }
 ```
 
-在屏幕中央点一下，输出顺序是：
+在屏幕中央点一下，输出顺序如下。
 
 ```text
 listener  global=Offset(400.0, 300.0) local=Offset(70.0, 80.0)
@@ -53,7 +51,7 @@ router    PointerDownEvent
 router    PointerMoveEvent
 ```
 
-两件事被这一小段代码钉死了：**`Listener` 的回调先于全局路由**（顺序），**`global` 与 `local` 差一个 (330, 220)**（坐标系）。
+两件事被这一小段代码钉死了。**`Listener` 的回调先于全局路由**（顺序），**`global` 与 `local` 差一个 (330, 220)**（坐标系）。
 
 ## 三、入口锚点
 
@@ -103,7 +101,7 @@ void _handlePointerDataPacket(ui.PointerDataPacket packet) {
 }
 ```
 
-`PointerEventConverter.expand` 是 `Iterable<PointerEvent>` 的惰性映射（`converter.dart:62`），换算只有一行：
+`PointerEventConverter.expand` 是 `Iterable<PointerEvent>` 的惰性映射（`converter.dart:62`），换算只有一行。
 
 ```dart
 // converter.dart:69-76
@@ -116,9 +114,9 @@ final Offset delta =
     Offset(datum.physicalDeltaX, datum.physicalDeltaY) / devicePixelRatio;
 ```
 
-dpr 是**按 `viewId` 分别查的**，不是全局一个。多视图（多窗口 / 多引擎，或嵌入其它 App 的 Add-to-App 场景）时同一个 dpr 变量值可能不同。另外注意这里还有一条 `_synthesiseDownButtons`（`converter.dart:21`）：触屏 down 事件如果 `buttons == 0`，框架会补成 `kPrimaryButton`——**你在 `onPointerDown` 里读到的 `buttons` 不一定是引擎原值。**
+dpr 是**按 `viewId` 分别查的**，不是全局一个。多视图（多窗口 / 多引擎，或嵌入其它 App 的 Add-to-App 场景）时同一个 dpr 变量值可能不同。另外注意这里还有一条 `_synthesiseDownButtons`（`converter.dart:21`）。触屏 down 事件如果 `buttons == 0`，框架会补成 `kPrimaryButton`。**你在 `onPointerDown` 里读到的 `buttons` 不一定是引擎原值。**
 
-`_pendingPointerEvents` 是一个队列而不是直接分发，目的是配合 `locked`：如果当前正在处理某个事件且期间又有新包到达，先入队，等 `unlocked()`（`binding.dart:293`）再统一 flush。这避免了"事件处理过程中重入分发"。
+用 `_pendingPointerEvents` 排队可以配合 `locked`，等解锁后再分发事件。如果当前正在处理某个事件且期间又有新包到达，先入队，等 `unlocked()`（`binding.dart:293`）再统一 flush。这避免了"事件处理过程中重入分发"。
 
 ### 4.2 第二跳：命中测试，以及"什么时候不重算"
 
@@ -165,11 +163,11 @@ for (final HitTestEntry entry in hitTestResult.path) {
 }
 ```
 
-三个细节：
+下面三个细节会影响实际行为。
 
-1. **顺序**：`path` 的第一个元素是"最具体的"（叶子），最后一个是最外层。所以事件从叶子往外冒。
-2. **变换**：`entry.transform` 是**每个 entry 各自的**矩阵。`GestureBinding` 把自己追加在末尾（`binding.dart:445`），所以它的 `transform` 是单位矩阵，事件送进来时不带任何变换。
-3. **异常隔离**：单个 target 抛异常不会中断整条路径的分发，只上报 `FlutterError`。
+1. 顺序。`path` 的第一个元素是"最具体的"（叶子），最后一个是最外层。所以事件从叶子往外冒。
+2. 变换。`entry.transform` 是**每个 entry 各自的**矩阵。`GestureBinding` 把自己追加在末尾（`binding.dart:445`），所以它的 `transform` 是单位矩阵，事件送进来时不带任何变换。
+3. 异常隔离。单个 target 抛异常不会中断整条路径的分发，只上报 `FlutterError`。
 
 ### 4.4 为什么 `pointerRouter.route` 排在 widget 回调之后
 
@@ -195,11 +193,11 @@ void handleEvent(PointerEvent event, HitTestEntry entry) {
 - `gestureArena.close` 要保证"没有识别器还能再加入竞技场"；
 - `sweep` 要在 up 事件被所有识别器看过之后才能强判胜负。
 
-它们能成立，**只因为 `GestureBinding` 在命中路径的末尾**。这条依赖关系没有任何断言或注释保护，是纯位置约定——第 25 篇的实验会从输出上确认它。
+它们能成立，**只因为 `GestureBinding` 在命中路径的末尾**。这条依赖关系没有任何断言或注释保护，是纯位置约定。第 25 篇的实验会从输出上确认它。
 
 ### 4.5 命中路径是怎么建起来的
 
-`GestureBinding.hitTestInView` 自己只加一个 entry，真正的树遍历在渲染层：
+`GestureBinding.hitTestInView` 自己只加一个 entry，真正的树遍历在渲染层。
 
 ```dart
 // rendering/binding.dart:675-678
@@ -220,7 +218,7 @@ bool hitTest(HitTestResult result, {required Offset position}) {
 
 `BoxHitTestResult.wrap` 让子类共享同一个 `_path`（`hit_test.dart:124-127`），所以渲染层往里加的东西会直接出现在 `GestureBinding` 拿到的那个 `result` 里。
 
-变换的记法值得单独记一句。`HitTestResult` 内部维护"全局化矩阵栈 + 局部变换栈"两个结构（`hit_test.dart:137-150`），`add` 时把当前有效变换快照写进 entry：
+变换的记法值得单独记一句。`HitTestResult` 内部维护"全局化矩阵栈 + 局部变换栈"两个结构（`hit_test.dart:137-150`），`add` 时把当前有效变换快照写进 entry。
 
 ```dart
 // hit_test.dart:177-181
@@ -231,11 +229,11 @@ void add(HitTestEntry entry) {
 }
 ```
 
-`entry.transform` 的方向是"**从全局坐标到 target 的局部坐标**"，它等于从根一路走下来的**逆**变换累积。文档在 `pushTransform` 的注释里写得很明确（`hit_test.dart:190-196`）：它来自 `RenderObject.applyPaintTransform` 的逆，再用 `PointerEvent.removePerspectiveTransform` 去掉透视分量。
+`entry.transform` 的方向是"**从全局坐标到 target 的局部坐标**"，它等于从根一路走下来的**逆**变换累积。文档在 `pushTransform` 的注释里写得很明确（`hit_test.dart:190-196`）。它来自 `RenderObject.applyPaintTransform` 的逆，再用 `PointerEvent.removePerspectiveTransform` 去掉透视分量。
 
 ## 五、核心对象：四个接口的分工
 
-`hit_test.dart` 里的三个接口加起来只有 3 个方法，它们把"命中 — 分发 — 处理"切成三件事：
+`hit_test.dart` 里的三个接口加起来只有 3 个方法，它们把"命中 — 分发 — 处理"切成三件事。
 
 | 接口 | 方法 | 谁实现 | 职责 |
 |---|---|---|---|
@@ -243,7 +241,7 @@ void add(HitTestEntry entry) {
 | `HitTestDispatcher` | `dispatchEvent(event, result)` | `GestureBinding`（唯一实现） | 决定把事件发给谁 |
 | `HitTestTarget` | `handleEvent(event, entry)` | `RenderPointerListener`、`GestureBinding`、`MouseTracker` 等 | 真的处理事件 |
 
-再看两个容易混的对象对：
+再看两个容易混的对象对。
 
 | | `HitTestResult` | `BoxHitTestResult` |
 |---|---|---|
@@ -259,13 +257,13 @@ void add(HitTestEntry entry) {
 | 见到的事件 | 已经 `transformed(entry.transform)` | 全局坐标的原始事件 |
 | 抛异常时 | 被 catch 并上报，继续下一个 entry | 被 catch 并上报，含 `event` + `hitTestEntry` 两项上下文 |
 
-`FlutterErrorDetailsForPointerEventDispatcher`（`binding.dart:611`）就是为后者准备的：它比普通 `FlutterErrorDetails` 多带 `event` 和 `hitTestEntry` 两个字段，**出错时能精确告诉你是哪个 widget 在处理哪个事件时炸的**。
+`FlutterErrorDetailsForPointerEventDispatcher`（`binding.dart:611`）就是为后者准备的。它比普通 `FlutterErrorDetails` 多带 `event` 和 `hitTestEntry` 两个字段，**出错时能精确告诉你是哪个 widget 在处理哪个事件时炸的**。
 
 ## 六、源码实验
 
 ### 实验 1：命中路径的组成与末尾位置
 
-**改什么**：在测试里直接调 `GestureBinding.instance.hitTestInView`，打印 `result.path` 每一项的 `target.runtimeType` 与 `transform`。
+改什么，在测试里直接调 `GestureBinding.instance.hitTestInView`，打印 `result.path` 每一项的 `target.runtimeType` 与 `transform`。
 
 ```dart
 final HitTestResult result = HitTestResult();
@@ -277,7 +275,7 @@ for (final HitTestEntry entry in result.path) {
 }
 ```
 
-**预测**：如果"引擎直接给 Listener 发事件"，路径里应该只有 Listener 一个 target。
+如果"引擎直接给 Listener 发事件"，路径里应该只有 Listener 一个 target。
 
 **实际**（输出，`GestureDetector` 包一个 `SizedBox`）：
 
@@ -289,14 +287,14 @@ PATH: _ReusableRenderView        transform=单位矩阵
 PATH: AutomatedTestWidgetsFlutterBinding transform=单位矩阵   ← 就是 GestureBinding
 ```
 
-**说明**：三件事同时被证实：
+三件事同时被证实。
 1. 路径是**从叶子到根**排列的；
 2. `RenderPointerListener` 与 `RenderSemanticsGestureHandler` 共享同一个 `-350,-250` 平移（`Center` 把 100×100 的子节点摆到屏幕中心后，子节点原点相对屏幕是 `(350, 250)`），而更外层、铺满整屏的 `RenderPositionedBox` 是单位矩阵；
 3. **`GestureBinding` 是最后一个 entry**，实验 4.4 里的顺序依赖成立。
 
 ### 实验 2：`debugPrintHitTestResults` 给出的完整路径
 
-**改什么**：把 `debugPrintHitTestResults` 置为 true，然后跑一次 tap。
+改什么，把 `debugPrintHitTestResults` 置为 true，然后跑一次 tap。
 
 ```dart
 debugPrintHitTestResults = true;   // gestures/debug.dart:20
@@ -304,7 +302,7 @@ debugPrintHitTestResults = true;   // gestures/debug.dart:20
 
 **预测**：应该只打印几个 widget。
 
-**实际**（输出，节选）：
+下面摘录了部分运行结果。
 
 ```text
 PointerDownEvent#0fb0f(position: Offset(400.0, 300.0), pointer: 1, kind: touch, buttons: 1, down: true):
@@ -321,15 +319,15 @@ HitTestResult(
   HitTestEntry<HitTestTarget>#3bd07(<AutomatedTestWidgetsFlutterBinding>))
 ```
 
-**说明**：命中路径在真实 App 里会很长（MaterialApp 一层层包裹会带进 `_RenderTheater`、`RenderAnimatedOpacity`、`RenderOffstage` 等几十个节点）。`@Offset(...)` 是每个 entry 的**局部坐标**——可以看到最内层是 `(30, 30)`，而 `RenderPositionedBox` 之后突然变成 `(400, 300)`，因为那之后坐标系回到屏幕全局。**读这份输出是排查"为什么某 widget 收不到事件"最快的手段**：如果它不在这个列表里，它就不会收到任何指针事件。
+命中路径在真实 App 里会很长（MaterialApp 一层层包裹会带进 `_RenderTheater`、`RenderAnimatedOpacity`、`RenderOffstage` 等几十个节点）。`@Offset(...)` 是每个 entry 的**局部坐标**。可以看到最内层是 `(30, 30)`，而 `RenderPositionedBox` 之后突然变成 `(400, 300)`，因为那之后坐标系回到屏幕全局。**读这份输出是排查"为什么某 widget 收不到事件"最快的手段**。如果它不在这个列表里，它就不会收到任何指针事件。
 
 ### 实验 3：同一事件的两种坐标，以及回调时序
 
-**改什么**：用第 2 节的 Demo，在 `Listener.onPointerDown` 里同时打印 `position` 与 `localPosition`，并注册一条全局路由。
+改什么，用第 2 节的 Demo，在 `Listener.onPointerDown` 里同时打印 `position` 与 `localPosition`，并注册一条全局路由。
 
-**预测**：如果 `localPosition` 是框架"顺手算的"，它应该和 `position` 一致或至少同源。
+如果 `localPosition` 是框架"顺手算的"，它应该和 `position` 一致或至少同源。
 
-**实际**（输出）：
+运行后的输出如下。
 
 ```text
 listener.down global=Offset(400.0, 300.0) local=Offset(70.0, 80.0)
@@ -339,25 +337,25 @@ listener.up
 router:PointerUpEvent
 ```
 
-**说明**：`global` 与 `local` 相差 `(330, 220)`，等于 `Center` 布局偏移 `(50, 20)` 加上 `Padding` 的 `(60, 40)`。这个换算就是 `entry.transform` 那一行 —— `event.transformed(entry.transform)` 的结果。注意 `PointerEvent.transformed` 是**惰性**的（`events.dart:527-542` 说明它按需计算并缓存 `localPosition`），所以不读 `localPosition` 的 entry 不会付出换算成本。
+`global` 与 `local` 相差 `(330, 220)`，等于 `Center` 布局偏移 `(50, 20)` 加上 `Padding` 的 `(60, 40)`。这个换算就是 `entry.transform` 那一行。`event.transformed(entry.transform)` 的结果。注意 `PointerEvent.transformed` 是**惰性**的（`events.dart:527-542` 说明它按需计算并缓存 `localPosition`），所以不读 `localPosition` 的 entry 不会付出换算成本。
 
-时序上，`listener.down` 出现在 `router:PointerDownEvent` **之前**——这就是实验 1 里"binding 在路径末尾"的直接后果。
+时序上，`listener.down` 出现在 `router:PointerDownEvent` **之前**。这就是实验 1 里"binding 在路径末尾"的直接后果。
 
 ### 实验 4：down 的命中结果被 move 复用
 
-**改什么**：在屏幕中央放一个 100×100 的 `Listener`，按下后把指针移到屏幕下方（远在 100×100 之外）再抬起。
+改什么，在屏幕中央放一个 100×100 的 `Listener`，按下后把指针移到屏幕下方（远在 100×100 之外）再抬起。
 
-**预测**：如果每次 move 都重新命中，移出后 `onPointerMove` 就不该再被调用。
+如果每次 move 都重新命中，移出后 `onPointerMove` 就不该再被调用。
 
-**实际**（输出）：
+运行后的输出如下。
 
 ```text
 LOG: [down local=Offset(50.0, 50.0), move local=Offset(50.0, 250.0), up local=Offset(50.0, 250.0)]
 ```
 
-**说明**：move 和 up **照样**送到了那个 `Listener`，而且 `localPosition` 仍在用 down 时那份 entry 的变换计算（`(400,500)` 减去 Listener 原点 `(350,250)` 得到 `(50,250)`）。这直接验证了 `_hitTests` 的缓存语义。
+move 和 up **照样**送到了那个 `Listener`，而且 `localPosition` 仍在用 down 时那份 entry 的变换计算（`(400,500)` 减去 Listener 原点 `(350,250)` 得到 `(50,250)`）。这直接验证了 `_hitTests` 的缓存语义。
 
-**代价与收益**：代价是"指针明明已经不在 widget 上，widget 仍然收到事件"，业务侧要自己判断；收益是省掉每次 move 一次全树命中，并且让"按下后滑出再松开"仍然算一次完整交互。
+代价与收益，代价是"指针明明已经不在 widget 上，widget 仍然收到事件"，业务侧要自己判断；收益是省掉每次 move 一次全树命中，并且让"按下后滑出再松开"仍然算一次完整交互。
 
 ### 实验 5：一个已经被删掉的类——`_PointerState`
 
@@ -366,17 +364,17 @@ cd $(dirname $(dirname $(which flutter)))
 grep -rn "_PointerState" packages/ --include="*.dart"   # 0 条
 ```
 
-**实际**：0 条命中。
+实际输出为 0 条命中。
 
-**说明**：老资料里描述 `PointerEventConverter` 时会提到一个 `_PointerState` 内部类（用来记录每个 pointer 的上一次位置、推导 delta 等）。在 3.44.8 里**这个类已经从整个仓库消失**：`PointerEventConverter` 现在是一个无状态的 `abstract final class`（`converter.dart:54`），delta 直接来自 `dart:ui.PointerData.physicalDeltaX/Y`，不再由框架自己差分计算。看到仍以 `_PointerState` 讲解转换器的资料，要意识到它对应的不是这个版本。
+老资料里描述 `PointerEventConverter` 时会提到一个 `_PointerState` 内部类（用来记录每个 pointer 的上一次位置、推导 delta 等）。在 3.44.8 里**这个类已经从整个仓库消失**。`PointerEventConverter` 现在是一个无状态的 `abstract final class`（`converter.dart:54`），delta 直接来自 `dart:ui.PointerData.physicalDeltaX/Y`，不再由框架自己差分计算。看到仍以 `_PointerState` 讲解转换器的资料，要意识到它对应的不是这个版本。
 
 ## 七、结论
 
-1. 指针事件只有一条入口：`GestureBinding.initInstances` 里的 `platformDispatcher.onPointerDataPacket`（`binding.dart:281`）。之后是**转换（converter）→ 命中（hitTest）→ 分发（dispatchEvent）→ 路由与仲裁（handleEvent）** 四段。
+1. 指针事件只有一条入口。`GestureBinding.initInstances` 里的 `platformDispatcher.onPointerDataPacket`（`binding.dart:281`）。之后是**转换（converter）→ 命中（hitTest）→ 分发（dispatchEvent）→ 路由与仲裁（handleEvent）** 四段。
 2. **一次触摸交互只做一次 hit test**，结果按 `pointer` 缓存在 `_hitTests` 里（`binding.dart:370`），move / up / cancel 全部复用；这是"滑出范围仍收事件"的根源。
-3. `GestureBinding` 作为 `HitTestable`/`HitTestDispatcher`/`HitTestTarget` 三合一，把自己追加在命中路径的**末尾**，因此 `pointerRouter.route` 与 `gestureArena.close/sweep` 必然发生在所有 widget 回调之后——**顺序由位置保证，不由调度保证**。
+3. `GestureBinding` 作为 `HitTestable`/`HitTestDispatcher`/`HitTestTarget` 三合一，把自己追加在命中路径的**末尾**，因此 `pointerRouter.route` 与 `gestureArena.close/sweep` 必然发生在所有 widget 回调之后。**顺序由位置保证，不由调度保证**。
 
-**`PointerDown` 的路径是"converter 换单位 → 渲染树建 path → 逐 entry 送带变换的事件 → 最后才轮到 binding 关竞技场"。**
+`PointerDown` 的路径是"converter 换单位 → 渲染树建 path → 逐 entry 送带变换的事件 → 最后才轮到 binding 关竞技场"。
 
 ## 八、边界声明
 

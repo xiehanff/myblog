@@ -1,24 +1,18 @@
 # 37 Widget 与 Element 与 BuildContext：配置和身份的分工
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `widgets/framework.dart`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `widgets/framework.dart`
 
 ## 一、问题
 
 `build(BuildContext context)` 里的 `context` 是什么？
 
-最常见的回答是"一个句柄，用来拿祖先数据"。这个回答不错，但会立刻带出一个解释不了的现象：调试时把 `context` 打出来，`runtimeType` 显示的是 **`StatelessElement` / `StatefulElement` / `StatefulElement`**，而不是 `BuildContext`。
+调试时打印 `context` 的 `runtimeType`，经常会看到 `StatelessElement` 或 `StatefulElement`。这是因为 `Element` 实现了 `BuildContext`，可以通过这个接口查找祖先数据。Element 调用 build 时，传进去的 `context` 就是 `this`。
 
-第二个解释不了的现象是 `Widget`。同一个 `const Text('hi')` 字面量可以出现在树里 100 个位置，每处一个 `Element`、一处一个 `RenderObject`。如果 `Widget` 是"那个 Text 对象"，那这 100 处应该是同一个对象——它们确实是同一个对象。**一个对象挂在 100 个位置，这只有在它本身没有状态时成立。**
-
-所以真正的问题是：**这三个角色分别扮演什么，为什么必须有三个而不是两个？**
-
-错误直觉是"`Widget` 是主，`Element` 是实现细节，`BuildContext` 是别名"。实际上三者的关系是**倒过来的**：`Element` 才是树上的实体，`Widget` 是它的配置快照，`BuildContext` 是它的对外接口——**`context` 就是 `this`**。
-
-这一篇把这三个角色拆开，重点回答"为什么 `BuildContext` 可以理解为 Element 的接口视角"。
+`Widget` 保存的是 `Element` 当前使用的配置快照。同一个 `const Text('hi')` 可以在树上出现 100 次，这 100 处共用一个配置对象，每处仍有自己的 `Element` 和 `RenderObject`。配置自身没有可变状态，所以可以被 100 个位置同时复用。
 
 ## 二、最小 Demo
 
-三个小实验，把三个角色各自的"不可替代性"分别打出来：
+三个小实验，把三个角色各自的"不可替代性"分别打出来。
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -60,14 +54,14 @@ class SharedConfig extends StatelessWidget {
 }
 ```
 
-`State` 同时混入了 `Diagnosticable` 但**没有** `BuildContext`——它的 `context` 是一个 getter：
+`State` 同时混入了 `Diagnosticable` 但**没有** `BuildContext`。它的 `context` 是一个 getter。
 
 ```dart
 // framework.dart:949-951（State 中）
 BuildContext get context => _element!;
 ```
 
-也就是说：`State.context` 取出的东西就是持有它的那个 `StatefulElement`（getter 在 `framework.dart:949`）。
+`State.context` 取出的东西就是持有它的那个 `StatefulElement`（getter 在 `framework.dart:949`）。
 
 ## 三、入口锚点
 
@@ -89,7 +83,7 @@ BuildContext get context => _element!;
 
 ### 4.1 第一跳：Widget 是"没有身份"的
 
-`Widget` 的声明只有三件事值得看：
+`Widget` 的声明只有三件事值得看。
 
 ```dart
 // framework.dart:311-312
@@ -97,9 +91,9 @@ BuildContext get context => _element!;
 abstract class Widget extends DiagnosticableTree {
 ```
 
-`@immutable` 不是修辞，它被 `package:meta` 在编译期检查：**`Widget` 的所有字段必须 `final`**。整个层里 169 个组件的 `widget` 类都不例外。
+`@immutable` 不是修辞，它被 `package:meta` 在编译期检查。**`Widget` 的所有字段必须 `final`**。整个层里 169 个组件的 `widget` 类都不例外。
 
-第二个关键是它**故意不要 `==`**：
+第二个关键是它**故意不要 `==`**。
 
 ```dart
 // framework.dart:364-370
@@ -112,7 +106,7 @@ bool operator ==(Object other) => super == other;
 int get hashCode => super.hashCode;
 ```
 
-两个 `@nonVirtual` 把 `==` / `hashCode` 钉死在"身份比较"上，**子类不许重写**。这条约束直接决定了后面所有判定的走向：框架从来不比"两个 Widget 内容是否相等"，只比 `runtimeType` 和 `key`。
+两个 `@nonVirtual` 把 `==` / `hashCode` 钉死在"身份比较"上，**子类不许重写**。这条约束直接决定了后面所有判定的走向。框架从来不比"两个 Widget 内容是否相等"，只比 `runtimeType` 和 `key`。
 
 ```dart
 // framework.dart:382-384
@@ -121,23 +115,23 @@ static bool canUpdate(Widget oldWidget, Widget newWidget) {
 }
 ```
 
-`canUpdate` 是整层的**唯一复用规则**。它一个字都不看 Widget 的字段内容——配置改了不算换身份，配置没改也不算同一个身份。`runtimeType` 决定"是不是同一种东西"，`key` 决定"是不是同一个东西"，其余字段只影响 `update` 之后会怎么重建。
+`canUpdate` 是整层的**唯一复用规则**。它一个字都不看 Widget 的字段内容。配置改了不算换身份，配置没改也不算同一个身份。`runtimeType` 决定"是不是同一种东西"，`key` 决定"是不是同一个东西"，其余字段只影响 `update` 之后会怎么重建。
 
 ### 4.2 第二跳：Element 是"有身份，但身份不在自己身上"
 
-`Element` 的声明是最能说明问题的一行：
+`Element` 的声明是最能说明问题的一行。
 
 ```dart
 // framework.dart:3557
 abstract class Element extends DiagnosticableTree implements BuildContext {
 ```
 
-它**同时是**两个东西：
+它**同时是**两个东西。
 
 - `extends DiagnosticableTree`：它是可诊断的树节点（`visitChildren`、`debugDescribeChildren`）
 - `implements BuildContext`：它是 `build` 方法拿到的那个 `context`
 
-但它自己**不定义身份**——身份是 `Widget` 算出来的：
+但它自己**不定义身份**。身份是 `Widget` 算出来的。
 
 ```dart
 // framework.dart:4375 起（节选）
@@ -151,9 +145,9 @@ void update(covariant Widget newWidget) {
 }
 ```
 
-`update` 的断言里写得很清楚：**它只能被同类同 key 的 Widget 调用**。所以"身份"的定义是"`runtimeType` + `key`"，而这个定义由 `Widget` 持有，`Element` 只是接受它。
+`update` 的断言里写得很清楚。**它只能被同类同 key 的 Widget 调用**。所以"身份"的定义是"`runtimeType` + `key`"，而这个定义由 `Widget` 持有，`Element` 只是接受它。
 
-再看 Element 的可变性从哪来。`Element` 的构造函数把 widget 存进私有字段，但**没有对应的 setter**：
+再看 Element 的可变性从哪来。`Element` 的构造函数把 widget 存进私有字段，但**没有对应的 setter**。
 
 ```dart
 // framework.dart:3561-3563
@@ -162,13 +156,13 @@ Element(Widget widget) : _widget = widget {
 }
 ```
 
-`_widget` 的赋值一共只出现在三个地方：构造（`3561`）、`update`（`4393` 的 `_widget = newWidget`）、`unmount`（`4863` 的 `_widget = null`）。这三处正好是"出生、换配置、死亡"。
+`_widget` 的赋值一共只出现在三个地方。构造（`3561`）、`update`（`4393` 的 `_widget = newWidget`）、`unmount`（`4863` 的 `_widget = null`）。这三处正好是"出生、换配置、死亡"。
 
 ### 4.3 第三跳：BuildContext 是 Element 的"接口视角"
 
-这一跳是整篇的核心。先把 `BuildContext` 的 19 个成员列出来，再对照 Element 侧的实现：
+这一跳是整篇的核心。先把 `BuildContext` 的 19 个成员列出来，再对照 Element 侧的实现。
 
-`BuildContext` 从 `:2306` 到 `:2672`，19 个抽象成员，可以分四组：
+`BuildContext` 从 `:2306` 到 `:2672`，19 个抽象成员，可以分四组。
 
 | 组 | 成员 | 行号 |
 |---|---|---|
@@ -178,7 +172,7 @@ Element(Widget widget) : _widget = widget {
 | 树遍历与通知 | `visitAncestorElements` / `visitChildElements` / `dispatchNotification` | `2608` / `2631` / `2638` |
 | 诊断 | `describeElement` / `describeWidget` / `describeMissingAncestor` / `describeOwnershipChain` | `2647` – `2670` |
 
-Element 侧逐一对上（`@override`，都在 `3557` 之后）：
+Element 侧逐一对上（`@override`，都在 `3557` 之后）。
 
 ```dart
 // framework.dart:3652-3653 / 3657 / 3687
@@ -190,9 +184,9 @@ bool get mounted => _widget != null;
 BuildOwner? get owner => _owner;
 ```
 
-`Element implements BuildContext` 的含义不止"实现了一个接口"，它把**一个对象按接口切成了两半**。`BuildContext` 里没有任何"改自己"的方法——没有 `update`、没有 `mount`、没有 `deactivate`、没有 `forgetChild`。而 `Element` 里这些全都有。
+`Element implements BuildContext` 的含义不止"实现了一个接口"，它把**一个对象按接口切成了两半**。`BuildContext` 里没有任何"改自己"的方法。没有 `update`、没有 `mount`、没有 `deactivate`、没有 `forgetChild`。而 `Element` 里这些全都有。
 
-于是这个 `implements` 的真实作用是一句官方注释：
+于是这个 `implements` 的真实作用是一句官方注释。
 
 ```dart
 // framework.dart:2304-2305
@@ -200,13 +194,13 @@ BuildOwner? get owner => _owner;
 /// interface is used to discourage direct manipulation of [Element] objects.
 ```
 
-翻译过来：**`BuildContext` 是一道"防误用"的墙**。业务代码拿到的是 `BuildContext` 类型的引用，编译期就够不到 `update` / `unmount` / `visitChildren` 这些会破坏树的操作。而框架内部拿到的是 `Element` 类型的引用，什么都能做。同一个对象，两套视野。
+翻译过来，**`BuildContext` 是一道"防误用"的墙**。业务代码拿到的是 `BuildContext` 类型的引用，编译期就够不到 `update` / `unmount` / `visitChildren` 这些会破坏树的操作。而框架内部拿到的是 `Element` 类型的引用，什么都能做。同一个对象，两套视野。
 
-这也解释了为什么 `Element` 是 `abstract class` 而不是 `interface class`：**它必须能被继承**（`ComponentElement`、`RenderObjectElement` 等），同时又必须能被当成接口用（`implements BuildContext`）。Dart 的 `abstract class` 两者兼容。
+这也解释了为什么 `Element` 要提供实现给子类继承，声明是 `abstract class`，没有加 `interface class` 的继承限制。**它必须能被继承**（`ComponentElement`、`RenderObjectElement` 等），同时又必须能被当成接口用（`implements BuildContext`）。Dart 的 `abstract class` 两者兼容。
 
 ### 4.4 三个角色在同一个动作里的分工
 
-把 `setState` 展开看一次，三个角色的边界最清楚：
+把 `setState` 展开看一次，三个角色的边界最清楚。
 
 ```text
 用户写 setState(() => _n++)
@@ -229,7 +223,7 @@ BuildOwner.buildScope           framework.dart:3056
             └─ performRebuild()  ← 这里才调用 build()
 ```
 
-`State.setState` 到 `build()` 之间有 **6 个方法、跨 3 个对象**。这条链上：
+`State.setState` 到 `build()` 之间有 **6 个方法、跨 3 个对象**。这条链上。
 
 | 角色 | 它保管的数据 | 它不做的事 |
 |---|---|---|
@@ -237,7 +231,7 @@ BuildOwner.buildScope           framework.dart:3056
 | `Element` | 配置（`_widget`）、父子关系、生命周期状态 | 不保管用户数据、不决定何时重建 |
 | `BuildOwner` | 脏列表、`GlobalKey` 注册表 | 不知道任何业务概念 |
 
-`State` 挂在 `Element` 上（`StatefulElement._state`），但 `State` 里没有任何指向 `Element` 的公开字段——它只有一个 `context` getter 转成 `BuildContext`。**这是一条单向通道**：State 能通过接口向上看，但拿不到 Element 的内部操作能力。
+`State` 挂在 `Element` 上（`StatefulElement._state`），但 `State` 里没有任何指向 `Element` 的公开字段。它只有一个 `context` getter 转成 `BuildContext`。**这是一条单向通道**。State 能通过接口向上看，但拿不到 Element 的内部操作能力。
 
 ## 五、核心对象：三个角色的职责对比
 
@@ -254,7 +248,7 @@ BuildOwner.buildScope           framework.dart:3056
 | 有父子关系 | 无（`children` 只是配置字段） | 有（`_parent` 私有） | 只有受控遍历（`visitAncestorElements`） |
 | 典型使用者 | 业务代码写 | 框架内部 | 业务代码收到的 `context` |
 
-最后两行是这套设计的落点：**业务代码只应该拿到第三列，框架内部只用第二列。** 表里最该记住的是"`update` 只在中列、不在右列"——它是 `implements` 这道墙存在的**唯一理由**。
+最后两行是这套设计的落点。**业务代码只应该拿到第三列，框架内部只用第二列。** 表里最该记住的是"`update` 只在中列、不在右列"。它是 `implements` 这道墙存在的**唯一理由**。
 
 ## 六、源码实验
 
@@ -268,14 +262,14 @@ grep -n "BuildContext\] objects are actually" framework.dart
 
 **预测**：`Element` 应该 `implements BuildContext`。
 
-**实际**：
+运行后的输出如下。
 
 ```text
 3557:abstract class Element extends DiagnosticableTree implements BuildContext {
 2304:/// [BuildContext] objects are actually [Element] objects. The [BuildContext]
 ```
 
-**说明**：`context.runtimeType` 打印出 `StatelessElement` 不是 bug，也不是"框架没隐藏好"。`BuildContext` 是**抽象类**，`Element` 是它唯一的实现者（全 SDK 只有一处 `implements BuildContext`，见实验 4）。
+`context.runtimeType` 打印出 `StatelessElement` 不是 bug，也不是"框架没隐藏好"。`BuildContext` 是**抽象类**，`Element` 是它唯一的实现者（全 SDK 只有一处 `implements BuildContext`，见实验 4）。
 
 ### 实验 2：`Element` 到底有多少个 Element 子类
 
@@ -288,7 +282,7 @@ grep -rn "extends Element\b\|extends ComponentElement\b\|extends RenderObjectEle
 
 **实际**：`framework.dart` 里 7 处（`StatelessElement` / `StatefulElement` / `InheritedElement` / `Leaf` / `SingleChild` / `MultiChild` / `_NullElement`）；把范围放大到整个 `src/`（含 material、cupertino）共 27 处。
 
-**说明**：真正定义"新 Element 种类"的文件远少于定义"新 Widget 种类"的文件——**169 个 Widget 文件对应 27 个 Element 子类，其中 7 个还在同一个 `framework.dart` 里**。绝大多数组件只是组合参数，不需要新的 Element。这就是"Widget 是配置、Element 是骨架"在数量上的体现。
+真正定义"新 Element 种类"的文件远少于定义"新 Widget 种类"的文件。**169 个 Widget 文件对应 27 个 Element 子类，其中 7 个还在同一个 `framework.dart` 里**。绝大多数组件只是组合参数，不需要新的 Element。这就是"Widget 是配置、Element 是骨架"在数量上的体现。
 
 ### 实验 3：`Widget.==` 不许重写
 
@@ -296,11 +290,11 @@ grep -rn "extends Element\b\|extends ComponentElement\b\|extends RenderObjectEle
 grep -rn -B2 "bool operator ==" packages/flutter/lib/src/widgets/framework.dart | head
 ```
 
-**预测**：如果不允许重写，应该能看到 `@nonVirtual`。
+如果不允许重写，应该能看到 `@nonVirtual`。
 
 **实际**：只有一处，`framework.dart:364`，前面紧贴着 `@override` 和 `@nonVirtual`。
 
-**说明**：对比 `foundation/key.dart` 里的 `ValueKey.==`（见第二篇），会发现**Key 允许重写 `==`，Widget 不允许**。这个差别不是随意的：Key 的相等契约是"内容等价即同一身份"，Widget 的相等必须是"同一实例"。**Key 决定身份，Widget 不决定身份。**
+对比 `foundation/key.dart` 里的 `ValueKey.==`（见第二篇），会发现**Key 允许重写 `==`，Widget 不允许**。这个差别不是随意的。Key 的相等契约是"内容等价即同一身份"，Widget 的相等必须是"同一实例"。**Key 决定身份，Widget 不决定身份。**
 
 ### 实验 4：谁实现了 BuildContext
 
@@ -313,7 +307,7 @@ grep -rn "implements BuildContext\|with BuildContext" packages/ --include="*.dar
 
 **实际**：`packages/flutter/lib/` 下只有 1 处，`src/widgets/framework.dart:3557`；另外 `packages/flutter/test/` 里有 2 个测试用的假实现（`two_dimensional_viewport_test.dart:3132`、`slivers_test.dart:1774`）。
 
-**说明**："BuildContext 是接口"这句话在 3.44.8 里是**字面意义上的真**：它是单实现接口。任何关于 `context` 行为的问题，答案都在 `Element` 里。
+"BuildContext 是接口"这句话在 3.44.8 里是**字面意义上的真**。它是单实现接口。任何关于 `context` 行为的问题，答案都在 `Element` 里。
 
 ### 实验 5：`State.mounted` 和 `Element.mounted` 判的不是同一件事
 
@@ -321,7 +315,7 @@ grep -rn "implements BuildContext\|with BuildContext" packages/ --include="*.dar
 grep -n "bool get mounted" packages/flutter/lib/src/widgets/framework.dart
 ```
 
-**实际**：
+运行后的输出如下。
 
 ```text
 973:  bool get mounted => _element != null;    // State 侧
@@ -329,15 +323,15 @@ grep -n "bool get mounted" packages/flutter/lib/src/widgets/framework.dart
 3657:  bool get mounted => _widget != null;      // Element 侧
 ```
 
-**说明**：这两行看起来一样，判据不同——`State.mounted` 判"我还挂着一个 Element"，`Element.mounted` 判"我还挂着一个 Widget"。因为 `unmount` 里先 `_widget = null`（`:4863`）再让 `StatefulElement.unmount` 调 `state._element = null`（`:6043`），**在 `dispose()` 执行期间，`State.mounted` 仍是 `true`，而 `Element.mounted` 已经是 `false`**。这是"`dispose` 里不能 `setState`"能给出清晰报错的原因（见第四十一篇）。
+这两行看起来一样，判据不同。`State.mounted` 判"我还挂着一个 Element"，`Element.mounted` 判"我还挂着一个 Widget"。因为 `unmount` 里先 `_widget = null`（`:4863`）再让 `StatefulElement.unmount` 调 `state._element = null`（`:6043`），**在 `dispose()` 执行期间，`State.mounted` 仍是 `true`，而 `Element.mounted` 已经是 `false`**。这是"`dispose` 里不能 `setState`"能给出清晰报错的原因（见第四十一篇）。
 
 ## 七、结论
 
-1. `Widget` 是**配置**：`@immutable`、一个实例可挂 N 处、`==` 被 `@nonVirtual` 钉成身份比较。它不参与"我是不是上一帧那个我"的判断，判断权在 `canUpdate`（只看 `runtimeType` + `key`）。
-2. `Element` 是**树上的实体**：它保管 `_widget`、`_parent`、`_lifecycleState`、`_depth`，是唯一有"身份"的概念，但身份的定义不写在它身上，而是由 `canUpdate` 表达。它的 `update` 只能被同类同 key 的 Widget 触发。
-3. `BuildContext` 是 **Element 的一个接口视图**：它和 Element 是同一个对象，只是少了所有会改自己的方法（`update` / `unmount` / `forgetChild` / `visitChildren`）。SDK 里只有 `framework.dart:3557` 一处 `implements BuildContext`。
+1. `Widget` 是**配置**。`@immutable`、一个实例可挂 N 处、`==` 被 `@nonVirtual` 钉成身份比较。它不参与"我是不是上一帧那个我"的判断，判断权在 `canUpdate`（只看 `runtimeType` + `key`）。
+2. `Element` 是**树上的实体**。它保管 `_widget`、`_parent`、`_lifecycleState`、`_depth`，是唯一有"身份"的概念，但身份的定义不写在它身上，而是由 `canUpdate` 表达。它的 `update` 只能被同类同 key 的 Widget 触发。
+3. `BuildContext` 是 **Element 的一个接口视图**。它和 Element 是同一个对象，只是少了所有会改自己的方法（`update` / `unmount` / `forgetChild` / `visitChildren`）。SDK 里只有 `framework.dart:3557` 一处 `implements BuildContext`。
 
-**`context` 就是 `this`——`BuildContext` 是 Element 自己切下来交给业务代码的那一半，切掉的全是"能改树"的方法。**
+`context` 就是 `this`，`BuildContext` 是 Element 自己切下来交给业务代码的那一半，切掉的全是"能改树"的方法。
 
 ## 八、边界声明
 

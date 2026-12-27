@@ -1,13 +1,13 @@
 # Flutter 错误处理最佳实践：FlutterError 与 PlatformDispatcher
 
-基于官方文档（Handling errors in Flutter），当前推荐的全局错误处理入口是：
+官方文档 Handling errors in Flutter 给出了两个全局错误处理入口，分别覆盖框架内部和外部的错误。
 
 - `FlutterError.onError`：处理 **Flutter 框架内** 的同步错误（build/layout/paint）。
-- `PlatformDispatcher.instance.onError`：处理 **未被 Flutter 捕获** 的错误——即主 isolate 中调用栈上没有 Flutter 回调的错误（异步回调、插件等）。
+- `PlatformDispatcher.instance.onError`，处理 **未被 Flutter 捕获** 的错误，即主 isolate 中调用栈上没有 Flutter 回调的错误（异步回调、插件等）。
 
 官方文档没有再推荐把 `runZonedGuarded` 作为主入口。它仍然是 Dart 的通用 Zone 机制，但在 Flutter 场景下应当 **优先使用上面两个官方入口**。
 
-参考：<https://docs.flutter.dev/testing/errors>
+参考，<https://docs.flutter.dev/testing/errors>
 
 ---
 
@@ -15,42 +15,42 @@
 
 ### 1.1 FlutterError.onError
 - 捕获 Flutter 框架回调中抛出的错误
-- 覆盖范围：build/layout/paint，以及框架同步回调
+- 覆盖范围，build/layout/paint，以及框架同步回调
 - 官方建议在自定义处理时保留 `FlutterError.presentError`，便于控制台仍可输出信息
 
-**内部链路**（源码：`packages/flutter/lib/src/foundation/assertions.dart`）：框架通过 `FlutterError.reportError(details)` 把错误路由到 `FlutterError.onError`；`onError` 的默认值就是 `presentError`，而 `presentError` 的默认值是 `dumpErrorToConsole`（用 `debugPrint` 输出到控制台，首次错误输出完整信息，之后只输出摘要 `Another exception was thrown: ...`）。在 IDE 中运行时，inspector 会覆盖 `presentError`，把错误同步到 IDE 控制台。
+内部链路（源码，`packages/flutter/lib/src/foundation/assertions.dart`），框架通过 `FlutterError.reportError(details)` 把错误路由到 `FlutterError.onError`；`onError` 的默认值就是 `presentError`，而 `presentError` 的默认值是 `dumpErrorToConsole`（用 `debugPrint` 输出到控制台，首次错误输出完整信息，之后只输出摘要 `Another exception was thrown: ...`）。在 IDE 中运行时，inspector 会覆盖 `presentError`，把错误同步到 IDE 控制台。
 
-`FlutterError` 本身是"报告 Flutter 特有的断言失败和契约违反"的错误类型（官方 API 文档定位），`onError` 收到的是 `FlutterErrorDetails`（对错误的包装，含 `exception`、`stack`、`library`、`context` 等），而不是原始异常对象。
+`FlutterError` 本身是"报告 Flutter 特有的断言失败和契约违反"的错误类型（官方 API 文档定位），`onError` 收到包装后的 `FlutterErrorDetails`，原始异常放在 `exception` 里，另外还有 `stack`、`library`、`context` 等信息。
 
-API 文档：<https://api.flutter.dev/flutter/foundation/FlutterError/onError.html>
+API 文档，<https://api.flutter.dev/flutter/foundation/FlutterError/onError.html>
 
 ### 1.2 PlatformDispatcher.instance.onError
 - 捕获 **Flutter 没有回调栈的错误**（异步回调、插件）
-- 回调签名是 `bool Function(Object error, StackTrace stack)`：返回 `true` 表示"已处理"；返回 `false` 则走平台默认的兜底行为（打印到 stderr）
-- 只作用于**主 isolate（root isolate）**：子 isolate 的未捕获错误**不会**触发它，必须在子 isolate 上监听并手动转发回主 isolate
+- 回调签名是 `bool Function(Object error, StackTrace stack)`，返回 `true` 表示"已处理"；返回 `false` 则走平台默认的兜底行为（打印到 stderr）
+- 只作用于**主 isolate（root isolate）**。子 isolate 的未捕获错误**不会**触发它，必须在子 isolate 上监听并手动转发回主 isolate
 - 官方明确建议使用它作为“非 Flutter 错误”的统一入口
 
-API 文档：<https://api.flutter.dev/flutter/dart-ui/PlatformDispatcher/onError.html>
+API 文档，<https://api.flutter.dev/flutter/dart-ui/PlatformDispatcher/onError.html>
 
 ### 1.3 ErrorWidget.builder
 - build 阶段错误时，用自定义 UI 替代崩溃控件
 - 官方示例中通过 `MaterialApp.builder` 注入
-- 默认行为：debug 模式下显示红色错误信息，release 模式下只显示灰色背景
+- 默认行为debug 模式下显示红色错误信息，release 模式下只显示灰色背景
 - 执行顺序上，build 出错时框架**先**调用 `FlutterError.onError` 上报，**再**调用 `ErrorWidget.builder` 生成替代 UI（两者通常收到同一个 `FlutterErrorDetails`）
 
-API 文档：<https://api.flutter.dev/flutter/widgets/ErrorWidget/builder.html>
+API 文档，<https://api.flutter.dev/flutter/widgets/ErrorWidget/builder.html>
 
 ---
 
 ## 2. runZonedGuarded 的现状定位
 
-`runZonedGuarded` 仍然是 Dart 的 Zone 工具，但在 Flutter app 的全局错误处理上 **不再是官方推荐路径**，原因：
+`runZonedGuarded` 仍然是 Dart 的 Zone 工具，但在 Flutter app 的全局错误处理上 **不再是官方推荐路径**，原因。
 
 - Flutter 已提供更明确、可维护的入口（`FlutterError.onError` + `PlatformDispatcher.onError`）。
 - Zone 只能捕获 **Zone 内的 Future/微任务错误**，容易造成覆盖误判。
 - 主 isolate 中不在 Flutter 回调栈上的错误由 `PlatformDispatcher.onError` 兜底；原生层（Kotlin/Swift/Objective-C）的崩溃则不经过 Dart，需要原生 SDK 或原生 handler 处理。
 
-结论：**优先使用官方入口，runZonedGuarded 只在有明确 Zone 需求时作为补充。**
+**优先使用官方入口，runZonedGuarded 只在有明确 Zone 需求时作为补充。**
 
 ---
 
@@ -112,9 +112,9 @@ class MyApp extends StatelessWidget {
 
 ## 4. 典型错误分类与入口对应
 
-- **Flutter 框架错误**：`FlutterError.onError`
-- **异步回调/插件错误（Dart 侧、主 isolate）**：`PlatformDispatcher.instance.onError`
-- **build 阶段异常 UI**：`ErrorWidget.builder`
+- Flutter 框架错误（`FlutterError.onError`）
+- 异步回调/插件错误（Dart 侧、主 isolate），`PlatformDispatcher.instance.onError`
+- build 阶段异常 UI（`ErrorWidget.builder`）
 
 ---
 
@@ -140,7 +140,7 @@ class MyApp extends StatelessWidget {
 
 ### 7.1 runZonedGuarded 的完整参数
 
-`runZonedGuarded` 是 Dart Zone 机制的核心入口，签名如下（Dart SDK `lib/async/zone_api.dart`）：
+`runZonedGuarded` 是 Dart Zone 机制的核心入口，签名如下（Dart SDK `lib/async/zone_api.dart`）。
 
 ```dart
 R? runZonedGuarded<R>(
@@ -151,7 +151,7 @@ R? runZonedGuarded<R>(
 })
 ```
 
-三个可选参数各有用途：
+三个可选参数各有用途。
 
 | 参数 | 作用 |
 |------|------|
@@ -159,11 +159,11 @@ R? runZonedGuarded<R>(
 | `zoneSpecification` | Zone 行为定制，可以拦截回调、定时器、print 等 |
 | `onError`（位置参数） | Zone 内未捕获错误的回调 |
 
-> 注意：`onError` 会收到 **两类错误**——`body()` 中同步抛出的错误，以及 Zone 内注册的异步回调（Future/微任务/Timer）中未捕获的错误。SDK 源码里前者是直接 try/catch 转发给 `onError`，后者是通过覆盖新 Zone 的 `handleUncaughtError` 实现。这也是 `runZonedGuarded` 与 `runZoned` 的核心区别：`runZoned` 不做这层捕获，body 的同步错误会正常向外抛。
+> `onError` 会收到 **两类错误**。`body()` 中同步抛出的错误，以及 Zone 内注册的异步回调（Future/微任务/Timer）中未捕获的错误。SDK 源码里前者是直接 try/catch 转发给 `onError`，后者是通过覆盖新 Zone 的 `handleUncaughtError` 实现。这也是 `runZonedGuarded` 与 `runZoned` 的核心区别。`runZoned` 不做这层捕获，body 的同步错误会正常向外抛。
 >
-> 因为 body 同步抛错时函数只能返回 `null`，所以返回类型是 `R?` 而不是 `R`。
+> body 同步抛错时，函数会返回 `null`。所以返回类型需要标成 `R?`，单独的 `R` 无法表达这个分支。
 
-官方背景资料（Zones 文章）：<https://dart.dev/articles/libraries/zones>
+官方背景资料（Zones 文章）。<https://dart.dev/articles/libraries/zones>
 
 ### 7.2 ZoneValues 依赖注入
 
@@ -226,7 +226,7 @@ class Logger {
 enum LogLevel { debug, info, warn, error }
 ```
 
-这套机制的行为有几个特点：
+这套机制的行为有几个特点。
 
 - `Zone.current[key]` 返回的是当前 Zone 及其父 Zone 链中找到的第一个值
 - 子 Zone 可以**覆盖**父 Zone 的值（就近原则）
@@ -320,7 +320,7 @@ void main() {
 final _stopwatchKey = Object();
 ```
 
-**运行输出**（Dart 3.11）：
+运行输出（Dart 3.11）：
 
 ```
 [拦截] [Zone] 注册回调
@@ -340,13 +340,13 @@ final _stopwatchKey = Object();
 
 这份输出里有三个细节：
 
-- **所有输出都带 `[拦截]` 前缀**：ZoneSpecification 的处理函数本身也在该 Zone 的动态作用域内执行，其中的 `print` 同样会走 `print` 拦截器。
-- **"注册回调"先于"调度微任务"/"创建定时器"出现**：`scheduleMicrotask` 和 `Timer` 的底层实现会先通过 `bindCallbackGuarded` 把回调绑定到当前 Zone（这一步触发 `registerCallback`），然后才走到我们自定义的 `scheduleMicrotask`/`createTimer` 拦截器。
-- **每个回调触发了两次"注册回调"、两次"回调耗时"**：一次来自 `bindCallback` 的绑定层，一次来自根 Zone 调度层的再次注册，所以微任务和定时器各被包了两层。
+- 所有输出都带 `[拦截]` 前缀。ZoneSpecification 的处理函数本身也在该 Zone 的动态作用域内执行，其中的 `print` 同样会走 `print` 拦截器。
+- "注册回调"先于"调度微任务"/"创建定时器"出现，`scheduleMicrotask` 和 `Timer` 的底层实现会先通过 `bindCallbackGuarded` 把回调绑定到当前 Zone（这一步触发 `registerCallback`），然后才走到我们自定义的 `scheduleMicrotask`/`createTimer` 拦截器。
+- 每个回调触发了两次"注册回调"、两次"回调耗时"，一次来自 `bindCallback` 的绑定层，一次来自根 Zone 调度层的再次注册，所以微任务和定时器各被包了两层。
 
 ### 7.4 runZonedGuarded 仍有价值的场景
 
-即使官方推荐 `PlatformDispatcher.onError`，以下场景中 `runZonedGuarded` 仍然不可替代：
+即使官方推荐 `PlatformDispatcher.onError`，以下场景中 `runZonedGuarded` 仍然不可替代。
 
 #### 场景一：需要依赖注入（zoneValues）
 
@@ -389,7 +389,7 @@ class SomeWidget extends StatelessWidget {
 
 #### 场景二：需要自定义 Zone 行为（zoneSpecification）
 
-例如在测试环境中拦截所有 `print` 输出、在生产环境中给所有定时器加监控：
+例如在测试环境中拦截所有 `print` 输出、在生产环境中给所有定时器加监控。
 
 ```dart
 ZoneSpecification createProductionSpec() {
@@ -433,7 +433,7 @@ void main() {
 // 输出：内层 onError 捕获: Exception: 内层错误
 ```
 
-**嵌套规则**：内层 Zone 的 `onError` 优先捕获错误，外层 Zone 的 `onError` 不会收到该错误。只有当内层**不是错误 Zone**（比如用的是 `runZoned` 而非 `runZonedGuarded`，没有覆盖 `handleUncaughtError`），或内层 `onError` 自身**又抛出了新错误**时，错误才会传播到外层。
+嵌套规则，内层 Zone 的 `onError` 优先捕获错误，外层 Zone 的 `onError` 不会收到该错误。只有当内层**不是错误 Zone**（例如用 `runZoned` 创建后没有覆盖 `handleUncaughtError`，`runZonedGuarded` 则会覆盖这一回调），或内层 `onError` 自身**又抛出了新错误**时，错误才会传播到外层。
 
 #### 场景四：在特定 Zone 中执行代码
 
@@ -557,7 +557,7 @@ class MyApp extends StatelessWidget {
 
 #### Sentry 上下文配置
 
-在用户登录或关键操作时，设置用户信息和上下文：
+在用户登录或关键操作时，设置用户信息和上下文。
 
 ```dart
 class SentryHelper {
@@ -758,7 +758,7 @@ void onUserLogin(User user) {
 
 ### 8.3 同时使用 Sentry + Crashlytics
 
-某些场景下需要同时接入两个平台（例如 Sentry 用于实时告警、Crashlytics 用于 Firebase 生态集成）：
+某些场景下需要同时接入两个平台（例如 Sentry 用于实时告警、Crashlytics 用于 Firebase 生态集成）。
 
 ```dart
 // 错误分发器：同时上报到两个平台
@@ -925,7 +925,7 @@ void _workerEntryPoint(SendPort mainSendPort) {
 }
 ```
 
-**`Isolate.spawn` 关键参数说明**：
+`Isolate.spawn` 关键参数说明
 
 | 参数 | 说明 |
 |------|------|
@@ -982,7 +982,7 @@ int _riskyComputation(int value) {
 }
 ```
 
-**`compute()` 的局限性**：
+`compute()` 的局限性
 
 | 局限 | 说明 |
 |------|------|
@@ -991,7 +991,7 @@ int _riskyComputation(int value) {
 | 无双向通信 | 主 Isolate 无法在计算过程中发送消息给子 Isolate |
 | Isolate 复用 | 每次调用创建新 Isolate，频繁调用有开销 |
 
-多参数的 workaround：
+多参数的 workaround。
 
 ```dart
 // 方法一：用 Record（Dart 3.0+）
@@ -1097,10 +1097,10 @@ void main() {
 
 #### 可序列化的错误对象
 
-Isolate 间能传什么对象，取决于两个 Isolate 是否共享同一份代码（同一 isolate group）：
+Isolate 间能传什么对象，取决于两个 Isolate 是否共享同一份代码（同一 isolate group）。
 
-- **`Isolate.spawn`（同组，也是 `compute` 的方式）**：几乎任何对象都能发送（`Exception`、`StackTrace`、自定义异常、闭包都可以），发送时会被**拷贝**。真正不能发的是携带原生资源的对象：`Socket`、`ReceivePort`、`DynamicLibrary`、`Finalizer` 等。
-- **`Isolate.spawnUri`（不同组）**：只能发基本类型及其容器——`null`、`bool`、`int`、`double`、`String`、由它们组成的 List/Map/Set、`SendPort`、`TransferableTypedData` 等。自定义异常对象发不过去，需要先 `toString()` 转成字符串。
+- `Isolate.spawn`（同组，也是 `compute` 的方式），几乎任何对象都能发送（`Exception`、`StackTrace`、自定义异常、闭包都可以），发送时会被**拷贝**。真正不能发的是携带原生资源的对象。`Socket`、`ReceivePort`、`DynamicLibrary`、`Finalizer` 等。
+- `Isolate.spawnUri`（不同组）。只能发基本类型及其容器。`null`、`bool`、`int`、`double`、`String`、由它们组成的 List/Map/Set、`SendPort`、`TransferableTypedData` 等。自定义异常对象发不过去，需要先 `toString()` 转成字符串。
 
 ```dart
 // ✅ 同组（Isolate.spawn/compute）—— 对象直接发送（拷贝）
@@ -1125,7 +1125,7 @@ class BadException implements Exception {
 
 ### 9.4 多 Isolate 错误汇总上报
 
-在实际项目中可能有多个 Isolate 同时工作，需要一个统一的错误收集机制：
+在实际项目中可能有多个 Isolate 同时工作，需要一个统一的错误收集机制。
 
 ```dart
 import 'dart:async';
@@ -1237,7 +1237,7 @@ class _IsolateErrorRecord {
 }
 ```
 
-使用示例：
+使用示例。
 
 ```dart
 void main() async {
@@ -1286,7 +1286,7 @@ void _worker2(SendPort mainSendPort) {
 
 #### Isolate.addOnExitListener()
 
-`addOnExitListener` 是 **Isolate 实例方法**（没有对应的静态方法），最直接的方式还是在 `Isolate.spawn` 时传 `onExit` 参数：
+`addOnExitListener` 是 **Isolate 实例方法**（没有对应的静态方法），最直接的方式还是在 `Isolate.spawn` 时传 `onExit` 参数。
 
 ```dart
 void main() {
@@ -1311,7 +1311,7 @@ void _worker(_) {
 }
 ```
 
-也可以在拿到 Isolate 实例后再补挂监听（`addOnExitListener` 的可选参数 `response` 会作为退出消息发出）：
+也可以在拿到 Isolate 实例后再补挂监听（`addOnExitListener` 的可选参数 `response` 会作为退出消息发出）。
 
 ```dart
 void mainAlt() async {
@@ -1327,11 +1327,11 @@ void mainAlt() async {
 }
 ```
 
-> 注意：Isolate 是并发运行的，事后补挂监听有可能赶不上——子 Isolate 可能在监听建立前就退出了。要可靠监听，用 spawn 的 `onExit` 参数，或者下面 `setErrorsFatal` 示例中"先 paused 再恢复"的方式。
+> Isolate 是并发运行的，事后补挂监听有可能赶不上。子 Isolate 可能在监听建立前就退出了。要可靠监听，用 spawn 的 `onExit` 参数，或者下面 `setErrorsFatal` 示例中"先 paused 再恢复"的方式。
 
 #### Isolate.setErrorsFatal()
 
-控制错误是否致命，最可靠的方式是 spawn 的 `errorsAreFatal` 参数。运行期动态修改要用实例方法 `isolate.setErrorsFatal()`，但它要求持有该 Isolate 的 `terminateCapability`。`Isolate.spawn` 返回的实例**无论是否传 `paused: true`，都带有 `pauseCapability` 和 `terminateCapability`**；`paused: true` 的真正作用是让子 Isolate 在你完成 `setErrorsFatal`、`addErrorListener` 这类控制调用之前不开始运行——官方文档提醒：不以 paused 状态启动时，子 Isolate 可能在这些方法生效前就已经退出：
+控制错误是否致命，最可靠的方式是 spawn 的 `errorsAreFatal` 参数。运行期动态修改要用实例方法 `isolate.setErrorsFatal()`，但它要求持有该 Isolate 的 `terminateCapability`。`Isolate.spawn` 返回的实例**无论是否传 `paused: true`，都带有 `pauseCapability` 和 `terminateCapability`**；`paused: true` 的真正作用是让子 Isolate 在你完成 `setErrorsFatal`、`addErrorListener` 这类控制调用之前不开始运行。官方文档提醒。不以 paused 状态启动时，子 Isolate 可能在这些方法生效前就已经退出。
 
 ```dart
 void main() async {
@@ -1411,7 +1411,7 @@ void _worker(_) {
 └──────────────────┘   └──────────────────┘
 ```
 
-**核心原则**：
+核心原则
 
 - 每个 Isolate 有独立的 Zone，错误处理互不干扰
 - 子 Isolate 的错误**不会自动传播**到主 Isolate，必须通过 `SendPort` 手动传递
@@ -1420,4 +1420,4 @@ void _worker(_) {
 
 ---
 
-这版内容与官方文档保持一致：**以 FlutterError + PlatformDispatcher 为主，runZonedGuarded 仅作为补充，不再作为推荐主入口**。
+这版内容与官方文档保持一致。**以 FlutterError + PlatformDispatcher 为主，runZonedGuarded 仅作为补充，不再作为推荐主入口**。

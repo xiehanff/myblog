@@ -1,6 +1,6 @@
 # Flutter RenderObject 深度解析：源码机制、布局协议与自定义 RenderObject 实战
 
-> 面向 Flutter 程序员的系统化长文：从 Flutter 渲染体系、源码调用链、布局协议、绘制流程、命中测试、自定义 `RenderObject`、性能优化与工程实践等角度，完整理解 Flutter UI 最底层的核心机制，而不只是介绍 `RenderObject` 是什么。
+> 从源码看 `RenderObject` 如何参与 Flutter 的布局、绘制和命中测试，后面还有自定义 `RenderObject` 和性能排查的例子。
 
 ---
 
@@ -43,7 +43,7 @@
 
 # 1. 为什么必须理解 RenderObject
 
-在日常 Flutter 开发中，大多数时候我们只接触 `Widget`：
+在日常 Flutter 开发中，大多数时候我们只接触 `Widget`。
 
 ```dart
 Container(
@@ -53,16 +53,16 @@ Container(
 )
 ```
 
-看起来 Flutter UI 是由 Widget 构成的，但严格来说：
+看起来 Flutter UI 是由 Widget 构成的，但严格来说。
 
 > Widget 只是配置描述，真正参与布局、绘制、命中测试、语义构建的是 RenderObject。
 
-也就是说，Flutter 屏幕上真正“有尺寸、有位置、能绘制、能响应事件”的对象是 `RenderObject`，而不是 `Widget`。
+Flutter 的 `RenderObject` 保存文本或控件的尺寸、位置，负责绘制和命中测试。`Widget` 提供用于更新它的配置。
 
-理解 RenderObject 能解决以下问题：
+理解 RenderObject 能解决以下问题。
 
 1. 为什么 `Container` 只是语法糖？
-2. 为什么父组件 `setState` 后，子组件可能只是更新 Widget，而不是销毁 State？
+2. 为什么父组件 `setState` 后，子组件更新了 Widget 配置，State 却可以保留？
 3. 为什么有些布局报错是 `RenderBox was not laid out`？
 4. 为什么 `Expanded` 只能放在 `Flex` 里面？
 5. 为什么 `ListView`、`CustomScrollView` 使用的是 Sliver 布局体系？
@@ -76,7 +76,7 @@ Container(
 
 # 2. Flutter 三棵树：Widget / Element / RenderObject
 
-Flutter 运行时最重要的是三棵树：
+Flutter 运行时需要留意三棵树。
 
 ```text
 Widget Tree       配置树，不可变，描述 UI 应该是什么样
@@ -86,7 +86,7 @@ RenderObject Tree 渲染树，可变，负责布局、绘制、命中测试
 
 ## 2.1 Widget Tree
 
-Widget 是不可变配置对象：
+Widget 是不可变配置对象。
 
 ```dart
 class Text extends StatelessWidget {
@@ -98,7 +98,7 @@ class Text extends StatelessWidget {
 
 Widget 本身不负责真正绘制文字。
 
-它只是描述：
+它只是描述。
 
 ```text
 这里应该有一个 Text，内容是 xxx，样式是 yyy。
@@ -108,7 +108,7 @@ Widget 本身不负责真正绘制文字。
 
 Element 是 Widget 的运行时实例。
 
-它负责：
+它负责以下工作。
 
 1. 持有当前 Widget；
 2. 维护父子关系；
@@ -117,7 +117,7 @@ Element 是 Widget 的运行时实例。
 5. 决定复用还是销毁；
 6. 把 Widget 配置同步给 RenderObject。
 
-典型关系：
+典型关系如下。
 
 ```text
 Widget  createElement()  Element
@@ -130,19 +130,19 @@ Element 可持有 RenderObject
 
 RenderObject 是渲染树节点。
 
-它负责：
+它负责以下工作。
 
-1. layout：计算尺寸和位置；
-2. paint：绘制内容；
-3. compositing：合成层；
-4. hitTest：命中测试；
-5. semantics：无障碍语义；
-6. coordinate transform：坐标转换；
+1. layout，计算尺寸和位置；
+2. paint，绘制内容；
+3. compositing。合成层；
+4. hitTest，命中测试；
+5. semantics，无障碍语义；
+6. coordinate transform。坐标转换；
 7. dirty 标记和刷新调度。
 
 不是每一个 Widget 都对应一个 RenderObject。
 
-例如：
+看一个例子。
 
 ```dart
 StatelessWidget
@@ -155,7 +155,7 @@ MediaQuery
 
 这些通常不直接创建 RenderObject。
 
-真正创建 RenderObject 的 Widget 通常是：
+在 Widget 层，创建 RenderObject 的工作由下列类负责。
 
 ```dart
 RenderObjectWidget
@@ -170,7 +170,7 @@ RenderObjectWidget
 
 `RenderObject` 是 Flutter 渲染体系中的抽象基类。
 
-简化理解：
+简化理解。
 
 ```dart
 abstract class RenderObject extends AbstractNode with DiagnosticableTreeMixin {
@@ -186,7 +186,7 @@ abstract class RenderObject extends AbstractNode with DiagnosticableTreeMixin {
 
 RenderObject 本身并不限定使用哪种布局协议。
 
-Flutter 中最常见的两大 RenderObject 分支是：
+Flutter 最常用的 RenderObject 子类对应盒布局和 sliver 布局。
 
 ```text
 RenderObject
@@ -196,13 +196,13 @@ RenderObject
 
 ## 3.1 RenderObject 不是 Widget
 
-Widget 是描述：
+Widget 是描述。
 
 ```text
 我要一个宽 100、高 100 的红色盒子。
 ```
 
-RenderObject 是执行者：
+RenderObject 是执行者。
 
 ```text
 我收到父节点约束后，计算出自己的 size，然后在画布上画一个红色矩形。
@@ -232,7 +232,7 @@ RenderObject 更新字段
 
 # 4. RenderObject 在 Flutter 渲染管线中的位置
 
-Flutter 一帧大致经历以下阶段：
+Flutter 一帧大致经历下面几个阶段。
 
 ```text
 输入事件 / setState / animation tick
@@ -252,7 +252,7 @@ composite frame
 GPU rasterization
 ```
 
-RenderObject 主要参与：
+RenderObject 主要参与。
 
 ```text
 layout
@@ -262,14 +262,14 @@ hitTest
 semantics
 ```
 
-Widget 主要参与：
+Widget 主要参与。
 
 ```text
 build
 configuration diff
 ```
 
-Element 主要参与：
+Element 主要参与。
 
 ```text
 mount
@@ -281,13 +281,13 @@ RenderObject 绑定
 
 RenderObject 的 dirty 机制是 Flutter 高性能渲染的重要基础。
 
-当某个 RenderObject 的尺寸需要重新计算时，不需要整棵树全部 layout，而是标记对应节点：
+当某个 RenderObject 的尺寸需要重新计算时，不需要整棵树全部 layout，而是标记对应节点。
 
 ```dart
 markNeedsLayout();
 ```
 
-当某个 RenderObject 的绘制内容变了，但尺寸没变，只需要：
+当某个 RenderObject 的绘制内容变了，但尺寸没变，只需要。
 
 ```dart
 markNeedsPaint();
@@ -299,7 +299,7 @@ markNeedsPaint();
 
 # 5. 从 setState 到 RenderObject 更新的完整链路
 
-假设有如下代码：
+用下面这个页面看一次更新如何进入渲染管线。
 
 ```dart
 class DemoPage extends StatefulWidget {
@@ -325,7 +325,7 @@ class _DemoPageState extends State<DemoPage> {
 }
 ```
 
-当调用：
+当页面调用 setState 后，框架会走到下面这个入口。
 
 ```dart
 setState(() {
@@ -365,7 +365,6 @@ PipelineOwner.flushLayout / flushPaint
 屏幕更新
 ```
 
-注意：
 
 > setState 不等于立即 layout，也不等于立即 paint。它只是把 Element 标记为需要 rebuild。
 
@@ -375,17 +374,17 @@ PipelineOwner.flushLayout / flushPaint
 
 # 6. RenderObject 的核心职责
 
-RenderObject 的职责可以分为五类。
+RenderObject 在框架内承担五类工作。
 
 ## 6.1 布局 layout
 
-布局阶段决定：
+布局阶段决定。
 
 1. 自己多大；
 2. 子节点多大；
 3. 子节点放在哪里。
 
-在 RenderBox 中，布局结果是：
+RenderBox 最终把布局结果保存在 size 中。
 
 ```dart
 Size size;
@@ -397,14 +396,14 @@ Size size;
 
 ## 6.2 绘制 paint
 
-绘制阶段决定：
+绘制阶段决定。
 
 1. 画什么；
 2. 画在哪里；
 3. 是否使用 layer；
 4. 是否裁剪、变换、透明、缓存。
 
-典型方法：
+典型方法。
 
 ```dart
 @override
@@ -418,7 +417,7 @@ void paint(PaintingContext context, Offset offset) {
 
 命中测试决定指针事件是否落在当前节点或子节点上。
 
-典型方法：
+典型方法。
 
 ```dart
 @override
@@ -429,7 +428,7 @@ bool hitTestSelf(Offset position) => true;
 
 ## 6.4 合成 compositing
 
-有些渲染效果需要独立 layer：
+有些渲染效果需要独立 layer。
 
 1. opacity；
 2. transform；
@@ -466,7 +465,7 @@ RenderObject 会参与合成位计算。
 
 `RenderBox` 是 Flutter 最常用的二维盒模型。
 
-它使用：
+它接收盒约束并以尺寸作为布局结果。
 
 ```dart
 BoxConstraints
@@ -482,7 +481,7 @@ Offset
 父节点决定子节点 Offset
 ```
 
-常见 RenderBox：
+常见 RenderBox。
 
 ```text
 RenderPadding
@@ -501,14 +500,14 @@ RenderImage
 
 `RenderSliver` 用于滚动视口。
 
-它不使用普通的 `Size` 作为主要布局结果，而是使用：
+sliver 布局有自己的输入约束和几何结果，普通 `Size` 只用于盒布局。
 
 ```dart
 SliverConstraints
 SliverGeometry
 ```
 
-它关心：
+它关心。
 
 1. 滚动方向；
 2. 当前滚动偏移；
@@ -517,7 +516,7 @@ SliverGeometry
 5. 最大滚动范围；
 6. 当前 paint extent。
 
-常见 RenderSliver：
+常见 RenderSliver。
 
 ```text
 RenderSliverList
@@ -529,19 +528,18 @@ RenderSliverAppBar 相关实现
 
 `ListView` 底层走的是 Sliver 体系，并非简单的 Column。
 
-想系统了解如何编写 RenderObject / RenderBox 子类，官方类文档中的 "Writing a subclass" 章节是最权威的指南：[RenderObject](https://api.flutter.dev/flutter/rendering/RenderObject-class.html)、[RenderBox](https://api.flutter.dev/flutter/rendering/RenderBox-class.html)。
+想系统了解如何编写 RenderObject / RenderBox 子类，官方类文档中的 "Writing a subclass" 章节是最权威的指南。[RenderObject](https://api.flutter.dev/flutter/rendering/RenderObject-class.html)、[RenderBox](https://api.flutter.dev/flutter/rendering/RenderBox-class.html)。
 
 ---
 
 # 8. Box 布局协议：Constraints go down, Sizes go up
 
-Flutter Box 布局最经典的一句话：
+Flutter Box 布局最经典的一句话。
 
 ```text
 Constraints go down. Sizes go up. Parent sets position.
 ```
 
-翻译为：
 
 ```text
 约束向下传递。
@@ -553,7 +551,7 @@ Constraints go down. Sizes go up. Parent sets position.
 
 ## 8.1 BoxConstraints
 
-`BoxConstraints` 包含四个值：
+`BoxConstraints` 包含四个值。
 
 ```dart
 class BoxConstraints extends Constraints {
@@ -564,7 +562,7 @@ class BoxConstraints extends Constraints {
 }
 ```
 
-它表达的是一个范围：
+它表达的是一个范围。
 
 ```text
 minWidth  <= width  <= maxWidth
@@ -575,13 +573,13 @@ minHeight <= height <= maxHeight
 
 ### tight constraint
 
-紧约束：最小值等于最大值。
+紧约束，最小值等于最大值。
 
 ```dart
 BoxConstraints.tight(Size(100, 100))
 ```
 
-含义：
+含义。
 
 ```text
 你必须是 100 x 100。
@@ -589,13 +587,13 @@ BoxConstraints.tight(Size(100, 100))
 
 ### loose constraint
 
-松约束：最小值为 0，最大值有限。
+松约束，最小值为 0，最大值有限。
 
 ```dart
 BoxConstraints.loose(Size(300, 300))
 ```
 
-含义：
+含义。
 
 ```text
 你最大不能超过 300 x 300，但可以更小。
@@ -603,7 +601,7 @@ BoxConstraints.loose(Size(300, 300))
 
 ### unbounded constraint
 
-无界约束：最大值为 infinity。
+无界约束，最大值为 infinity。
 
 ```text
 maxHeight = double.infinity
@@ -611,7 +609,7 @@ maxHeight = double.infinity
 
 常见于滚动方向。
 
-例如：
+看一个例子。
 
 ```dart
 SingleChildScrollView(
@@ -623,25 +621,23 @@ SingleChildScrollView(
 
 ## 8.3 为什么会出现 RenderBox was not laid out
 
-典型错误：
+典型错误。
 
 ```text
 RenderBox was not laid out
 ```
 
-本质通常是：
+原因通常是布局流程没有给当前节点写入尺寸。
 
 ```text
 某个 RenderBox 在 layout 阶段没有设置 size。
 ```
 
-自定义 RenderBox 中，如果 `performLayout` 没有写：
+自定义 RenderBox 如果在 `performLayout` 中确定尺寸，就要在该方法里给 size 赋值。遗漏赋值会触发上述错误。
 
 ```dart
 size = ...;
 ```
-
-就会报错。
 
 另外，如果父子约束协议不成立，也可能导致子节点没有合法 layout。
 
@@ -649,13 +645,13 @@ size = ...;
 
 # 9. RenderBox 布局源码机制
 
-RenderBox 的布局入口通常是：
+下面是父节点发起子节点布局的常见写法。
 
 ```dart
 child.layout(constraints, parentUsesSize: true);
 ```
 
-`layout` 方法的大致逻辑可以抽象为（对照 3.41 源码 `rendering/object.dart`）：
+`layout` 方法的大致逻辑可以抽象为（对照 3.41 源码 `rendering/object.dart`）。
 
 ```dart
 void layout(Constraints constraints, {bool parentUsesSize = false}) {
@@ -684,7 +680,7 @@ void layout(Constraints constraints, {bool parentUsesSize = false}) {
 }
 ```
 
-真实源码更复杂（异常捕获、timeline、debug 断言等），但主流程是：
+源码还有异常捕获、timeline 和 debug 断言。下图只标出这条布局路径的主要步骤。
 
 ```text
 先更新 relayout boundary 判定
@@ -693,19 +689,19 @@ sizedByParent 时先 performResize 再 performLayout
 结束后清除 _needsLayout 并 markNeedsPaint
 ```
 
-注意第 2 步：`_needsLayout` 去重加上“constraints 相同就早退”，保证了同一个 child 在一帧内即使被 layout 多次也只真正计算一次；而 constraints 变了就必然重新布局。
+注意第 2 步，`_needsLayout` 去重加上“constraints 相同就早退”，保证了同一个 child 在一帧内即使被 layout 多次也只真正计算一次；而 constraints 变了就必然重新布局。
 
 ## 9.1 sizedByParent
 
-`sizedByParent` 表示：
+`sizedByParent` 标记节点能否只凭父节点给出的约束决定尺寸。
 
 ```text
 当前 RenderObject 的 size 是否只由父节点给的 constraints 决定。
 ```
 
-如果为 true，必须遵守一条约定：尺寸只能在 `performResize` 里确定，`performLayout` 不得再修改尺寸。
+如果为 true，必须遵守一条约定。尺寸只能在 `performResize` 里确定，`performLayout` 不得再修改尺寸。
 
-在 3.41 中，`RenderBox.performResize` 的默认实现就是调用 dry layout：
+在 3.41 中，`RenderBox.performResize` 的默认实现就是调用 dry layout。
 
 ```dart
 @override
@@ -716,7 +712,7 @@ void performResize() {
 }
 ```
 
-所以现在的惯用写法是只覆写 `computeDryLayout`，连 `performResize` 都不必覆写：
+所以现在的惯用写法是只覆写 `computeDryLayout`，连 `performResize` 都不必覆写。
 
 ```dart
 @override
@@ -728,7 +724,7 @@ Size computeDryLayout(BoxConstraints constraints) {
 }
 ```
 
-适合：
+可以用在以下场景。
 
 1. 固定填满父约束；
 2. 不需要根据子节点尺寸决定自己尺寸；
@@ -736,7 +732,7 @@ Size computeDryLayout(BoxConstraints constraints) {
 
 ## 9.2 performLayout
 
-大多数自定义 RenderBox 都会重写：
+大多数自定义 RenderBox 都会重写。
 
 ```dart
 @override
@@ -747,7 +743,7 @@ void performLayout() {
 }
 ```
 
-例如：
+看一个例子。
 
 ```dart
 @override
@@ -762,7 +758,7 @@ void performLayout() {
 }
 ```
 
-必须注意：
+必须
 
 > 只要 `parentUsesSize: true`，父节点就表示自己的布局依赖子节点 size。
 
@@ -770,21 +766,21 @@ void performLayout() {
 
 ## 9.3 relayoutBoundary：布局脏标记的隔离边界
 
-`layout` 伪代码第 1 步的那行判定，是 Flutter 布局性能的核心机制之一。对照 3.41 源码：
+`layout` 伪代码第 1 步可以跳过不需要重排的节点。下面用 3.41 源码对照这个短路条件。
 
 ```dart
 _isRelayoutBoundary =
     !parentUsesSize || sizedByParent || constraints.isTight || parent == null;
 ```
 
-只要满足四个条件之一，当前节点就是自己的 relayout boundary（重布局边界）：
+只要满足四个条件之一，当前节点就是自己的 relayout boundary（重布局边界）。
 
 1. 父节点布局不依赖自己的 size（`parentUsesSize` 为 false）；
 2. 自己的尺寸只由约束决定（`sizedByParent` 为 true）；
 3. 约束是紧约束（`constraints.isTight`），自己根本没有尺寸可选；
 4. 自己是根节点（`parent == null`）。
 
-relayout boundary 的意义在 `markNeedsLayout` 的传播路径上（3.41 源码，省略了 assert 与 debug 日志）：
+relayout boundary 的意义在 `markNeedsLayout` 的传播路径上（3.41 源码，省略了 assert 与 debug 日志）。
 
 ```dart
 void markNeedsLayout() {
@@ -803,7 +799,7 @@ void markNeedsLayout() {
 }
 ```
 
-整理成流程：
+整理成流程如下。
 
 ```text
 markNeedsLayout()
@@ -814,9 +810,9 @@ markNeedsLayout()
         → 一路向上，直到某个祖先 boundary 为止
 ```
 
-也就是说：某个节点尺寸变化时，脏标记会向上传播；但传播到最近的 relayout boundary 就会停止，boundary 之外的祖先不会被牵连重排。这就是“子节点脏了不会导致整棵树重排”的机制保证。
+某个节点尺寸变化时，脏标记会向上传播；但传播到最近的 relayout boundary 就会停止，boundary 之外的祖先不会被牵连重排。这就是“子节点脏了不会导致整棵树重排”的机制保证。
 
-这里也把 `parentUsesSize` 的语义闭环了：父节点调用 `child.layout` 时传 `parentUsesSize: false`，等于声明“子节点尺寸变化与我无关”，因此子节点自己就是 boundary；反之，子节点的脏必须先弄脏父节点。这正是前文“读了 child.size 却没传 parentUsesSize”这类 bug 的根源——协议被破坏后，子节点尺寸变了却没人负责重新布局父节点。
+这里也把 `parentUsesSize` 的语义闭环了。父节点调用 `child.layout` 时传 `parentUsesSize: false`，等于声明“子节点尺寸变化与我无关”，因此子节点自己就是 boundary；反之，子节点的脏必须先弄脏父节点。这正是前文“读了 child.size 却没传 parentUsesSize”这类 bug 的根源。协议被破坏后，子节点尺寸变了却没人负责重新布局父节点。
 
 ---
 
@@ -826,14 +822,14 @@ markNeedsLayout()
 
 `performLayout` 是真实布局，会改变 RenderObject 状态。
 
-它可以：
+它可以。
 
 1. 调用 child.layout；
 2. 设置 size；
 3. 设置 child parentData.offset；
 4. 更新布局缓存。
 
-示例：
+下面是一个例子。
 
 ```dart
 @override
@@ -849,7 +845,7 @@ void performLayout() {
 
 它用于在不真正修改布局状态的情况下，询问一个 RenderBox 在某个约束下会有多大。
 
-典型特征：
+典型特征。
 
 ```dart
 @override
@@ -858,7 +854,7 @@ Size computeDryLayout(BoxConstraints constraints) {
 }
 ```
 
-它不能产生副作用：
+它不能产生副作用。
 
 ```text
 不能修改 size
@@ -866,7 +862,7 @@ Size computeDryLayout(BoxConstraints constraints) {
 不能依赖真实 layout 状态
 ```
 
-框架调用它的公共入口是 `getDryLayout(constraints)`（3.41 中该方法还会按约束缓存结果，同一约束不会重复计算）。如果 dry layout 依赖子节点的尺寸，必须调用子节点的 `getDryLayout`，而不是去读子节点上一次真实布局留下的 `size`：
+框架调用它的公共入口是 `getDryLayout(constraints)`（3.41 中该方法还会按约束缓存结果，同一约束不会重复计算）。如果 dry layout 依赖子节点的尺寸，要调用子节点的 `getDryLayout`。`size` 保存的是上一次真实布局的结果，在当前约束下未必适用。
 
 ```dart
 @override
@@ -887,9 +883,9 @@ Flutter 中很多布局需要提前测量尺寸，例如：
 3. 父节点进行布局决策时的预估；
 4. 框架内部组件（RenderFlex、AnimatedSize、RotatedBox 等都会调用 getDryLayout）。
 
-如果自定义 RenderBox 不覆写 `computeDryLayout`，3.41 的默认实现会在 debug 模式报告 "The xxx class does not implement computeDryLayout"，然后返回 `Size.zero`（见 `rendering/box.dart`）——不会直接崩溃，但所有依赖 dry 测量的调用方都会拿到错误（零）尺寸，进而引发布局异常。
+如果自定义 RenderBox 不覆写 `computeDryLayout`，3.41 的默认实现会在 debug 模式报告 "The xxx class does not implement computeDryLayout"，然后返回 `Size.zero`（见 `rendering/box.dart`）。不会直接崩溃，但所有依赖 dry 测量的调用方都会拿到错误（零）尺寸，进而引发布局异常。
 
-另外注意区分：IntrinsicWidth / IntrinsicHeight 走的是另一套 intrinsic 协议（`computeMinIntrinsicWidth` 等方法），与 dry layout 是并列的两套“只测量、不落地”的协议，自定义时常常需要一并实现。
+另外注意区分，IntrinsicWidth / IntrinsicHeight 走的是另一套 intrinsic 协议（`computeMinIntrinsicWidth` 等方法），与 dry layout 是并列的两套“只测量、不落地”的协议，自定义时常常需要一并实现。
 
 ---
 
@@ -899,7 +895,7 @@ Flutter 中很多布局需要提前测量尺寸，例如：
 
 ## 11.1 constraints
 
-父节点通过 constraints 告诉子节点：
+父节点通过 constraints 告诉子节点。
 
 ```text
 你能多大。
@@ -914,7 +910,7 @@ child.layout(
 
 ## 11.2 size
 
-子节点通过 size 告诉父节点：
+子节点通过 size 告诉父节点。
 
 ```text
 我最终多大。
@@ -934,7 +930,7 @@ parentUsesSize: true
 
 父节点通过 `ParentData` 存储子节点相关的父级布局数据。
 
-例如：
+看一个例子。
 
 ```dart
 final BoxParentData childParentData = child.parentData! as BoxParentData;
@@ -951,7 +947,7 @@ childParentData.offset = const Offset(10, 20);
 
 `ParentData` 是 Flutter RenderObject 体系中非常关键，但容易被忽略的概念。
 
-它表示：
+布局时，父节点会把一些数据附在子节点上。
 
 ```text
 父 RenderObject 需要附加在子 RenderObject 上的布局数据。
@@ -959,7 +955,7 @@ childParentData.offset = const Offset(10, 20);
 
 ## 12.1 BoxParentData
 
-最常见的是：
+最常见的如下。
 
 ```dart
 class BoxParentData extends ParentData {
@@ -969,7 +965,7 @@ class BoxParentData extends ParentData {
 
 它保存子节点在父坐标系中的偏移。
 
-例如 `RenderStack` 会给每个 child 使用更复杂的 ParentData：
+例如 `RenderStack` 会给每个 child 使用更复杂的 ParentData。
 
 ```dart
 class StackParentData extends ContainerBoxParentData<RenderBox> {
@@ -982,7 +978,7 @@ class StackParentData extends ContainerBoxParentData<RenderBox> {
 }
 ```
 
-这解释了为什么：
+这解释了为什么。
 
 ```dart
 Positioned(
@@ -994,7 +990,7 @@ Positioned(
 
 必须放在 `Stack` 里面。
 
-因为 `Positioned` 本质上是一个 `ParentDataWidget`，它要把 `left/top/right/bottom` 写入 `StackParentData`。
+因为 `Positioned` 是一个 `ParentDataWidget`，它要把 `left/top/right/bottom` 写入 `StackParentData`。
 
 如果父节点不是 Stack，对应的 ParentData 类型不对，就会报错。
 
@@ -1002,20 +998,19 @@ Positioned(
 
 `Expanded` 也是 `ParentDataWidget`。
 
-它写入的是：
+它写入的如下。
 
 ```dart
 FlexParentData
 ```
 
-其中包含：
+其中包含以下几项。
 
 ```dart
 int? flex;
 FlexFit? fit;
 ```
 
-所以：
 
 ```dart
 Expanded(
@@ -1033,13 +1028,13 @@ Expanded(
 
 RenderObject 布局完成后，会进入绘制阶段。
 
-核心方法：
+核心方法。
 
 ```dart
 void paint(PaintingContext context, Offset offset)
 ```
 
-参数含义：
+参数含义。
 
 ```text
 context：绘制上下文，封装 canvas、layer、repaint boundary 等能力
@@ -1058,7 +1053,7 @@ void paint(PaintingContext context, Offset offset) {
 }
 ```
 
-这里：
+这里。
 
 ```dart
 offset & size
@@ -1072,7 +1067,7 @@ Rect.fromLTWH(offset.dx, offset.dy, size.width, size.height)
 
 ## 13.2 绘制 child
 
-如果当前 RenderObject 有 child，需要显式绘制 child：
+如果当前 RenderObject 有 child，需要显式绘制 child。
 
 ```dart
 @override
@@ -1084,7 +1079,6 @@ void paint(PaintingContext context, Offset offset) {
 }
 ```
 
-注意：
 
 > 子节点不会自动绘制。父节点必须在 paint 中调用 `context.paintChild`。
 
@@ -1092,7 +1086,7 @@ void paint(PaintingContext context, Offset offset) {
 
 `PaintingContext` 不只是 Canvas 包装。
 
-它还负责：
+它还负责。
 
 1. 管理绘制栈；
 2. 创建 layer；
@@ -1100,11 +1094,11 @@ void paint(PaintingContext context, Offset offset) {
 4. 调用子节点 paint；
 5. 维护 compositing 状态。
 
-一个容易踩坑的地方：
+一个容易踩坑的地方。
 
 > `context.canvas` 不是一直不变的。绘制 child 的过程中，前后绘制指令可能被分别记录到不同的合成 layer 上，canvas 对象可能随时更换。
 
-因此不要把 canvas 缓存到成员变量，也不要跨 `context.paintChild(...)` 调用继续使用之前拿到的 canvas 引用。这就是 `paint` 方法里总是就地 `final Canvas canvas = context.canvas;` 的原因：
+因此不要把 canvas 缓存到成员变量，也不要跨 `context.paintChild(...)` 调用继续使用之前拿到的 canvas 引用。这就是 `paint` 方法里总是就地 `final Canvas canvas = context.canvas;` 的原因。
 
 ```dart
 @override
@@ -1120,7 +1114,7 @@ void paint(PaintingContext context, Offset offset) {
 }
 ```
 
-这一约定在源码（`rendering/object.dart` 的 PaintingContext 文档：don't hold a reference to the canvas across operations that might paint child render objects）和 [RenderBox 官方文档](https://api.flutter.dev/flutter/rendering/RenderBox-class.html) 中都有明确说明。
+这一约定在源码（`rendering/object.dart` 的 PaintingContext 文档，don't hold a reference to the canvas across operations that might paint child render objects）和 [RenderBox 官方文档](https://api.flutter.dev/flutter/rendering/RenderBox-class.html) 中都有明确说明。
 
 ---
 
@@ -1128,7 +1122,7 @@ void paint(PaintingContext context, Offset offset) {
 
 Flutter 最终可能产生多个 Layer，并不会把所有内容直接画到一个大 Canvas 上。
 
-常见 Layer：
+常见 Layer。
 
 ```text
 OffsetLayer
@@ -1143,15 +1137,15 @@ PlatformViewLayer
 
 ## 14.1 RepaintBoundary
 
-`RepaintBoundary` 会在 RenderObject 树上创建重绘边界（其机制与 9.3 节的 relayoutBoundary 类似，只是作用对象从布局换成了绘制：`markNeedsPaint` 的脏标记向上传播到 repaint boundary 即停止）。
+`RepaintBoundary` 会在 RenderObject 树上创建重绘边界（其机制与 9.3 节的 relayoutBoundary 类似，只是作用对象从布局换成了绘制，`markNeedsPaint` 的脏标记向上传播到 repaint boundary 即停止）。
 
-它的价值是：
+它的价值如下。
 
 ```text
 子树重绘时，不必连带父级一起重绘。
 ```
 
-适合：
+可以用在以下场景。
 
 1. 复杂静态背景；
 2. 高频变化局部区域；
@@ -1160,7 +1154,7 @@ PlatformViewLayer
 
 但不能滥用。
 
-滥用会带来：
+滥用会带来。
 
 1. layer 增多；
 2. 显存占用上升；
@@ -1171,7 +1165,7 @@ PlatformViewLayer
 
 ## 14.2 needsCompositing
 
-RenderObject 中有一个重要概念：
+RenderObject 中有一个重要概念。
 
 ```dart
 needsCompositing
@@ -1179,7 +1173,7 @@ needsCompositing
 
 它表示当前节点或子树是否需要合成层。
 
-当合成状态变化时，需要：
+当合成状态变化时，需要。
 
 ```dart
 markNeedsCompositingBitsUpdate();
@@ -1189,9 +1183,9 @@ markNeedsCompositingBitsUpdate();
 
 # 15. 命中测试：hitTest 与事件分发
 
-Flutter 指针事件经过 RenderObject 的 hitTest 分发，而不是直接从 Widget 层下发。
+Flutter 先用 RenderObject 的 hitTest 建立命中路径，再按路径分发指针事件。
 
-大致流程：
+大致流程如下。
 
 ```text
 PointerDownEvent
@@ -1213,7 +1207,7 @@ GestureRecognizer 竞争手势竞技场
 
 ## 15.1 RenderBox 的 hitTest
 
-RenderBox 中常见方法：
+RenderBox 中常见方法。
 
 ```dart
 bool hitTest(BoxHitTestResult result, {required Offset position})
@@ -1221,7 +1215,7 @@ bool hitTestSelf(Offset position)
 bool hitTestChildren(BoxHitTestResult result, {required Offset position})
 ```
 
-常见写法：
+常见写法如下。
 
 ```dart
 @override
@@ -1232,7 +1226,7 @@ bool hitTestSelf(Offset position) => true;
 
 ## 15.2 子节点命中测试
 
-如果有 child，需要测试 child：
+如果有 child，需要测试 child。
 
 ```dart
 @override
@@ -1252,7 +1246,7 @@ bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
 
 ## 15.3 paint 区域和 hitTest 区域可以不同
 
-RenderObject 可以做到：
+RenderObject 可以做到。
 
 1. 画得很小，点击区域很大；
 2. 画得很大，只允许部分区域点击；
@@ -1267,14 +1261,14 @@ RenderObject 可以做到：
 
 Flutter 的语义系统用于辅助功能。
 
-例如：
+看一个例子。
 
 1. iOS VoiceOver；
 2. Android TalkBack；
 3. 可访问性工具；
 4. 自动化测试中的语义查找。
 
-自定义 RenderObject 可以重写：
+自定义 RenderObject 可以重写。
 
 ```dart
 @override
@@ -1286,7 +1280,7 @@ void describeSemanticsConfiguration(SemanticsConfiguration config) {
 }
 ```
 
-如果你写的是一个真正可交互组件，而不是纯装饰性组件，应该考虑语义支持。
+如果组件需要响应用户交互，记得提供相应的无障碍语义。
 
 ---
 
@@ -1316,7 +1310,7 @@ dispose
 
 ## 17.1 createRenderObject
 
-由 `RenderObjectWidget` 创建：
+由 `RenderObjectWidget` 创建。
 
 ```dart
 @override
@@ -1327,7 +1321,7 @@ RenderObject createRenderObject(BuildContext context) {
 
 ## 17.2 updateRenderObject
 
-Widget 配置变化时，Element 会调用：
+配置变化后，Element 会调用下面的更新方法。
 
 ```dart
 @override
@@ -1336,7 +1330,7 @@ void updateRenderObject(BuildContext context, RenderMyBox renderObject) {
 }
 ```
 
-RenderObject 属性 setter 中决定是否触发：
+RenderObject 属性 setter 中决定是否触发。
 
 ```dart
 markNeedsLayout();
@@ -1345,7 +1339,7 @@ markNeedsPaint();
 
 ## 17.3 attach / detach
 
-RenderObject attach 到 PipelineOwner 时调用：
+RenderObject attach 到 PipelineOwner 时会进入下面的重载方法。
 
 ```dart
 @override
@@ -1354,7 +1348,7 @@ void attach(PipelineOwner owner) {
 }
 ```
 
-离开渲染树时：
+节点离开渲染树时，可以在这个方法里清理挂载状态。
 
 ```dart
 @override
@@ -1367,7 +1361,7 @@ void detach() {
 
 ## 17.4 dispose
 
-释放资源：
+释放资源。
 
 ```dart
 @override
@@ -1385,7 +1379,7 @@ void dispose() {
 
 ## 18.1 markNeedsLayout
 
-当属性变化会影响尺寸或子节点位置时，调用：
+属性变化会影响尺寸或子节点的位置时，需要请求重排。
 
 ```dart
 markNeedsLayout();
@@ -1393,7 +1387,7 @@ markNeedsLayout();
 
 调用后节点进入待布局状态；如果它不是 relayout boundary，脏标记会通过 markParentNeedsLayout 逐级向上传播，直到最近的 boundary（机制见 9.3 节）。
 
-例如：
+看一个例子。
 
 1. width；
 2. height；
@@ -1403,7 +1397,7 @@ markNeedsLayout();
 6. child layout constraints；
 7. 子节点 offset。
 
-示例：
+下面是一个例子。
 
 ```dart
 double get spacing => _spacing;
@@ -1417,13 +1411,13 @@ set spacing(double value) {
 
 ## 18.2 markNeedsPaint
 
-当属性变化只影响绘制，不影响布局时，调用：
+属性只影响画面时，请求重画就够了。
 
 ```dart
 markNeedsPaint();
 ```
 
-例如：
+看一个例子。
 
 1. color；
 2. strokeWidth 不影响 size 时；
@@ -1432,7 +1426,7 @@ markNeedsPaint();
 5. decoration；
 6. 绘制路径。
 
-示例：
+下面是一个例子。
 
 ```dart
 Color get color => _color;
@@ -1446,13 +1440,13 @@ set color(Color value) {
 
 ## 18.3 markNeedsCompositingBitsUpdate
 
-当属性变化影响是否需要合成层时，调用：
+属性改变合成层需求时，要重新计算合成位。
 
 ```dart
 markNeedsCompositingBitsUpdate();
 ```
 
-例如：
+看一个例子。
 
 1. opacity 从 1.0 变成 0.5；
 2. 是否开启 clip；
@@ -1461,13 +1455,13 @@ markNeedsCompositingBitsUpdate();
 
 ## 18.4 markNeedsSemanticsUpdate
 
-当语义信息变化时，调用：
+语义信息变化时，可以请求更新无障碍数据。
 
 ```dart
 markNeedsSemanticsUpdate();
 ```
 
-例如：
+看一个例子。
 
 1. label 变化；
 2. enabled 变化；
@@ -1478,7 +1472,7 @@ markNeedsSemanticsUpdate();
 
 # 19. 自定义 RenderObject 的三种入口
 
-Flutter 提供三类 RenderObjectWidget：
+Flutter 提供三类 RenderObjectWidget。
 
 ```text
 LeafRenderObjectWidget
@@ -1490,7 +1484,7 @@ MultiChildRenderObjectWidget
 
 没有 child。
 
-适合：
+可以用在以下场景。
 
 1. 自定义绘制图形；
 2. 自定义进度条；
@@ -1502,7 +1496,7 @@ MultiChildRenderObjectWidget
 
 一个 child。
 
-适合：
+可以用在以下场景。
 
 1. 自定义 Padding；
 2. 自定义 Align；
@@ -1514,7 +1508,7 @@ MultiChildRenderObjectWidget
 
 多个 child。
 
-适合：
+可以用在以下场景。
 
 1. 自定义 Row / Column；
 2. 自定义 Wrap；
@@ -1529,7 +1523,7 @@ MultiChildRenderObjectWidget
 
 # 20. 示例一：自定义单子节点 RenderBox
 
-目标：实现一个简化版 `Padding`。
+目标，实现一个简化版 `Padding`。
 
 ## 20.1 Widget 层
 
@@ -1653,7 +1647,7 @@ class MyPaddingDemo extends StatelessWidget {
 
 ## 20.4 机制分析
 
-这个组件的核心流程：
+这个组件的核心流程如下。
 
 ```text
 父节点给 MyPadding constraints
@@ -1675,7 +1669,7 @@ paint 时把 child 画到 offset + padding 位置
 
 # 21. 示例二：自定义多子节点 RenderBox
 
-目标：实现一个简单的水平布局 `MyRow`。
+目标，实现一个简单的水平布局 `MyRow`。
 
 它不支持 flex，只是把所有子节点从左到右排列。
 
@@ -1705,13 +1699,13 @@ class MySimpleRow extends MultiChildRenderObjectWidget {
 
 ## 21.2 ParentData
 
-多子节点 RenderBox 通常需要：
+多子节点 RenderBox 通常需要。
 
 ```dart
 class MySimpleRowParentData extends ContainerBoxParentData<RenderBox> {}
 ```
 
-`ContainerBoxParentData` 已经包含：
+`ContainerBoxParentData` 已经包含以下几项。
 
 1. previousSibling；
 2. nextSibling；
@@ -1791,7 +1785,7 @@ class RenderMySimpleRow extends RenderBox
 }
 ```
 
-需要导入：
+需要导入。
 
 ```dart
 import 'dart:math' as math;
@@ -1835,7 +1829,7 @@ class MySimpleRowDemo extends StatelessWidget {
 
 上面实现是教学版，真实 Row 复杂得多。
 
-真实 `RenderFlex` 要处理：
+真实 `RenderFlex` 要处理。
 
 1. flex；
 2. Expanded；
@@ -1853,7 +1847,7 @@ class MySimpleRowDemo extends StatelessWidget {
 
 # 22. 示例三：自定义绘制型 RenderBox
 
-目标：实现一个不依赖 CustomPainter 的自定义进度条。
+目标，实现一个不依赖 CustomPainter 的自定义进度条。
 
 ## 22.1 Widget 层
 
@@ -2028,7 +2022,6 @@ class _ProgressDemoState extends State<ProgressDemo> {
 
 `progress` 只影响前景绘制宽度，不影响组件自身 size，也不影响父子布局。
 
-所以：
 
 ```dart
 markNeedsPaint();
@@ -2036,7 +2029,7 @@ markNeedsPaint();
 
 即可。
 
-如果错误调用：
+如果请求了不需要的重排，就会扩大本帧的布局工作。
 
 ```dart
 markNeedsLayout();
@@ -2048,7 +2041,7 @@ markNeedsLayout();
 
 # 23. 示例四：自定义布局型 RenderBox
 
-目标：实现一个 `BadgeLayout`：child 正常布局，badge 贴到右上角。
+目标，实现一个 `BadgeLayout`，child 正常布局，badge 贴到右上角。
 
 ## 23.1 Widget 层
 
@@ -2185,7 +2178,7 @@ class BadgeDemo extends StatelessWidget {
 
 # 24. 示例五：自定义命中测试区域
 
-目标：实现一个视觉大小为 40x40，但点击区域扩展为 80x80 的组件。
+目标，实现一个视觉大小为 40x40，但点击区域扩展为 80x80 的组件。
 
 ## 24.1 Widget 层
 
@@ -2290,7 +2283,7 @@ class HitBoxDemo extends StatelessWidget {
 
 这个示例展示的是底层机制。
 
-实际业务中更简单的做法通常是：
+普通业务里，可以把手势识别交给现成的 Widget。
 
 ```dart
 GestureDetector(
@@ -2310,7 +2303,7 @@ GestureDetector(
 
 ## 25.1 performLayout 没有设置 size
 
-错误示例：
+下面这个例子有问题。
 
 ```dart
 @override
@@ -2319,7 +2312,7 @@ void performLayout() {
 }
 ```
 
-正确示例：
+下面的例子可以正常工作。
 
 ```dart
 @override
@@ -2331,14 +2324,14 @@ void performLayout() {
 
 ## 25.2 读取 child.size 却没有 parentUsesSize
 
-错误示例：
+下面这个例子有问题。
 
 ```dart
 child.layout(constraints);
 final childSize = child.size;
 ```
 
-正确示例：
+下面的例子可以正常工作。
 
 ```dart
 child.layout(constraints, parentUsesSize: true);
@@ -2347,13 +2340,13 @@ final childSize = child.size;
 
 ## 25.3 属性变化后调用错 dirty 方法
 
-如果 spacing 改变会影响 child offset：
+下面看spacing 改变会影响 child offset时的情况。
 
 ```dart
 markNeedsLayout();
 ```
 
-如果 color 改变只影响绘制：
+color 只影响绘制，可以只请求重画。
 
 ```dart
 markNeedsPaint();
@@ -2361,7 +2354,7 @@ markNeedsPaint();
 
 ## 25.4 忘记绘制 child
 
-错误示例：
+下面这个例子有问题。
 
 ```dart
 @override
@@ -2370,7 +2363,7 @@ void paint(PaintingContext context, Offset offset) {
 }
 ```
 
-如果有 child，需要：
+如果有 child，需要。
 
 ```dart
 context.paintChild(child!, offset + childOffset);
@@ -2382,7 +2375,7 @@ context.paintChild(child!, offset + childOffset);
 
 ## 25.6 ParentData 类型不匹配
 
-多子节点自定义 RenderObject 必须实现：
+多子节点自定义 RenderObject 必须实现。
 
 ```dart
 @override
@@ -2397,7 +2390,7 @@ void setupParentData(RenderBox child) {
 
 ## 25.7 无限约束处理错误
 
-错误场景：
+错误场景如下。
 
 ```dart
 size = constraints.biggest;
@@ -2405,7 +2398,7 @@ size = constraints.biggest;
 
 如果 `constraints.biggest.height` 是 infinity，就会出问题。
 
-更安全：
+更安全。
 
 ```dart
 size = constraints.constrain(const Size(100, 100));
@@ -2419,7 +2412,7 @@ size = constraints.constrain(const Size(100, 100));
 
 ## 26.1 CustomPainter 适合什么
 
-适合纯绘制：
+适合纯绘制。
 
 1. 图表；
 2. 背景；
@@ -2428,7 +2421,7 @@ size = constraints.constrain(const Size(100, 100));
 5. 波浪线；
 6. 简单交互绘制。
 
-示例：
+下面是一个例子。
 
 ```dart
 CustomPaint(
@@ -2439,7 +2432,7 @@ CustomPaint(
 
 ## 26.2 RenderObject 适合什么
 
-适合底层能力：
+适合底层能力。
 
 1. 自定义布局；
 2. 自定义绘制；
@@ -2464,7 +2457,7 @@ CustomPaint(
 
 ## 26.4 选择建议
 
-优先选择顺序：
+优先选择顺序如下。
 
 ```text
 普通 Widget 组合
@@ -2488,7 +2481,7 @@ RenderObject 是强工具，但也是高复杂度工具。
 
 适合已知规则的层叠布局。
 
-例如：
+看一个例子。
 
 ```dart
 Stack(
@@ -2505,13 +2498,13 @@ Stack(
 
 `Flow` 可以在 paint 阶段控制 child 的位置。
 
-优点：
+它有以下优点。
 
 1. 避免频繁 layout；
 2. 适合动画位置变换；
 3. child 尺寸稳定时很高效。
 
-缺点：
+使用时有以下限制。
 
 1. 布局语义不如 RenderObject 清晰；
 2. 命中测试和语义可能更复杂；
@@ -2531,7 +2524,7 @@ Stack(
 
 适合真正需要重写布局协议或绘制协议的场景。
 
-例如：
+看一个例子。
 
 1. 高性能瀑布流；
 2. 复杂文本/图形混排；
@@ -2546,7 +2539,7 @@ Stack(
 
 ## 28.1 尽量区分 layout 和 paint
 
-属性变化时，准确选择：
+属性变化时，准确选择。
 
 ```dart
 markNeedsLayout(); // 尺寸/位置变化
@@ -2557,7 +2550,7 @@ markNeedsPaint();  // 只绘制变化
 
 ## 28.2 避免在 paint 中创建大量对象
 
-不推荐：
+尽量避免下面的写法。
 
 ```dart
 @override
@@ -2567,7 +2560,7 @@ void paint(PaintingContext context, Offset offset) {
 }
 ```
 
-如果 paint 高频执行，可以缓存：
+如果 paint 高频执行，可以缓存。
 
 ```dart
 final Paint _paint = Paint();
@@ -2585,7 +2578,7 @@ void paint(PaintingContext context, Offset offset) {
 
 它可能触发离屏渲染。
 
-常见高成本效果：
+常见高成本效果。
 
 1. opacity layer；
 2. blur；
@@ -2595,13 +2588,13 @@ void paint(PaintingContext context, Offset offset) {
 
 ## 28.4 合理使用 RepaintBoundary
 
-适合：
+可以用在以下场景。
 
 ```text
 局部高频重绘，父级不变。
 ```
 
-不适合：
+不适合。
 
 ```text
 大量小组件无脑包 RepaintBoundary。
@@ -2611,7 +2604,7 @@ void paint(PaintingContext context, Offset offset) {
 
 Intrinsic 测量可能导致额外布局成本。
 
-例如：
+看一个例子。
 
 ```dart
 IntrinsicHeight
@@ -2622,7 +2615,7 @@ IntrinsicWidth
 
 ## 28.6 列表中自定义 RenderObject 要控制复杂度
 
-如果自定义 RenderObject 用在大量列表 item 中，要注意：
+如果自定义 RenderObject 用在大量列表 item 中，要
 
 1. 对象分配；
 2. paint 成本；
@@ -2645,7 +2638,7 @@ packages/flutter/lib/src/rendering/box.dart
 packages/flutter/lib/src/rendering/sliver.dart
 ```
 
-重点看：
+重点看。
 
 ```text
 RenderObject
@@ -2662,7 +2655,7 @@ PaintingContext
 packages/flutter/lib/src/widgets/framework.dart
 ```
 
-重点看：
+重点看。
 
 ```text
 RenderObjectWidget
@@ -2683,7 +2676,7 @@ packages/flutter/lib/src/rendering/paragraph.dart
 packages/flutter/lib/src/rendering/image.dart
 ```
 
-建议阅读顺序：
+可以按下面这个顺序对照源码。
 
 ```text
 RenderProxyBox
@@ -2707,7 +2700,7 @@ packages/flutter/lib/src/rendering/proxy_box.dart
 packages/flutter/lib/src/rendering/view.dart
 ```
 
-重点看：
+重点看。
 
 ```text
 OffsetLayer
@@ -2726,7 +2719,7 @@ packages/flutter/lib/src/gestures/binding.dart
 packages/flutter/lib/src/gestures/hit_test.dart
 ```
 
-重点看：
+重点看。
 
 ```text
 HitTestResult
@@ -2745,7 +2738,7 @@ RenderBox.hitTest
 
 最重要的参考永远是 Flutter 官方源码。
 
-重点目录：
+重点目录。
 
 ```text
 flutter/packages/flutter/lib/src/rendering
@@ -2756,7 +2749,7 @@ flutter/packages/flutter/lib/src/widgets
 
 该类项目通常涉及复杂滚动、Sliver、NestedScrollView 修复与渲染层处理。
 
-适合学习：
+可以从下面几部分入手。
 
 1. Sliver 布局；
 2. 滚动协调；
@@ -2767,7 +2760,7 @@ flutter/packages/flutter/lib/src/widgets
 
 瀑布流 / 交错网格布局类项目。
 
-适合学习：
+可以从下面几部分入手。
 
 1. 自定义布局算法；
 2. SliverGrid 体系；
@@ -2778,7 +2771,7 @@ flutter/packages/flutter/lib/src/widgets
 
 CSS Grid 风格布局。
 
-适合学习：
+可以从下面几部分入手。
 
 1. 多子节点布局；
 2. grid track sizing；
@@ -2789,7 +2782,7 @@ CSS Grid 风格布局。
 
 复杂富文本编辑器项目。
 
-适合学习：
+可以从下面几部分入手。
 
 1. 文本布局；
 2. selection；
@@ -2799,7 +2792,7 @@ CSS Grid 风格布局。
 
 ## 30.6 flutter_hooks / provider / getx 等状态库
 
-这些库不一定直接写 RenderObject，但理解它们如何触发 Widget rebuild，有助于你理解：
+这些库不一定直接写 RenderObject，但理解它们如何触发 Widget rebuild，有助于你理解。
 
 ```text
 状态变化如何最终传导到 RenderObject 的 layout / paint。
@@ -2942,7 +2935,7 @@ RenderObject 是 Flutter UI 系统中真正执行渲染工作的核心对象。
 Widget 负责描述，Element 负责管理，RenderObject 负责布局、绘制、命中测试和语义。
 ```
 
-进一步说：
+进一步说。
 
 ```text
 Widget 是声明式配置。
@@ -2953,7 +2946,7 @@ Canvas 是绘制接口。
 Engine 最终负责光栅化。
 ```
 
-理解 RenderObject 后，很多 Flutter 问题会变得清晰：
+理解 RenderObject 后，很多 Flutter 问题会变得清晰。
 
 1. `didUpdateWidget` 为什么会触发；
 2. `canUpdate` 为什么只看 runtimeType 和 key；
@@ -2978,7 +2971,7 @@ Engine 最终负责光栅化。
 
 你可以把前文示例放入一个 Flutter 项目中运行。
 
-示例入口：
+示例入口如下。
 
 ```dart
 import 'dart:math' as math;
@@ -3028,7 +3021,7 @@ class RenderObjectDemoHome extends StatelessWidget {
 }
 ```
 
-由于文档中示例分散展示，实际复制到工程时，请确保：
+由于文档中示例分散展示，实际复制到工程时，请确保。
 
 1. 所有类在同一个 Dart 文件或正确 import；
 2. 已导入 `dart:math`；
@@ -3057,7 +3050,7 @@ class RenderObjectDemoHome extends StatelessWidget {
 
 不要一开始就读 `RenderFlex`。
 
-更好的顺序是：
+更好的顺序如下。
 
 ```text
 RenderProxyBox → RenderPadding → RenderPositionedBox → RenderStack → RenderFlex
@@ -3092,7 +3085,7 @@ MediaQuery
 
 RenderObject 承载真实渲染状态，如果每次 build 都销毁重建，成本太高。
 
-所以 Flutter 的策略是：
+所以 Flutter 的策略如下。
 
 ```text
 频繁创建轻量 Widget
@@ -3121,7 +3114,7 @@ RenderObject 承载真实渲染状态，如果每次 build 都销毁重建，成
 
 因为父节点是否依赖子节点 size，会影响 layout dirty 传播。
 
-如果父节点读取 child.size，就应该传：
+如果父节点读取 child.size，就应该传。
 
 ```dart
 parentUsesSize: true
@@ -3155,7 +3148,7 @@ parentUsesSize: true
 
 如果需要自定义布局、命中测试、语义、子节点管理，RenderObject 能提供更底层控制。
 
-性能关键不在于名字，而在于：
+性能差异来自下列实际行为。
 
 1. 是否减少不必要 layout；
 2. 是否减少不必要 paint；
@@ -3170,7 +3163,7 @@ parentUsesSize: true
 
 ## D.1 debugDumpRenderTree
 
-可以打印 RenderObject 树：
+可以打印 RenderObject 树。
 
 ```dart
 debugDumpRenderTree();
@@ -3178,7 +3171,7 @@ debugDumpRenderTree();
 
 ## D.2 debugPaintSizeEnabled
 
-显示布局边界：
+显示布局边界。
 
 ```dart
 import 'package:flutter/rendering.dart';
@@ -3191,7 +3184,7 @@ void main() {
 
 ## D.3 Flutter Inspector
 
-Flutter Inspector 可以查看：
+Flutter Inspector 可以查看。
 
 1. Widget tree；
 2. RenderObject 信息；
@@ -3202,7 +3195,7 @@ Flutter Inspector 可以查看：
 
 ## D.4 Performance Overlay
 
-可以观察：
+可以逐项核对下面的结果。
 
 1. UI thread；
 2. raster thread；
@@ -3357,7 +3350,7 @@ RenderObject 是 Flutter 中最值得深入的主题之一。
 
 它并不适合所有业务场景，但它解释了 Flutter UI 的真正运行方式。
 
-当你能理解：
+读完这些流程后，可以用下面几个问题检验理解。
 
 ```text
 Widget 如何变成 Element

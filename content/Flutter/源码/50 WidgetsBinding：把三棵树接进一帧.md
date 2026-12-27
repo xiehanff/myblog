@@ -1,16 +1,16 @@
 # 50 WidgetsBinding：把三棵树接进一帧
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `packages/flutter/lib/src/widgets/binding.dart`（2155 行）、`packages/flutter/lib/src/rendering/binding.dart`（~900 行）、`packages/flutter/lib/src/scheduler/binding.dart`、`foundation/binding.dart`、`widgets/framework.dart`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `packages/flutter/lib/src/widgets/binding.dart`（2155 行）、`packages/flutter/lib/src/rendering/binding.dart`（~900 行）、`packages/flutter/lib/src/scheduler/binding.dart`、`foundation/binding.dart`、`widgets/framework.dart`
 
 ## 一、问题
 
-"一帧里 build → layout → paint" 是常识。但顺着这个常识往下问三层就会卡住：
+"一帧里 build → layout → paint" 是常识。但顺着这个常识往下问三层就会卡住。
 
-1. build 是谁触发的？答"`setState`"——但 `setState` 只是标记脏，谁在什么时候把脏 Element 收拢起来跑？
+1. build 是谁触发的？答"`setState`"，但 `setState` 只是标记脏，谁在什么时候把脏 Element 收拢起来跑？
 2. layout / paint 是由谁触发的？和 build 在同一个函数里吗？
-3. 这两段（widgets 层的 build 与 rendering 层的 layout/paint）**必须在同一次回调里**——是谁规定的这个顺序？
+3. 这两段（widgets 层的 build 与 rendering 层的 layout/paint）**必须在同一次回调里**。是谁规定的这个顺序？
 
-错误直觉是"框架有个主循环，依次调用 build、layout、paint"。实际结构里**没有主循环函数**，只有一层层 mixin 的 `drawFrame` 覆写链，以及一个非常不显眼的关键行：
+一帧内的调用顺序由 mixin 的 `drawFrame` 覆写链决定。`WidgetsBinding` 在下面这段代码里先完成 build，再把控制权交给负责后续阶段的 binding。
 
 ```dart
 // widgets/binding.dart:1569-1572（在 WidgetsBinding.drawFrame 里）
@@ -21,7 +21,7 @@ try {
   super.drawFrame();                        // 2. 转到 RendererBinding.drawFrame
 ```
 
-`super.drawFrame()` 这一行就是"三棵树接进一帧"的接缝。`WidgetsBinding` 是最后一个 mixin（`widgets/binding.dart:2128-2136`），所以它的 `drawFrame` 覆写了 `RendererBinding.drawFrame`：
+`super.drawFrame()` 这一行就是"三棵树接进一帧"的接缝。`WidgetsBinding` 是最后一个 mixin（`widgets/binding.dart:2128-2136`），所以它的 `drawFrame` 覆写了 `RendererBinding.drawFrame`。
 
 ```dart
 // widgets/binding.dart:2128-2136
@@ -36,11 +36,11 @@ class WidgetsFlutterBinding extends BindingBase
         WidgetsBinding {
 ```
 
-build 与 layout/paint 的顺序由 **mixin 的线性化顺序**规定，而不是某段代码。`WidgetsBinding` 写在最后 → 它的 `drawFrame` 先执行 → 它调 `super.drawFrame()` → 才轮到 `RendererBinding.drawFrame`。想改这个顺序，只能改 `with` 子句的顺序。
+build 与 layout/paint 的先后由 mixin 的线性化顺序决定。`WidgetsBinding` 写在最后 → 它的 `drawFrame` 先执行 → 它调 `super.drawFrame()` → 才轮到 `RendererBinding.drawFrame`。这个顺序取决于 `with` 子句怎么写。
 
 ## 二、最小 Demo
 
-不需要 `runApp`，直接用 binding 手动观察一帧的各阶段：
+不需要 `runApp`，直接用 binding 手动观察一帧的各阶段有下面的情况。
 
 ```dart
 import 'package:flutter/scheduler.dart';
@@ -69,7 +69,7 @@ void main() {
 
 输出顺序固定为 `[persistent] phase=SchedulerPhase.persistentCallbacks` → `[postFrame] phase=SchedulerPhase.postFrameCallbacks`。**这两行输出就是 `handleDrawFrame` 的两段循环**（`scheduler/binding.dart:1338`）。
 
-再看一个更贴近业务的：在 `build` 里读 `schedulerPhase`，会得到 `SchedulerPhase.persistentCallbacks`（见第六节）。**这证明 build 确实发生在 persistent callbacks 阶段内部，而不是在它之前。**
+再看一个更贴近业务的。在 `build` 里读 `schedulerPhase`，会得到 `SchedulerPhase.persistentCallbacks`（见第六节）。这段输出表明，build 发生在 persistent callbacks 阶段内部。
 
 ## 三、入口锚点
 
@@ -122,9 +122,9 @@ void _runWidget(Widget app, WidgetsBinding binding, String debugEntryPoint) {
 }
 ```
 
-两个动作都值得展开：
+两个动作都值得展开。
 
-**`wrapWithDefaultView`** 会把用户 widget 包进一个 `View`：
+**`wrapWithDefaultView`** 会把用户 widget 包进一个 `View`。
 
 ```dart
 // widgets/binding.dart:1644-1649
@@ -138,7 +138,7 @@ return View(
 
 `View` 是这条链上唯一负责"创建 `RenderView`"的 widget（`widgets/view.dart:407` 的 `_RawViewInternal.createRenderObject` → `RenderView(view: view)`，`:441`）。**`RenderView` 是整个渲染树的根**，没有它就没有 `PipelineOwner.rootNode`，layout/paint 全都没有起点。
 
-**`scheduleAttachRootWidget` 用的是 `Timer.run`**：
+`scheduleAttachRootWidget` 用的是 `Timer.run`
 
 ```dart
 // widgets/binding.dart:1657-1661
@@ -149,7 +149,7 @@ void scheduleAttachRootWidget(Widget rootWidget) {
 }
 ```
 
-`runApp` 里挂根 widget 的做法是排到一个 Timer 里，而不是同步执行。所以 `runApp` 返回时 `rootElement` 可能还是 null。这解释了为什么"在 `main()` 里 `runApp` 之后就 `Scrollable.of(context)`"必然失败——树还没建。
+`runApp` 把挂载根 widget 的操作安排在一个 Timer 里异步执行。所以 `runApp` 返回时 `rootElement` 可能还是 null。这解释了为什么"在 `main()` 里 `runApp` 之后就 `Scrollable.of(context)`"必然失败。树还没建。
 
 ### 4.2 树的诞生：`RootWidget.attach` → `mount` → `buildScope`
 
@@ -170,7 +170,7 @@ void attachToBuildOwner(RootWidget widget) {
 }
 ```
 
-`RootWidget.attach` 是"第一棵 Element 树"的具体诞生过程：
+`RootWidget.attach` 是"第一棵 Element 树"的具体诞生过程。
 
 ```dart
 // widgets/binding.dart:2005-2021（节选）
@@ -191,7 +191,7 @@ RootElement attach(BuildOwner owner, [RootElement? element]) {
 }
 ```
 
-注意第 2 步：**`mount` 被包在 `buildScope` 里执行**。同一个 `buildScope` 会在 `drawFrame` 里被调用（`widgets/binding.dart:1571`），两者是同一个机制——`buildScope` 的语义是"这一段代码里做的 mark dirty 会立刻被处理完"。
+注意第 2 步，**`mount` 被包在 `buildScope` 里执行**。同一个 `buildScope` 会在 `drawFrame` 里被调用（`widgets/binding.dart:1571`），两者是同一个机制。`buildScope` 的语义是"这一段代码里做的 mark dirty 会立刻被处理完"。
 
 `RootElement.mount` 里调 `_rebuild()`，然后 `super.performRebuild()`（`widgets/binding.dart:2057-2065`），从此 `attachToBuildOwner` 返回的 `_rootElement` 是一棵完整的 Element 树。
 
@@ -199,7 +199,7 @@ RootElement attach(BuildOwner owner, [RootElement? element]) {
 
 ### 4.3 一帧的两半：`handleBeginFrame` 与 `handleDrawFrame`
 
-引擎通过两个回调把帧交给框架，接线点在：
+引擎通过两个回调把帧交给框架，接线点在。
 
 ```dart
 // scheduler/binding.dart:888-891
@@ -232,9 +232,9 @@ void handleBeginFrame(Duration? rawTimeStamp) {
 }
 ```
 
-`handleBeginFrame` **只做一件事**：把当帧的 transient callbacks 全部跑掉。这些 callback 是谁注册的？**动画**——`Ticker.scheduleTick` 会把自己注册成 transient callback。所以"动画在 build 之前更新"这件事的实现位置就在这 20 行里（第 4 卷第 18 篇展开过这五个阶段，第 5 卷第 20 篇展开 `Ticker`）。
+`handleBeginFrame` **只做一件事**。把当帧的 transient callbacks 全部跑掉。这些 callback 是谁注册的？**动画**。`Ticker.scheduleTick` 会把自己注册成 transient callback。所以"动画在 build 之前更新"这件事的实现位置就在这 20 行里（第 4 卷第 18 篇展开过这五个阶段，第 5 卷第 20 篇展开 `Ticker`）。
 
-`handleDrawFrame` 负责剩下两段：
+`handleDrawFrame` 负责剩下两段。
 
 ```dart
 // scheduler/binding.dart:1338-1360（节选）
@@ -257,7 +257,7 @@ void handleDrawFrame() {
 }
 ```
 
-`handleDrawFrame` 里的 `_persistentCallbacks` 是**复数循环**——框架允许多个 persistent callback。谁注册了它们？框架内有两个注册点。驱动一帧的是 `RendererBinding.initInstances`（所有模式都会注册）：
+`handleDrawFrame` 里的 `_persistentCallbacks` 是**复数循环**。框架允许多个 persistent callback。谁注册了它们？框架内有两个注册点。驱动一帧的是 `RendererBinding.initInstances`（所有模式都会注册）。
 
 ```dart
 // rendering/binding.dart:60-61
@@ -271,7 +271,7 @@ void _handlePersistentFrameCallback(Duration timeStamp) {
 
 所以"一帧的 build/layout/paint"全部发生在**这一个 persistent callback** 里。`SchedulerPhase.persistentCallbacks` 这个枚举值指的就是"这段代码正在跑"。
 
-另一个注册点是 `WidgetInspectorService.initServiceExtensions` 里的 `_onFrameStart`（`widgets/widget_inspector.dart:1078`）——它只记录帧号与时间戳供 inspector 用，不参与 build/layout/paint。而且调用它的那行在 `WidgetsBinding.initServiceExtensions` 的 `assert` 块里（`widgets/binding.dart:811`），所以它只在 debug 模式注册；release/profile 下 `_persistentCallbacks` 里只有 RendererBinding 这一个。
+另一个注册点是 `WidgetInspectorService.initServiceExtensions` 里的 `_onFrameStart`（`widgets/widget_inspector.dart:1078`）。它只记录帧号与时间戳供 inspector 用，不参与 build/layout/paint。而且调用它的那行在 `WidgetsBinding.initServiceExtensions` 的 `assert` 块里（`widgets/binding.dart:811`），所以它只在 debug 模式注册；release/profile 下 `_persistentCallbacks` 里只有 RendererBinding 这一个。
 
 ### 4.4 `WidgetsBinding.drawFrame`：build 与 layout 的接缝
 
@@ -291,7 +291,7 @@ try {
 }
 ```
 
-`super.drawFrame()` 落到 rendering 层：
+`super.drawFrame()` 落到 rendering 层。
 
 ```dart
 // rendering/binding.dart:642-654
@@ -309,7 +309,7 @@ void drawFrame() {
 }
 ```
 
-**这就是完整的一次帧内流水线**：
+这就是完整的一次帧内流水线
 
 ```text
 WidgetsBinding.drawFrame
@@ -324,11 +324,11 @@ WidgetsBinding.drawFrame
 └─ buildOwner.finalizeTree()                ← 卸载本帧被 deactivate 的 Element
 ```
 
-三处顺序细节：
+调用顺序有三个细节。
 
-1. **`buildScope` 先于 `flushLayout`**。所以"layout 期间不应该改状态"这条规则是靠 `setPixels` 里那个 `schedulerPhase != persistentCallbacks` 断言实现的（第 45 篇 4.3 节），而不是靠"layout 阶段禁止 setState"——事实上 `buildScope` 也在 `persistentCallbacks` 里，两者共享同一个 phase 值。
-2. **`finalizeTree` 在 `drawFrame` 之后**，不在 `flushLayout` 之前。意味着本帧被 deactivate 的 Element 会活到帧末才 `unmount`——这正是第 48 篇"回收的 child 的 `dispose` 时机是本帧末尾"的来源。
-3. **`compositeFrame` 有 `sendFramesToEngine` 开关**。前面几段（layout/paint）在"这一帧不发到引擎"时也会照跑。
+1. `buildScope` 先于 `flushLayout`。所以"layout 期间不应该改状态"这条规则由 `setPixels` 中的 `schedulerPhase != persistentCallbacks` 断言执行（第 45 篇 4.3 节），框架没有单独用禁止 setState 限制这个滚动更新路径。事实上 `buildScope` 也在 `persistentCallbacks` 里，两者共享同一个 phase 值。
+2. **`finalizeTree` 在 `drawFrame` 之后**，不在 `flushLayout` 之前。意味着本帧被 deactivate 的 Element 会活到帧末才 `unmount`。这正是第 48 篇"回收的 child 的 `dispose` 时机是本帧末尾"的来源。
+3. `compositeFrame` 有 `sendFramesToEngine` 开关。前面几段（layout/paint）在"这一帧不发到引擎"时也会照跑。
 
 ### 4.5 从这里到引擎：`compositeFrame` 的三步
 
@@ -348,13 +348,13 @@ void compositeFrame() {
 }
 ```
 
-第 1 步的 `buildScene` 定义在 `ContainerLayer` 上（`rendering/layer.dart:1118`），它把整棵 Layer 树"录"进 `SceneBuilder`。第 2 步之后就是 **framework 的边界**：`FlutterView.render` 在 `dart:ui` 里，而 `dart:ui` 的实现是 `@Native` 外部函数（详见第 52 篇的边界说明）。
+第 1 步的 `buildScene` 定义在 `ContainerLayer` 上（`rendering/layer.dart:1118`），它把整棵 Layer 树"录"进 `SceneBuilder`。第 2 步之后就是 **framework 的边界**。`FlutterView.render` 在 `dart:ui` 里，而 `dart:ui` 的实现是 `@Native` 外部函数（详见第 52 篇的边界说明）。
 
-framework 到引擎之间传递的**是一个 `ui.Scene` 对象**，既不是一棵 Layer 树，也不是绘图命令。`SceneBuilder` 是构建器，`Scene` 是不可变的成品，`scene.dispose()` 说明它持有 native 资源、需要显式释放。之所以要 `assert(scene.dispose)` 这一行，是因为 `Scene` 不是普通 Dart 对象。
+framework 会把 Layer 树先组装成 `ui.Scene` 对象，引擎接收这个对象。`SceneBuilder` 是构建器，`Scene` 是不可变的成品，`scene.dispose()` 说明它持有 native 资源、需要显式释放。之所以要 `assert(scene.dispose)` 这一行，是因为 `Scene` 不是普通 Dart 对象。
 
 ### 4.6 一帧是怎么被"要来"的
 
-`drawFrame` 不会自己触发。触发链有三条，最终都汇到 `scheduleFrame`：
+`drawFrame` 不会自己触发。触发链有三条，最终都汇到 `scheduleFrame`。
 
 ```dart
 // widgets/binding.dart:1430-1433
@@ -377,7 +377,7 @@ void ensureVisualUpdate() {
 }
 ```
 
-三条触发源：
+三条触发源。
 
 | 触发源 | 谁调 | 走到哪 |
 |---|---|---|
@@ -385,7 +385,7 @@ void ensureVisualUpdate() {
 | `markNeedsLayout` / `markNeedsPaint` | `RenderObject` → `owner.requestVisualUpdate` | `rendering/binding.dart:842`（`_BindingPipelineManifold.requestVisualUpdate`）→ `ensureVisualUpdate` |
 | 动画 | `Ticker.scheduleTick` | `scheduleFrameCallback` → `scheduleFrame` |
 
-`ensureVisualUpdate` 里那个 `switch` 是关键：**它按当前 phase 决定要不要再排一帧**。在 `persistentCallbacks` / `transientCallbacks` 期间调的 `setState` 不会额外排帧，因为这一帧本来就会把脏节点处理完。
+`ensureVisualUpdate` 里那个 `switch` 是关键。**它按当前 phase 决定要不要再排一帧**。在 `persistentCallbacks` / `transientCallbacks` 期间调的 `setState` 不会额外排帧，因为这一帧本来就会把脏节点处理完。
 
 ## 五、核心对象：`WidgetsBinding` vs `RendererBinding`
 
@@ -401,7 +401,7 @@ void ensureVisualUpdate() {
 | 脏对象队列 | `BuildOwner._dirtyElements` | `PipelineOwner._nodesNeedingLayout` / `_nodesNeedingPaint` |
 | 脏对象如何排序 | 按 `depth` 排序（第 3 篇的 `Element._sort`） | 按加入顺序 + `_nodesNeedingLayout` 的排序 |
 
-**两者共享同一个"一帧"**：`RendererBinding` 注册驱动一帧的那个 persistent callback（另一个注册点 `widget_inspector.dart:1078` 仅 debug 生效、只做帧号记账），在这个 callback 里调 `drawFrame()`；由于 `WidgetsBinding` 是最后一个 mixin，虚调用落到 `WidgetsBinding.drawFrame`，再由它 `super` 回 `RendererBinding.drawFrame`。**这是一条"向上覆写、向下调用"的链**，不是两个独立回调。
+两者共享同一个"一帧"，`RendererBinding` 注册驱动一帧的那个 persistent callback（另一个注册点 `widget_inspector.dart:1078` 仅 debug 生效、只做帧号记账），在这个 callback 里调 `drawFrame()`；由于 `WidgetsBinding` 是最后一个 mixin，虚调用落到 `WidgetsBinding.drawFrame`，再由它 `super` 回 `RendererBinding.drawFrame`。**这是一条"向上覆写、向下调用"的链**，不是两个独立回调。
 
 ### binding mixin 各管什么
 
@@ -415,7 +415,7 @@ void ensureVisualUpdate() {
 | `RendererBinding` | layout / paint / composite / semantics | `rendering/binding.dart:44` |
 | `WidgetsBinding` | build（`BuildOwner`）、根 Element、`runApp` | `widgets/binding.dart:455` |
 
-`initInstances` 的执行顺序是**从上到下**（`super.initInstances()` 在最前面），所以 `WidgetsBinding.initInstances` 里那行注释才成立：
+`initInstances` 的执行顺序是**从上到下**（`super.initInstances()` 在最前面），所以 `WidgetsBinding.initInstances` 里那行注释才成立。
 
 ```dart
 // widgets/binding.dart:473-476
@@ -425,34 +425,34 @@ void ensureVisualUpdate() {
 _buildOwner = BuildOwner();
 ```
 
-mixin 的 `initInstances` 是"从基类往上"执行的，`with` 子句里靠后的 mixin 后执行。所以第 7 篇讲的"`WidgetsFlutterBinding.ensureInitialized()` 一次性把所有 binding 都建好"是真的——`WidgetsFlutterBinding()` 的构造函数链路会依次穿过这 7 个 `initInstances`。
+mixin 的 `initInstances` 是"从基类往上"执行的，`with` 子句里靠后的 mixin 后执行。所以第 7 篇讲的"`WidgetsFlutterBinding.ensureInitialized()` 一次性把所有 binding 都建好"是真的。`WidgetsFlutterBinding()` 的构造函数链路会依次穿过这 7 个 `initInstances`。
 
 ## 六、源码实验
 
 ### 实验 1：确认 build 发生在 `persistentCallbacks` 阶段
 
-在 `build` 里读 `SchedulerBinding.instance.schedulerPhase`：
+在 `build` 里读 `SchedulerBinding.instance.schedulerPhase`。
 
 ```text
 LAB6 schedulerPhaseDuringBuild=persistentCallbacks
 ```
 
-**预测**：既然 build 由 `drawFrame` 触发，而 `drawFrame` 是 persistent callback，phase 就应该是 `persistentCallbacks`。
+既然 build 由 `drawFrame` 触发，而 `drawFrame` 是 persistent callback，phase 就应该是 `persistentCallbacks`。
 
 **实际**：正是。
 
-**说明**：这条输出把"build 和 layout 在同一 phase 里"这件事确认了。所以**不能靠 `schedulerPhase` 区分"我在 build 还是 layout"**——框架自己也需要别的信号（`debugBuildingDirtyElements`、`_debugDoingLayout` 等）。第 45 篇 `setPixels` 里那个断言用 `!= persistentCallbacks` 而不是"不能是 layout"，原因就在这里。
+这条输出把"build 和 layout 在同一 phase 里"这件事确认了。所以**不能靠 `schedulerPhase` 区分"我在 build 还是 layout"**。框架自己也需要别的信号（`debugBuildingDirtyElements`、`_debugDoingLayout` 等）。因此第 45 篇 `setPixels` 里的断言检查 `!= persistentCallbacks`，覆盖布局所在的完整阶段。
 
 ### 实验 2：一帧内 postFrame 一定晚于 persistent
 
-用第二节的 Demo，输出顺序固定：
+用第二节的 Demo，输出顺序固定。
 
 ```text
 [persistent] phase=SchedulerPhase.persistentCallbacks
 [postFrame] phase=SchedulerPhase.postFrameCallbacks
 ```
 
-**说明**：`handleDrawFrame` 里两段是顺序 `for` 循环，且 postFrame 的列表在遍历前先 `clear()` 复制了一份（`scheduler/binding.dart:1350-1351`）。**所以在 postFrame 回调里再 `addPostFrameCallback` 不会导致本帧死循环**——它影响的是下一帧。
+`handleDrawFrame` 里两段是顺序 `for` 循环，且 postFrame 的列表在遍历前先 `clear()` 复制了一份（`scheduler/binding.dart:1350-1351`）。**所以在 postFrame 回调里再 `addPostFrameCallback` 不会导致本帧死循环**。它影响的是下一帧。
 
 ### 实验 3：确认 `RootWidget` 是唯一的根
 
@@ -462,9 +462,9 @@ grep -rn "RootWidget(" --include="*.dart" .
 grep -n "class RootElement\|class RootWidget" widgets/binding.dart
 ```
 
-**实际**：构造点只有两处——`attachRootWidget` 内部（`widgets/binding.dart:1673`）与测试框架的 `restartAndRestore` 用法；声明在 `:1983`（`RootWidget`）与 `:2036`（`RootElement`）。
+**实际**：构造点只有两处。`attachRootWidget` 内部（`widgets/binding.dart:1673`）与测试框架的 `restartAndRestore` 用法；声明在 `:1983`（`RootWidget`）与 `:2036`（`RootElement`）。
 
-**说明**：`RootWidget` 在 3.44 里带了一个 `debugShortDescription` 字段（`:1985` / `:1993`），这是给 `debugDumpApp` 的树形输出用的标记，不影响结构。
+`RootWidget` 在 3.44 里带了一个 `debugShortDescription` 字段（`:1985` / `:1993`），这是给 `debugDumpApp` 的树形输出用的标记，不影响结构。
 
 ### 实验 4：3.44 里 `attachRootWidget` 被拆成了两层
 
@@ -472,28 +472,28 @@ grep -n "class RootElement\|class RootWidget" widgets/binding.dart
 grep -n "void attachRootWidget\|void attachToBuildOwner" widgets/binding.dart
 ```
 
-**实际**（命令输出）：
+运行后的输出如下。
 
 ```text
 1672:  void attachRootWidget(Widget rootWidget) {
 1685:  void attachToBuildOwner(RootWidget widget) {
 ```
 
-**说明**：这是 3.44.8 源码与旧资料的一处不一致。旧版（以及大量翻译文章）里 `attachRootWidget` 直接 `widget.attach(buildOwner!, rootElement as RootElement?)`；3.44 里多了一层 `attachToBuildOwner`，源码注释给出的理由是可以"用旧的 `RootWidget` 恢复元素树"（`widgets/binding.dart:1681-1684`），`WidgetTester.restartAndRestore` 就靠它。**所以看到"`attachRootWidget` 里创建 rootElement"的说法时要按版本核对。**
+这是 3.44.8 源码与旧资料的一处不一致。旧版（以及大量翻译文章）里 `attachRootWidget` 直接 `widget.attach(buildOwner!, rootElement as RootElement?)`；3.44 里多了一层 `attachToBuildOwner`，源码注释给出的理由是可以"用旧的 `RootWidget` 恢复元素树"（`widgets/binding.dart:1681-1684`），`WidgetTester.restartAndRestore` 就靠它。**所以看到"`attachRootWidget` 里创建 rootElement"的说法时要按版本核对。**
 
 ## 七、结论
 
-1. 一帧的完整顺序由 `handleDrawFrame` 的两段循环决定（`scheduler/binding.dart:1338`）：**persistent callbacks → post-frame callbacks**。驱动一帧的 persistent callback 由 `RendererBinding.initInstances` 注册（`rendering/binding.dart:61`，它调 `drawFrame()`）；框架内还有第二个注册点 `widgets/widget_inspector.dart:1078`（`_onFrameStart`，仅 debug 生效，只做帧号记账），不参与 build/layout/paint。
+1. 一帧的完整顺序由 `handleDrawFrame` 的两段循环决定（`scheduler/binding.dart:1338`）。**persistent callbacks → post-frame callbacks**。驱动一帧的 persistent callback 由 `RendererBinding.initInstances` 注册（`rendering/binding.dart:61`，它调 `drawFrame()`）；框架内还有第二个注册点 `widgets/widget_inspector.dart:1078`（`_onFrameStart`，仅 debug 生效，只做帧号记账），不参与 build/layout/paint。
 2. `build` 与 `layout/paint` 的分界线是 `WidgetsBinding.drawFrame` 里的 `super.drawFrame()`（`widgets/binding.dart:1571`）。顺序之所以是"先 build 后 layout"，是因为 `WidgetsBinding` 写在 `WidgetsFlutterBinding` 的 `with` 子句**最后**（`widgets/binding.dart:2128`），虚调用先落到它。`buildScope` → `flushLayout` → `flushCompositingBits` → `flushPaint` → `compositeFrame` → `flushSemantics` → `finalizeTree`，七步全在一次函数调用链里。
-3. 一帧由三条路径要来：`markNeedsBuild`（`widgets/binding.dart:1430`）、`markNeedsPaint`/`markNeedsLayout`（经 `PipelineManifold.requestVisualUpdate`）、`Ticker.scheduleTick`。三者都汇到 `SchedulerBinding.ensureVisualUpdate`，由它按当前 `schedulerPhase` 决定要不要真的排帧。
+3. 一帧由三条路径要来，`markNeedsBuild`（`widgets/binding.dart:1430`）、`markNeedsPaint`/`markNeedsLayout`（经 `PipelineManifold.requestVisualUpdate`）、`Ticker.scheduleTick`。三者都汇到 `SchedulerBinding.ensureVisualUpdate`，由它按当前 `schedulerPhase` 决定要不要真的排帧。
 
-**没有"主循环"，只有一条 mixin 覆写链；`WidgetsBinding.drawFrame` 里那一行 `super.drawFrame()` 就是把 Widget 树和渲染树缝进同一帧的那一针。**
+没有"主循环"，只有一条 mixin 覆写链；`WidgetsBinding.drawFrame` 里那一行 `super.drawFrame()` 就是把 Widget 树和渲染树缝进同一帧的那一针。
 
 ## 八、边界声明
 
 - 本文只讲"一帧怎么被组织起来"（binding 链 + drawFrame 顺序 + 触发源）。**`handleBeginFrame` / `handleDrawFrame` 的五个阶段与 `SchedulerPhase` 的完整语义第 4 卷第 18 篇已经讲过**，本文只补它在 binding 链里的位置。
 - **`runApp` → GPU 的完整全景地图是第 52 篇**，本文只负责其中 `WidgetsBinding` 这一段。
-- 脏对象的具体传播算法（`BuildOwner._dirtyElements` 的排序批处理、`PipelineOwner._nodesNeedingLayout` 的 relayout boundary）不展开：Element 侧见第 9 卷 `setState 与 buildScope` 篇，RenderObject 侧见第 8 卷脏传播篇。
+- 脏对象的具体传播算法（`BuildOwner._dirtyElements` 的排序批处理、`PipelineOwner._nodesNeedingLayout` 的 relayout boundary）不展开。Element 侧见第 9 卷 `setState 与 buildScope` 篇，RenderObject 侧见第 8 卷脏传播篇。
 - `Ticker` / `TickerProvider` / `vsync` 的接线留到第 4 卷第 19 篇与第 5 卷；本文只说明"transient callbacks 由动画占用"。
 - `flushCompositingBits` / `flushSemantics` 的算法不展开；它们是第 8 卷（Layer 与合成）与第 7 卷（Semantics）的内容。
 - `renderView.compositeFrame()` 之后（`ui.SceneBuilder` → `FlutterView.render` → 引擎）属于第 52 篇的边界之外，本文只给三步。

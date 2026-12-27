@@ -4,22 +4,22 @@
 
 ## 概念总览
 
-Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把“配置”变成“几何和像素”，真正承载了布局、绘制、命中测试和语义等底层能力。要理解这一层，先把三个边界分清：
+Flutter 用 `RenderObject` 把配置转成布局和绘制结果。命中测试和无障碍语义也由这一层处理。Widget、Element 和 RenderObject 的职责如下。
 
 - `Widget` 只描述配置，属于声明式输入
 - `Element` 负责把配置和运行时对象连接起来
 - `RenderObject` 负责实际渲染
 
-再往下看，`RenderObject` 本身并不规定“你是怎么排版的”。官方文档明确指出，它不定义坐标系，也不定义统一的布局协议。真正的协议是由具体子类决定的，最常见的是两套：
+再往下看，`RenderObject` 本身并不规定“你是怎么排版的”。官方文档明确指出，它不定义坐标系，也不定义统一的布局协议。真正的协议是由具体子类决定的，最常见的是两套。
 
-- **Box 协议**：`RenderBox` + [`BoxConstraints`](https://api.flutter.dev/flutter/rendering/BoxConstraints-class.html) + `Size`
-- **Sliver 协议**：`RenderSliver` + `SliverConstraints` + `SliverGeometry`
+- Box 协议（`RenderBox` + [`BoxConstraints`](https://api.flutter.dev/flutter/rendering/BoxConstraints-class.html) + `Size`）
+- Sliver 协议（`RenderSliver` + `SliverConstraints` + `SliverGeometry`）
 
-可以先记一句面试里很有用的话：
+可以先记一句面试里很有用的话。
 
-> `RenderBox` 是“约束 -> 尺寸”的盒子协议，`RenderSliver` 是“滚动约束 -> 几何信息”的滑动协议，二者只能通过适配器桥接，不能直接混用。
+> `RenderBox` 是“约束 -> 尺寸”的盒子协议，`RenderSliver` 是“滚动约束 -> 几何信息”的滑动协议，在两种布局之间切换，需要用适配器转换协议。
 
-最后注意区分层次：Widget/Element 层解释的是“谁触发重建”，渲染层解释的是“重建之后怎么布局、怎么画”。从启动到首帧再到交互，RenderObject 始终处在“首帧之后持续工作的那条链路”里。
+最后注意区分层次，Widget/Element 层解释的是“谁触发重建”，渲染层解释的是“重建之后怎么布局、怎么画”。从启动到首帧再到交互，RenderObject 始终处在“首帧之后持续工作的那条链路”里。
 
 ## 核心流程
 
@@ -27,15 +27,15 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 
 在布局时，父节点先把约束传给子节点。对 `RenderBox` 来说，这个约束是 `BoxConstraints`；对子节点而言，它必须在约束允许的范围内决定自己的 `Size`。
 
-这就是经典总结：
+这就是经典总结。
 
 > 约束从父往子传，尺寸从子往父回。
 
 ### 2. `layout()` 负责调度，`performLayout()` 负责真正计算
 
-父节点调用子节点的 `layout()`，而不是直接调用 `performLayout()`。`layout()` 是入口，内部会处理脏布局、约束变化、重排边界等逻辑；`performLayout()` 才是子类真正实现布局算法的地方。
+父节点通过 `layout()` 把约束传给子节点，框架再按需调用子节点的 `performLayout()`。`layout()` 是入口，内部会处理脏布局、约束变化、重排边界等逻辑；`performLayout()` 才是子类真正实现布局算法的地方。
 
-对 `RenderBox` 来说，常见规则是：
+对 `RenderBox` 来说，常见规则如下。
 
 - `sizedByParent == false` 时，在 `performLayout()` 里决定 `size`，并让子节点完成布局
 - `sizedByParent == true` 时，尺寸应该由 `performResize()` 决定，`performLayout()` 不应再改自己的尺寸
@@ -43,15 +43,15 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 
 ### 3. `computeDryLayout()` 解决“只想知道会多大”
 
-`computeDryLayout()` 是干布局，官方文档的意思很明确：它返回的是“如果给我这组约束，我会选择多大的尺寸”，而且**不能**修改内部状态。
+`computeDryLayout()` 是干布局，官方文档的意思很明确。它返回的是“如果给我这组约束，我会选择多大的尺寸”，而且**不能**修改内部状态。
 
-这件事很重要，因为它是独立协议，而不是 `performLayout()` 的轻量版复制：
+干布局有独立的协议，调用时不会执行真正的 `performLayout()`。
 
 - 需要和 `performLayout()` 最终得到的尺寸一致
 - 如果结果依赖子节点，应该调用子节点的 `getDryLayout()`
 - 适用于 intrinsic 计算、文本测量、预估尺寸等场景
 
-一句话记忆：
+一句话记忆。
 
 > `computeDryLayout()` 是“先算答案”，`performLayout()` 是“按答案落地并布置子树”。
 
@@ -59,7 +59,7 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 
 布局算完之后才进入绘制。`paint(PaintingContext context, Offset offset)` 的职责是把当前渲染结果画到给定位置，局部坐标系的原点会被放到传入的 `offset` 上。
 
-这里最容易搞混的一点是：
+这里最容易搞混的一点如下。
 
 - `paint()` 不等于“更新 UI 状态”
 - `paint()` 不等于“重新计算布局”
@@ -67,13 +67,13 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 
 ### 5. `hitTest()` 依赖布局，不依赖已绘制完成
 
-命中测试的关键点是：**它要求布局是最新的，但不要求绘制已经完成**。这意味着：
+命中测试的关键点是**它要求布局是最新的，但不要求绘制已经完成**。这意味着。
 
 - 一个对象可以在没有 paint 的情况下参与 hitTest
 - 命中测试一般在本地坐标系里进行
 - `RenderBox` 和 `RenderSliver` 的命中参数完全不同，前者用 `Offset position`，后者用 `mainAxisPosition` / `crossAxisPosition`
 
-`RenderBox` 场景里，常见做法是：
+`RenderBox` 场景里，常见做法如下。
 
 - 先判断自己是否命中
 - 再按绘制顺序反向检查子节点
@@ -81,13 +81,13 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 
 ### 6. `ParentData` 是父节点协议元数据，而不是子节点公开字段
 
-`ParentData` 是父 RenderObject 挂在子节点上的协议数据，子节点本身不应该把它当成“公共状态”来随便读写。官方文档对这一点说得很清楚：`parentData` 对子节点来说是 opaque 的。
+`ParentData` 是父 RenderObject 挂在子节点上的协议数据，子节点本身不应该把它当成“公共状态”来随便读写。官方文档对这一点说得很清楚。`parentData` 对子节点来说是 opaque 的。
 
-常见例子：
+常见例子。
 
 - `BoxParentData.offset`：记录盒子子节点在父坐标系中的位置
 - `ContainerBoxParentData`：给多子节点 Box 父类用
-- `SliverLogicalParentData` / `SliverPhysicalParentData`：给 Sliver 协议用
+- `SliverLogicalParentData` / `SliverPhysicalParentData`，给 Sliver 协议用
 
 父节点通常通过 `setupParentData()` 给子节点安装正确类型的 `ParentData`，不要把不同协议下的 `parentData` 直接互相复用。
 
@@ -99,16 +99,16 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 
 ### `RenderBox`
 
-`RenderBox` 是最常见的 Box 协议实现。它的核心是：
+`RenderBox` 是最常见的 Box 协议实现。对照它的输入和输出，就能看出它怎样与父节点协作。
 
-- 输入：`BoxConstraints`
-- 输出：`Size`
+- 输入，`BoxConstraints`
+- 输出（`Size`）
 - 布局结果要与 `computeDryLayout()` 保持一致
 - 子节点通常使用 `BoxParentData` 或其变体保存偏移等信息
 
 ### `BoxConstraints`
 
-它定义了宽高的最小值和最大值。`RenderBox` 在约束允许范围内选一个合法尺寸，而不是“想多大就多大”。
+它定义了宽高的最小值和最大值。`RenderBox` 必须在父节点给定的约束范围内选尺寸。
 
 ### `performLayout()` / `performResize()`
 
@@ -125,7 +125,7 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 
 ### `hitTest()` / `hitTestChildren()` / `hitTestSelf()`
 
-`RenderBox` 的命中测试通常由这几个接口组合完成：
+`RenderBox` 的命中测试通常由这几个接口组合完成。
 
 - `hitTestSelf()`：自己是否命中
 - `hitTestChildren()`：子节点是否命中
@@ -135,7 +135,7 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 
 ### `ParentData`
 
-`ParentData` 是父子之间的协议字段容器，常用于保存：
+`ParentData` 是父子之间的协议字段容器，常用于保存。
 
 - 子节点在父坐标系中的位置
 - 兄弟链信息
@@ -145,15 +145,15 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 
 ### `RenderViewport` / `RenderSliver`
 
-`RenderViewport` 是 Sliver 世界的核心容器。它管理的是一组 `RenderSliver` 子节点，不是 `RenderBox` 子节点。`RenderSliver` 的布局结果不是 `Size`，而是 `SliverGeometry`。
+`RenderViewport` 是 Sliver 世界的核心容器。它管理的是一组 `RenderSliver` 子节点，不是 `RenderBox` 子节点。`RenderSliver` 用 `SliverGeometry` 返回布局结果，盒布局才用 `Size`。
 
-这也是最容易犯错的地方：
+这也是最容易犯错的地方。
 
 - `RenderBox` 看 `BoxConstraints` 和 `Size`
 - `RenderSliver` 看 `SliverConstraints` 和 `SliverGeometry`
 - viewport 负责把滚动偏移转换成 sliver 计算
 
-一句背诵版总结：
+一句背诵版总结。
 
 > Box 协议解决“一个盒子多大”，Sliver 协议解决“滚动窗口里露出多少、占多少、还能不能继续滚”。
 
@@ -213,28 +213,28 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 - hitTest 时尽量复用已有的坐标变换约定
 - Sliver 与 Box 之间尽量通过现成适配器桥接，不要自造协议
 
-一句更适合背诵的总结是：
+一句更适合背诵的总结如下。
 
-> 性能问题大多是“算得太多”，而不是“算得慢”。
+> 布局卡顿时，可以先检查一帧里实际重算了多少节点。
 
 ## 参考
 
-- 官方 API：[`RenderObject`](https://api.flutter.dev/flutter/rendering/RenderObject-class.html)
-- 官方 API：[`RenderBox`](https://api.flutter.dev/flutter/rendering/RenderBox-class.html)
-- 官方 API：[`BoxConstraints`](https://api.flutter.dev/flutter/rendering/BoxConstraints-class.html)
-- 官方 API：[`RenderObject.layout`](https://api.flutter.dev/flutter/rendering/RenderObject/layout.html)
-- 官方 API：[`RenderObject.markNeedsLayout`](https://api.flutter.dev/flutter/rendering/RenderObject/markNeedsLayout.html)
-- 官方 API：[`RenderObject.markNeedsPaint`](https://api.flutter.dev/flutter/rendering/RenderObject/markNeedsPaint.html)
-- 官方 API：[`RenderBox.computeDryLayout`](https://api.flutter.dev/flutter/rendering/RenderBox/computeDryLayout.html)
-- 官方 API：[`RenderBox.hitTest`](https://api.flutter.dev/flutter/rendering/RenderBox/hitTest.html)
-- 官方 API：[`RenderBox.hitTestChildren`](https://api.flutter.dev/flutter/rendering/RenderBox/hitTestChildren.html)
-- 官方 API：[`RenderProxyBox`](https://api.flutter.dev/flutter/rendering/RenderProxyBox-class.html)
-- 官方 API：[`PaintingContext`](https://api.flutter.dev/flutter/rendering/PaintingContext-class.html)
-- 官方 API：[`ParentData`](https://api.flutter.dev/flutter/rendering/ParentData-class.html)
-- 官方 API：[`BoxParentData`](https://api.flutter.dev/flutter/rendering/BoxParentData-class.html)
-- 官方 API：[`RenderSliver`](https://api.flutter.dev/flutter/rendering/RenderSliver-class.html)
-- 官方 API：[`RenderViewport`](https://api.flutter.dev/flutter/rendering/RenderViewport-class.html)
-- 官方文档：[Flutter 架构总览（含渲染流水线）](https://docs.flutter.dev/resources/architectural-overview)
+- 官方 API，[`RenderObject`](https://api.flutter.dev/flutter/rendering/RenderObject-class.html)
+- 官方 API，[`RenderBox`](https://api.flutter.dev/flutter/rendering/RenderBox-class.html)
+- 官方 API，[`BoxConstraints`](https://api.flutter.dev/flutter/rendering/BoxConstraints-class.html)
+- 官方 API，[`RenderObject.layout`](https://api.flutter.dev/flutter/rendering/RenderObject/layout.html)
+- 官方 API，[`RenderObject.markNeedsLayout`](https://api.flutter.dev/flutter/rendering/RenderObject/markNeedsLayout.html)
+- 官方 API，[`RenderObject.markNeedsPaint`](https://api.flutter.dev/flutter/rendering/RenderObject/markNeedsPaint.html)
+- 官方 API，[`RenderBox.computeDryLayout`](https://api.flutter.dev/flutter/rendering/RenderBox/computeDryLayout.html)
+- 官方 API，[`RenderBox.hitTest`](https://api.flutter.dev/flutter/rendering/RenderBox/hitTest.html)
+- 官方 API，[`RenderBox.hitTestChildren`](https://api.flutter.dev/flutter/rendering/RenderBox/hitTestChildren.html)
+- 官方 API，[`RenderProxyBox`](https://api.flutter.dev/flutter/rendering/RenderProxyBox-class.html)
+- 官方 API，[`PaintingContext`](https://api.flutter.dev/flutter/rendering/PaintingContext-class.html)
+- 官方 API，[`ParentData`](https://api.flutter.dev/flutter/rendering/ParentData-class.html)
+- 官方 API，[`BoxParentData`](https://api.flutter.dev/flutter/rendering/BoxParentData-class.html)
+- 官方 API，[`RenderSliver`](https://api.flutter.dev/flutter/rendering/RenderSliver-class.html)
+- 官方 API，[`RenderViewport`](https://api.flutter.dev/flutter/rendering/RenderViewport-class.html)
+- 官方文档，[Flutter 架构总览（含渲染流水线）](https://docs.flutter.dev/resources/architectural-overview)
 
 ---
 
@@ -242,13 +242,13 @@ Flutter 的渲染层核心是 `RenderObject`，而不是 Widget。它负责把�
 
 ### 什么是重排边界
 
-重排边界（Relayout Boundary）是 Flutter 渲染树中的一个关键优化概念。当一个 RenderObject 被标记为脏布局时，脏标记不会无限制地向父节点传播，而是会在最近的"重排边界"处停下。这意味着：**边界内的子树可以独立重新布局，不会触发父节点的重排。**
+重排边界（Relayout Boundary）是 Flutter 渲染树中的一个关键优化概念。当一个 RenderObject 被标记为脏布局时，脏标记不会无限制地向父节点传播，而是会在最近的"重排边界"处停下。这意味着。**边界内的子树可以独立重新布局，不会触发父节点的重排。**
 
 这个机制是 Flutter 布局性能的基石之一。没有它，一个列表项的尺寸变化就会导致整个页面从根节点开始重新布局。官方在 [`RenderObject.layout`](https://api.flutter.dev/flutter/rendering/RenderObject/layout.html) 的文档注释里详细描述了这套机制。
 
 ### `parentUsesSize` 参数的作用与判定逻辑
 
-在 `RenderObject.layout()` 方法中，`parentUsesSize` 是一个关键参数：
+在 `RenderObject.layout()` 方法中，`parentUsesSize` 是一个关键参数。
 
 ```dart
 // framework/lib/src/rendering/object.dart（Flutter 3.41）
@@ -270,16 +270,16 @@ void layout(Constraints constraints, {bool parentUsesSize = false}) {
 
 核心判定逻辑可以归纳为（满足**任意一个**即成为重排边界）：
 
-1. **`parentUsesSize == false`**：父节点的布局算法不读取子节点尺寸 → 该节点自己就是重排边界
-2. **`sizedByParent == true`**：尺寸完全由约束决定，不依赖子节点布局结果 → 可以作为重排边界
-3. **`constraints.isTight`**：约束是紧约束（min == max），尺寸已确定 → 可以作为重排边界
-4. **`parent == null`**：根节点没有父节点，天然是重排边界
+1. `parentUsesSize == false`（父节点的布局算法不读取子节点尺寸 → 该节点自己就是重排边界）
+2. `sizedByParent == true`（尺寸完全由约束决定，不依赖子节点布局结果 → 可以作为重排边界）
+3. `constraints.isTight`（约束是紧约束（min == max），尺寸已确定 → 可以作为重排边界）
+4. `parent == null`（根节点没有父节点，天然是重排边界）
 
-一个实现细节值得注意：`_isRelayoutBoundary` 是每个节点自己持有的 `bool?` 标记，而不是一个指向某个祖先节点的指针——节点首次被 `layout()` 时计算并写入，被父节点丢弃（`dropChild`）时重置为 `null`。脏标记向上传播时，靠 `markParentNeedsLayout()` 逐级递归调用父节点的 `markNeedsLayout()`，直到某个 `_isRelayoutBoundary == true` 的节点为止。
+`_isRelayoutBoundary` 是各节点自己保存的 `bool?` 标记。它只表示当前节点是不是边界，无需指向某个祖先。节点首次被 `layout()` 时计算并写入，被父节点丢弃（`dropChild`）时重置为 `null`。脏标记向上传播时，靠 `markParentNeedsLayout()` 逐级递归调用父节点的 `markNeedsLayout()`，直到某个 `_isRelayoutBoundary == true` 的节点为止。
 
 ### 重排边界的创建时机
 
-重排边界是在 `layout()` 调用时动态确定的。每次布局时，节点会重新评估自己是否应该成为边界：
+重排边界是在 `layout()` 调用时动态确定的。每次布局时，节点会重新评估自己是否应该成为边界。
 
 ```dart
 // framework/lib/src/rendering/object.dart - layout() 方法关键片段
@@ -298,11 +298,11 @@ _needsLayout = false;
 markNeedsPaint();
 ```
 
-`RenderRepaintBoundary` 只保证自己是重绘边界（`isRepaintBoundary` 为 true），它并**不**因此自动成为重排边界——是否为重排边界仍要看上面那四个条件是否满足。
+`RenderRepaintBoundary` 只保证自己是重绘边界（`isRepaintBoundary` 为 true），它并**不**因此自动成为重排边界。是否为重排边界仍要看上面那四个条件是否满足。
 
 ### 为什么重排边界能隔离重排
 
-当子节点调用 `markNeedsLayout()` 时，脏传播会检查 `_isRelayoutBoundary` 标记：
+当子节点调用 `markNeedsLayout()` 时，脏传播会检查 `_isRelayoutBoundary` 标记。
 
 ```dart
 // framework/lib/src/rendering/object.dart（Flutter 3.41）
@@ -323,9 +323,9 @@ void markNeedsLayout() {
 }
 ```
 
-关键点：**脏标记只会传播到最近的 `_isRelayoutBoundary == true` 的祖先，不会继续向上**。所以更上层的节点完全不知道这棵子树的布局变化。
+脏标记只会传播到最近的 `_isRelayoutBoundary == true` 的祖先，不会继续向上。所以更上层的节点完全不知道这棵子树的布局变化。
 
-来理解一下这个链路：
+来理解一下这个链路。
 
 1. 子节点 A 调用 `markNeedsLayout()`
 2. A 检查 `_isRelayoutBoundary`，发现是 false
@@ -345,11 +345,11 @@ void markNeedsLayout() {
 | `RenderView`（根节点） | `parent == null`，天然是重排边界 |
 | `RenderRepaintBoundary` | 只保证是**重绘**边界；是否同时是重排边界仍要看上述四个条件 |
 
-一个容易踩的坑：不要想当然地认为“文本、Align 这些叶子/容器天然是边界”。以 `RenderFlex`（Row/Column）为例，它布局每个非 flex 子项时用的是 `ChildLayoutHelper.layoutChild`，内部固定传 `parentUsesSize: true`（Flex 需要子项尺寸来排列）——所以 Column 的直接子节点通常**不是**重排边界，除非它拿到的是紧约束。
+一个容易踩的坑，不要想当然地认为“文本、Align 这些叶子/容器天然是边界”。以 `RenderFlex`（Row/Column）为例，它布局每个非 flex 子项时用的是 `ChildLayoutHelper.layoutChild`，内部固定传 `parentUsesSize: true`（Flex 需要子项尺寸来排列），所以 Column 的直接子节点通常**不是**重排边界，除非它拿到的是紧约束。
 
 ### 列表优化与重排边界的关系
 
-`ListView.builder` 的高性能核心在于两点配合：
+`ListView.builder` 的高性能取决于两点配合。
 
 1. `RenderViewport` 覆写了 `sizedByParent => true`，自身必然是重排边界
 2. `RenderSliverList` 只布局可见范围内的列表项，超出部分的子节点会被 `collectGarbage` 回收
@@ -376,9 +376,9 @@ class RenderSliverList extends RenderSliverMultiBoxAdaptor {
 }
 ```
 
-注意这里传的是 `parentUsesSize: true`——sliver 需要知道每个列表项的主轴尺寸，才能确定下一项的位置和整体 scrollExtent，所以列表项本身**并不是**重排边界。真正的隔离发生在 `RenderViewport`：它 `sizedByParent == true`，无论滚动导致内部怎么重新布局，脏标记都止步于 viewport，不会波及页面其余部分。
+注意这里传的是 `parentUsesSize: true`，sliver 需要知道每个列表项的主轴尺寸，才能确定下一项的位置和整体 scrollExtent，所以列表项本身**并不是**重排边界。真正的隔离发生在 `RenderViewport`。它 `sizedByParent == true`，无论滚动导致内部怎么重新布局，脏标记都止步于 viewport，不会波及页面其余部分。
 
-这就是为什么 `ListView.builder` 可以处理上万条数据而不卡顿：它永远只 layout 可见区域的几十个项，而 viewport 的重排边界保证了这个优化的正确性。
+这就是为什么 `ListView.builder` 可以处理上万条数据而不卡顿。它永远只 layout 可见区域的几十个项，而 viewport 的重排边界保证了这个优化的正确性。
 
 ### 代码示例：验证重排边界
 
@@ -468,7 +468,7 @@ class _RelayoutBoundaryDemoState extends State<RelayoutBoundaryDemo> {
 }
 ```
 
-可以通过开启 `debugPrintMarkNeedsLayoutStacks` 来观察脏传播：
+可以通过开启 `debugPrintMarkNeedsLayoutStacks` 来观察脏传播。
 
 ```dart
 // 在 main() 中开启调试
@@ -480,7 +480,7 @@ void main() {
 
 你会看到，当改变 `_width` 时，`markNeedsLayout` 会从 `SizedBox` 对应的 `RenderConstrainedBox` 沿 Column 一路向上传播（Column 以 `parentUsesSize: true` 读取子项尺寸），直到某个祖先重排边界（比如拿到紧约束的节点）才停下；而 `SizedBox` **内部**子节点的尺寸变化，则止步于 `SizedBox` 给它的紧约束，不会再向上传播。
 
-也可以用 `debugNeedsLayout` 检查某个节点的脏状态：
+也可以用 `debugNeedsLayout` 检查某个节点的脏状态。
 
 ```dart
 // debug 模式下可用，返回该节点当前是否被标记为需要布局
@@ -491,11 +491,11 @@ final bool dirty = renderObject.debugNeedsLayout;
 
 ## 补充二：脏传播机制（markNeedsLayout / markNeedsPaint）
 
-脏传播（dirty propagation）是 Flutter 渲染管线中最核心的调度机制。它的核心思想是：**只有真正"脏了"的节点才需要被重新计算，并且脏标记会通过边界隔离，避免无效计算。**
+脏传播（dirty propagation）是 Flutter 渲染管线中最核心的调度机制。它的核心思想是**只有真正"脏了"的节点才需要被重新计算，并且脏标记会通过边界隔离，避免无效计算。**
 
 ### `markNeedsLayout` 的内部流程
 
-当某个 RenderObject 的布局信息发生变化时（比如子节点尺寸改变、约束改变），会调用 `markNeedsLayout()`。它的完整流程如下：
+当某个 RenderObject 的布局信息发生变化时（比如子节点尺寸改变、约束改变），会调用 `markNeedsLayout()`。它的完整流程如下。
 
 **步骤 1：检查是否已在脏列表中**
 
@@ -529,7 +529,7 @@ void markNeedsLayout() {
 }
 ```
 
-如果不是重排边界，调用 `markParentNeedsLayout()`：
+如果不是重排边界，调用 `markParentNeedsLayout()`。
 
 ```dart
 // framework/lib/src/rendering/object.dart
@@ -557,7 +557,7 @@ owner._nodesNeedingLayout.add(this);
 owner.requestVisualUpdate();
 ```
 
-`_nodesNeedingLayout` 是 `PipelineOwner` 中的一个普通 `List<RenderObject>`：
+`_nodesNeedingLayout` 是 `PipelineOwner` 中的一个普通 `List<RenderObject>`。
 
 ```dart
 // framework/lib/src/rendering/object.dart
@@ -588,7 +588,7 @@ void requestVisualUpdate() {
 
 ### `markNeedsPaint` 的内部流程
 
-`markNeedsPaint()` 的逻辑与 `markNeedsLayout()` 类似，但它查找的是**重绘边界**（Repaint Boundary）而非重排边界：
+`markNeedsPaint()` 的逻辑与 `markNeedsLayout()` 类似，不过它按绘制规则向上查找重绘边界（Repaint Boundary）。
 
 ```dart
 // framework/lib/src/rendering/object.dart（Flutter 3.41）
@@ -620,7 +620,7 @@ void markNeedsPaint() {
 }
 ```
 
-关键区别：
+关键区别如下。
 
 | | markNeedsLayout | markNeedsPaint |
 |---|---|---|
@@ -631,7 +631,7 @@ void markNeedsPaint() {
 
 ### `PipelineOwner.flushLayout()` 的遍历顺序
 
-`flushLayout()` 是布局脏节点的消费入口：
+`flushLayout()` 是布局脏节点的消费入口如下。
 
 ```dart
 // framework/lib/src/rendering/object.dart
@@ -659,11 +659,11 @@ void flushLayout() {
 
 `_layoutWithoutResize()` 内部会调用节点的 `performLayout()`。而 `performLayout()` 通常会递归地 layout 自己的子节点。
 
-遍历顺序不能依赖脏节点的添加顺序，所以源码在遍历前**显式按 `depth` 升序排序**：深度小（靠近根）的先布局。因为父节点先布局时会顺带 `layout()` 子节点，如果深层节点先被单独处理，之后父节点布局时又要再处理一遍，排序保证了“父先于子”的正确顺序。
+遍历顺序不能依赖脏节点的添加顺序，所以源码在遍历前**显式按 `depth` 升序排序**。深度小（靠近根）的先布局。因为父节点先布局时会顺带 `layout()` 子节点，如果深层节点先被单独处理，之后父节点布局时又要再处理一遍，排序保证了“父先于子”的正确顺序。
 
 ### `PipelineOwner.flushPaint()` 的遍历顺序
 
-`flushPaint()` 的遍历方向与 `flushLayout()` 相反：
+`flushPaint()` 的遍历方向与 `flushLayout()` 相反。
 
 ```dart
 // framework/lib/src/rendering/object.dart
@@ -692,18 +692,18 @@ void flushPaint() {
 }
 ```
 
-注意这里用的是**按深度降序排序（deepest first）**，而不是简单的 `reversed`：最深的重绘边界先重绘，然后逐步向上。原因是：重绘边界拥有独立的 layer，父重绘边界重绘时会整棵重画子树。如果父先重绘，会把尚未处理的深层子边界连带画一遍，等子边界再单独重绘时就做了重复工作；先处理最深的节点，父节点处理时就可以直接复用已经干净的子 layer。
+这里必须重新按深度降序排序（deepest first）。`reversed` 只是把原顺序倒过来，最深的节点仍可能排在后面。最深的重绘边界先重绘，然后逐步向上。原因是重绘边界拥有独立的 layer，父重绘边界重绘时会整棵重画子树。如果父先重绘，会把尚未处理的深层子边界连带画一遍，等子边界再单独重绘时就做了重复工作；先处理最深的节点，父节点处理时就可以直接复用已经干净的子 layer。
 
 ### 脏传播的关键优化总结
 
-脏传播机制的优化本质是**边界隔离**：
+脏传播机制的优化本质是**边界隔离**。
 
 1. **重排边界**阻止 `markNeedsLayout` 向上传播
 2. **重绘边界**阻止 `markNeedsPaint` 向上传播
 3. 边界内的子树可以独立更新，不影响外部
 4. `PipelineOwner` 只处理真正脏的节点，跳过干净的子树
 
-一个实际场景：在 `ListView` 中滚动时，只有新进入可见区域的列表项需要 layout；已经可见的项连 paint 都不需要——它们的位移由 viewport 的 `OffsetLayer` 整体平移完成。真正被标脏重新布局的是 viewport 自身，而它是重排边界，所以这些 layout 脏标记不会传播到 `Scaffold` → `MaterialApp` → `WidgetsApp` 的整个链路。
+一个实际场景，在 `ListView` 中滚动时，只有新进入可见区域的列表项需要 layout；已经可见的项连 paint 都不需要。它们的位移由 viewport 的 `OffsetLayer` 整体平移完成。真正被标脏重新布局的是 viewport 自身，而它是重排边界，所以这些 layout 脏标记不会传播到 `Scaffold` → `MaterialApp` → `WidgetsApp` 的整个链路。
 
 ### 代码示例：观察脏传播
 
@@ -806,7 +806,7 @@ class _DirtyPropagationDemoState extends State<DirtyPropagationDemo> {
 
 ## 补充三：自定义 RenderObject 完整实践
 
-本节从零手写一个简化版 `RenderPadding`，覆盖自定义 RenderObject 的所有关键方法。这是一个最佳入门实践——它足够简单但包含了所有核心概念。
+本节从零手写一个简化版 `RenderPadding`，覆盖自定义 RenderObject 的所有关键方法。这是一个最佳入门实践。它足够简单但包含了所有核心概念。
 
 ### 1. 实现 `RenderSimplePadding`
 
@@ -1054,7 +1054,7 @@ class SimplePadding extends SingleChildRenderObjectWidget {
 }
 ```
 
-使用方式与官方 `Padding` 完全一致：
+使用方式与官方 `Padding` 完全一致。
 
 ```dart
 SimplePadding(
@@ -1287,7 +1287,7 @@ void main() {
 }
 ```
 
-开启后，每个 RenderBox 会用**青色边框**（`Color(0xFF00FFFF)`）描出自己的 bounds，所有盒子的边界一目了然：
+开启后，每个 RenderBox 会用**青色边框**（`Color(0xFF00FFFF)`）描出自己的 bounds，所有盒子的边界一目了然。
 
 ```dart
 // framework/lib/src/rendering/box.dart
@@ -1314,7 +1314,7 @@ debugPaintBaselinesEnabled = true;
 
 #### 溢出指示器（DebugOverflowIndicatorMixin）
 
-在自定义 `RenderBox.performLayout()` 中，可以借助断言检查约束是否被满足：
+在自定义 `RenderBox.performLayout()` 中，可以借助断言检查约束是否被满足。
 
 ```dart
 @override
@@ -1329,7 +1329,7 @@ void performLayout() {
 }
 ```
 
-Flutter 框架在 debug 模式下，当 RenderFlex、RenderConstrainedBox 等容器发现子节点尺寸超出自身空间时，会自动绘制**黄黑条纹**的溢出区域并标出 "OVERFLOWED" 提示。这来自 `DebugOverflowIndicatorMixin`（`debug_overflow_indicator.dart`），只用于提示布局溢出；`RenderErrorBox` 则是另一回事，它负责把渲染阶段抛出的异常渲染到屏幕上。
+Flutter 框架在 debug 模式下，当 RenderFlex、RenderConstrainedBox 等容器发现子节点尺寸超出自身空间时，会自动绘制**黄黑条纹**的溢出区域并标出 "OVERFLOWED" 提示。这来自 `DebugOverflowIndicatorMixin`（`debug_overflow_indicator.dart`），只用于提示布局溢出。`RenderErrorBox` 用在渲染失败时，负责把异常显示到屏幕上。
 
 #### `RepaintBoundary` 调试
 
@@ -1362,4 +1362,4 @@ debugProfilePaintsEnabled = true;
 | `debugFillProperties` | 推荐 | 调试面板中显示自定义属性 |
 | `describeApproximatePaintClip` | 视需求 | 告诉框架大致的绘制区域，辅助裁剪优化 |
 
-继承 `RenderProxyBox` 可以省去 `paint`、`hitTest` 等方法的覆写（它会自动转发给 child），只需关注 `computeDryLayout`、`performLayout` 和内在尺寸方法即可。这也是为什么上面的示例选择继承 `RenderProxyBox`——它展示了最小必要实现。
+继承 `RenderProxyBox` 可以省去 `paint`、`hitTest` 等方法的覆写（它会自动转发给 child），只需关注 `computeDryLayout`、`performLayout` 和内在尺寸方法即可。这也是为什么上面的示例选择继承 `RenderProxyBox`。它展示了最小必要实现。

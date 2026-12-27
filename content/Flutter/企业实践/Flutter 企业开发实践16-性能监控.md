@@ -16,9 +16,9 @@ tags:
 
 ## 概述
 
-性能这件事，架构师从 Day 1 就得把可观测体系搭起来，"做完功能再优化"这个顺序本来就是反的。没有监控的性能优化就是盲人摸象：问题在哪你不知道，优化有没有效你不知道，什么时候又退化了你还不知道。说白了，看不见的东西没法优化。
+做性能优化不能等到功能都写完了才开始，从项目 Day 1 就得把可观测体系搭起来。没有监控数据支撑，问题出在哪、改动到底有没有效、哪天又悄悄退化了，全靠猜，根本没法系统优化。
 
-核心问题就三个：**怎么发现性能问题？怎么定位根因？怎么防止回归？** 对应三层能力，线上监控、开发诊断、CI 防护。
+整个体系围绕三件事展开，发现性能问题、定位根因、防止回归，分别对应线上监控、开发诊断和 CI 防护三层能力。
 
 ## DevTools 使用
 
@@ -38,9 +38,9 @@ flutter run
 
 ### Performance 面板
 
-Performance 面板把 Flutter 帧渲染的时间线画出来，定位 UI 卡顿一般先看它。
+Performance 面板会画出 Flutter 帧渲染的时间线，排查 UI 卡顿时通常从这里入手。
 
-**核心视图**：
+主要包含下面三个视图。
 
 | 视图 | 用途 |
 |------|------|
@@ -48,12 +48,12 @@ Performance 面板把 Flutter 帧渲染的时间线画出来，定位 UI 卡顿�
 | Flame Chart | CPU 调用栈火焰图，定位耗时函数 |
 | Timeline Events | 精确的事件时间线（build / paint / layout） |
 
-**使用流程**：
+常规操作步骤如下。
 1. 打开 Performance 面板，点击 Record
 2. 在 App 里做要分析的操作，比如滚动列表
 3. 停止录制，查看 Frame Chart
 4. 找到红色帧（jank），点击进入 Flame Chart
-5. 在火焰图里找到最宽的那条调用栈 → 那就是耗时瓶颈
+5. 在火焰图里找到最宽的那条调用栈，它基本就是耗时瓶颈
 
 ### CPU Profiler
 
@@ -81,29 +81,25 @@ class ListController extends GetxController {
 }
 ```
 
-**CPU Profiler 定位流程**：
+排查步骤也很简单。
 1. 录制 CPU profile
 2. 切换到 Bottom-Up 视图，按 Self Time 排序
 3. 排名第一的函数就是 CPU 热点
-4. 结合源码判断：能不能缓存？能不能异步？能不能移到 isolate？
+4. 结合源码看能不能缓存、异步化，或者移到 isolate 里执行
 
 ### Memory 面板
 
 Memory 面板看的是 Dart Heap 的分配和 GC 情况，用来定位内存泄漏和过度分配。
 
-**关键指标**：
-- **Dart Heap Used**：当前使用的堆内存
-- **Dart Heap Capacity**：堆的总容量
-- **External**：Native 内存（图片、纹理等）
-- **RSS**：进程总内存（包含非 Dart 部分）
+平时重点盯四个指标。Dart Heap Used 是当前使用的堆内存，Dart Heap Capacity 是堆的总容量，External 代表图片、纹理这类 Native 内存，RSS 则是包含非 Dart 部分在内的进程总内存。
 
-**内存泄漏的典型特征**：操作之后 Dart Heap Used 一直往上走，GC 完也不回落。
+如果某项操作做完后 Dart Heap Used 一直往上涨，手动触发 GC 也不回落，多半就是出现内存泄漏了。
 
 ## 帧率监测与 Jank 分析
 
 ### 什么是 Jank？
 
-Jank 就是单帧渲染超过了一帧的预算时间，用户感知到的"卡顿"。
+Jank 指的是单帧渲染超出一帧的预算时间，反映到用户体验上就是卡顿。
 
 ```
 正常帧：  |--16ms--|--16ms--|--16ms--|
@@ -111,15 +107,17 @@ Jank帧：  |--16ms--|------32ms------|--16ms--|
                     ↑ jank
 ```
 
-**注意：16.67ms 是 60Hz 屏幕的口径。** 高刷屏时代，帧预算得按设备的实际刷新率折算：90Hz 约 11.1ms、120Hz 约 8.3ms。同一个 12ms 的帧，在 60Hz 设备上很流畅，到 120Hz 设备上已经丢帧了。做线上 jank 监控，上报数据一定得带上设备刷新率这个维度，阈值按 `1000 / refreshRate` 动态计算，不然高刷机型会被系统性低估。
+不过要注意，16.67ms 只是 60Hz 屏幕的口径。现在高刷屏很普遍，帧预算得按设备实际刷新率折算，90Hz 约 11.1ms，120Hz 约 8.3ms。同样一帧渲染 12ms，在 60Hz 设备上很流畅，放到 120Hz 设备上就已经丢帧了。做线上 jank 监控时，上报字段里必须带上设备刷新率，阈值按 `1000 / refreshRate` 动态算，不然高刷机型的卡顿情况会被系统性低估。
 
 ### 渲染引擎：Impeller 时代的关键变化
 
-截至 2026 年，Impeller 已经是双端默认渲染器（iOS 从 Flutter 3.10、Android 从 3.27 起默认启用）。这对性能分析的影响有这么几点：
+截至 2026 年，Impeller 已经是双端默认渲染器（iOS 从 Flutter 3.10、Android 从 3.27 起默认启用），性能排查的思路也跟着变了。
 
-1. **Shader compilation jank 基本成了历史**：Impeller 在构建期就把着色器预编译好，Skia 时代"首次滚动列表卡一下"那个经典问题没有了。现在排查卡顿，别一上来就怪 shader；
-2. **光栅（raster）线程的定位方式变了**。DevTools 里 raster 线程占用高，在 Impeller 下多半是复杂的 BlendMode、saveLayer 滥用、大图纹理上传，跟 Skia 时代的 shader 编译不是一回事了；
-3. **回退开关是逃生通道，别当常规选项用**。个别机型有驱动问题，可以临时回退到 Skia：Android 在 AndroidManifest 的 application 节点加上 `<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>`。回退之前先用 DevTools Timeline 确认问题真的出在光栅层。
+Impeller 在构建期就把着色器预编译好了，Skia 时代首次滚动列表卡一下的 shader compilation jank 基本不再出现，现在遇到卡顿别习惯性往 shader 上归因。
+
+DevTools 里看到 raster 线程占用高时，在 Impeller 下更常见的原因是复杂的 BlendMode、滥用 saveLayer 或大图纹理上传，和过去 Skia 下的着色器编译开销差异很大。
+
+至于 AndroidManifest 的 application 节点里加上 `<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>` 这个回退开关，只适合在个别机型出现驱动问题时临时切回 Skia 应急，不能当常规配置来用。动开关之前，最好用 DevTools Timeline 确认问题确实出在光栅层。
 
 ### Jank 的分类
 
@@ -219,11 +217,9 @@ class AuthController extends GetxController {
 
 ### Flutter 内存模型
 
-Flutter 的内存由两部分组成：
-- **Dart Heap**：Dart 对象，由 Dart VM 的 GC 管理
-- **Native Memory**：图片解码缓冲区、Skia 纹理、Platform Channel 数据等
+Flutter 运行时同时占着两块内存，Dart Heap 存放由 Dart VM GC 管理的 Dart 对象，Native Memory 则包含图片解码缓冲区、Skia 纹理和 Platform Channel 数据等。
 
-Dart 的 GC 能自动回收"不可达对象"，但回收不了"仍被引用但已不再使用的对象"。Flutter 的内存泄漏就出在这。
+Dart 的 GC 会自动回收不可达对象，但对象如果还挂在某个引用链上，哪怕业务上早就用不到了，GC 也没法释放它。Flutter 里的大多数内存泄漏都是这么来的。
 
 ### 常见泄漏场景
 
@@ -303,8 +299,8 @@ CachedNetworkImage(
 3. 执行操作（如进入/退出页面 10 次）
 4. 强制 GC（点击 GC 按钮）
 5. 记录 Heap Snapshot（操作后）
-6. 对比两个 Snapshot：哪些对象数量异常增长？
-7. 查看增长对象的引用链 → 找到谁在持有它
+6. 对比两个 Snapshot，看哪些对象数量异常增长
+7. 查看增长对象的引用链，找到持有它的地方
 
 ## Performance Overlay
 
@@ -326,21 +322,19 @@ MaterialApp(
 )
 ```
 
-**阅读方式**：
-- **上方图表（GPU）**：光栅化耗时，绿色正常，红色 jank
-- **下方图表（UI）**：Dart 构建耗时，绿色正常，红色 jank
+上方图表反映 GPU 光栅化耗时，下方图表反映 UI 线程的 Dart 构建耗时，都是绿色正常、红色表示 jank。
 
-**适用场景**：想快速验证某个操作有没有 jank，又不想接 DevTools 的时候用。缺点是信息有限，只看得到耗时，看不到调用栈。
+如果只想快速验证某个操作会不会掉帧，又懒得连 DevTools，开这个覆盖层很省事。缺点是信息少，只能看到耗时柱状图，看不到调用栈。
 
 ## 线上性能监控
 
 ### 为什么需要线上监控？
 
-开发阶段用 DevTools，只能发现你主动去测的那些场景。真实用户的设备、网络、数据量差得太远，你不可能在测试里全覆盖。要发现生产环境的性能问题，**线上监控是唯一的办法**。
+开发阶段靠 DevTools 只能覆盖自己主动测到的路径。真实用户的机型、网络和数据量差异很大，测试阶段很难全部模拟出来，想及时发现生产环境的性能问题，只能靠线上监控。
 
 ### 线上监控选型：先想清楚你的用户在哪
 
-选型第一问是**你的用户在不在大陆**，先别管"哪个功能强"。这直接决定可选空间（口径截至 2026-08）：
+选型的时候别急着比哪个功能更全，直接看用户在不在大陆，这基本决定了能用哪些方案（口径截至 2026-08）。
 
 | 方案 | 大陆可用性 | 定位 | 适用 |
 |------|-----------|------|------|
@@ -348,7 +342,7 @@ MaterialApp(
 | 腾讯 Bugly | ✅ 国内节点 | 崩溃 / ANR / 卡顿为主 | 国内 App 的主流轻量选择 |
 | Firebase Performance | ❌ 依赖 Google 服务，大陆设备基本不可达 | APM | 仅出海产品 |
 
-> 给中文团队提个醒：网上很多监控教程默认就是 Firebase 全家桶，但 Performance / Crashlytics 的上报域名在大陆长期不可达，照抄的结果是"接了但永远没数据"。大陆产品要么自建 Sentry，要么选国内节点服务，Firebase 只在出海场景才考虑。
+> 网上很多监控教程默认推荐 Firebase 全家桶，但 Performance 和 Crashlytics 的上报域名在大陆长期不可达，照搬过去往往接完一直没数据。面向大陆用户的产品要么自建 Sentry，要么选国内节点的服务，Firebase 留给海外产品即可。
 
 #### 出海项目：Firebase Performance 该怎么用
 
@@ -404,9 +398,7 @@ try {
 
 ### 自建性能监控方案
 
-托管方案最麻烦的地方在于：面板不好定制，数据放在第三方那边（合规上要顾虑），高级分析还得收费。国内团队最常见的落点，就是**自建 Sentry + 自定义指标上报**：Sentry 管崩溃和 Trace，业务性能指标（启动耗时、页面冷热启、jank 率）走下面这条自建链路。
-
-自建方案的链路是这样：
+托管方案的局限也比较明显，面板定制不灵活，数据存放在第三方还要考虑合规，高级分析功能通常也得付费。国内团队用得比较多的是自建 Sentry 加自定义指标上报，Sentry 负责崩溃和 Trace，启动耗时、页面冷热启、jank 率这些业务性能指标则走下面这条自建链路。
 
 ```
 App 端采集 → 本地聚合 → 批量上报 → 服务端存储 → 可视化面板
@@ -569,7 +561,7 @@ jobs:
 
 ### 1. Profile 模式 vs Release 模式的性能差异
 
-Debug 模式里有一堆断言和检查，性能数据不可信。Profile 模式接近 Release，还能保留调试能力。**性能测试一定要在 Profile 或 Release 模式下做。**
+Debug 模式带着大量断言和检查，测出来的性能数据没有参考价值。Profile 模式的性能接近 Release，同时保留了调试能力，做性能测试至少要在 Profile 或 Release 模式下跑。
 
 ```bash
 flutter run --profile   # 性能分析用
@@ -583,33 +575,33 @@ DevTools 连上去会带来一点性能开销。要看微秒级的差异，得�
 
 ### 3. 内存泄漏的误判
 
-Dart VM 的 GC 是惰性的，不会主动触发。DevTools 里看到内存涨了，不一定就是泄漏，也可能 GC 还没跑。**判断泄漏的标准：多次操作 + 强制 GC 之后内存还在涨。**
+Dart VM 的 GC 属于惰性回收，不会每次分配完立刻跑。在 DevTools 里看到内存上涨，未必就是泄漏，也可能是 GC 还没触发。判断是不是真泄漏，得重复操作并手动强制 GC，确认内存依然持续上涨才算。
 
 ### 4. 包体积优化中的过度优化
 
-别为了省 100KB 就引入一套复杂的动态加载方案，维护成本比收益大得多。包体积优化的优先级：低垂果实（未使用资源、大图替换）> 架构级优化（动态加载、插件裁剪）。
+别为了省 100KB 就上复杂的动态加载方案，多出来的维护成本远高于收益。通常优先处理未使用的资源和大图替换这类见效快的项，再去考虑动态加载和插件裁剪等架构级调整。
 
 ## 面试追问
 
  **你怎么发现和解决 Flutter 的性能问题？**
 
-分三个层次答：开发阶段用 DevTools Performance 面板定位 jank 帧，顺着 Flame Chart 找到耗时函数；测试阶段用 integration_test 的 traceAction 采帧率数据；线上看用户分布，大陆产品自建 Sentry 或 Bugly，出海用 Firebase Performance，关键指标持续跟踪。解决思路就一句：先判断瓶颈在 UI 线程还是 GPU 线程，再针对性优化。
+可以从三个阶段说起。开发阶段用 DevTools 的 Performance 面板定位 jank 帧，顺着 Flame Chart 找到耗时函数。测试阶段借助 integration_test 的 traceAction 采集帧率数据。线上则看用户分布，大陆产品自建 Sentry 或使用 Bugly，出海产品用 Firebase Performance，持续跟踪关键指标。具体排查时先区分瓶颈落在 UI 线程还是 GPU 线程，再对症处理。
 
- **Flutter 的内存泄漏是怎么产生的？怎么排查？**
+**Flutter 的内存泄漏是怎么产生的？怎么排查？**
 
-Flutter（Dart）有 GC，所谓"泄漏"的本质，是对象还被引用着，逻辑上早就不需要了。常见场景：Stream 未取消订阅、Timer 未取消、Controller 未 dispose。排查流程就是：DevTools Memory 面板对比操作前后的 Heap Snapshot，找出数量异常增长的对象，再顺着引用链找到持有者。
+Dart 虽然自带 GC，但如果对象在逻辑上已经不需要了却仍被引用着，GC 没法回收，这就是常说的内存泄漏。典型原因是 Stream 没取消订阅、Timer 没取消、Controller 没 dispose。排查时在 DevTools 的 Memory 面板对比操作前后的 Heap Snapshot，找出数量异常增长的对象，再顺着引用链定位持有者。
 
- **线上性能监控怎么做的？采集哪些指标？**
+**线上性能监控怎么做的？采集哪些指标？**
 
 采集层用 `addTimingsCallback` 监听帧率、Dart VM API 采内存、自定义 Trace 记业务耗时。上报层本地聚合 + 批量上报，省网络开销。面板层看 P95 帧耗时、Jank 率、冷启动时间、页面切换耗时、内存峰值。告警就是核心指标超过阈值自动通知。
 
- **包体积优化你做过哪些？效果如何？**
+**包体积优化你做过哪些？效果如何？**
 
-也是按优先级来：移除未使用资源（通常能省 5-15%）、图片 WebP 化 + 远程加载（效果最大，能到 20-30%）、App Bundle 按架构拆分 [Android]（省掉多架构冗余，~20%）、Deferred Loading 按需加载非核心模块。实际案例：一个金融 App 从 45MB 优化到 22MB，主要靠图片优化和 App Bundle。
+通常按收益高低往下做，比如移除未使用资源（一般能省 5-15%）、图片转 WebP 并改成远程加载（效果最明显，能省 20-30%）、用 App Bundle 按架构拆分 [Android]（去掉多架构冗余，约 20%），以及通过 Deferred Loading 按需加载非核心模块。比如有个金融 App 的案例就是从 45MB 降到 22MB，主要靠图片优化和 App Bundle。
 
- **DevTools 的 Performance 面板和 CPU Profiler 有什么区别？什么场景用哪个？**
+**DevTools 的 Performance 面板和 CPU Profiler 有什么区别？什么场景用哪个？**
 
-Performance 面板盯的是帧渲染时间线，适合定位 UI jank：能看到每帧的 build/paint/layout 耗时。CPU Profiler 盯的是 CPU 采样，适合定位计算瓶颈：能看到哪个函数占 CPU 最多。怎么分场景用：UI 卡顿用 Performance，数据计算、序列化慢用 CPU Profiler。两者一般是结合着用：先用 Performance 确认瓶颈在 UI 线程，再用 CPU Profiler 找到具体的热点函数。
+Performance 面板看的是帧渲染时间线，能展示每帧的 build、paint、layout 耗时，适合查 UI jank。CPU Profiler 做的是 CPU 采样，能看出哪个函数占用 CPU 最多，适合查数据计算和序列化这类计算瓶颈。平时一般配合着用，先通过 Performance 确认卡顿发生在 UI 线程，再去 CPU Profiler 里把热点函数找出来。
 
 ## 参考资源
 

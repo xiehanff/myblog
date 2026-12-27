@@ -1,27 +1,27 @@
 # Flutter 中的用户输入与事件响应机制
 
-Flutter 拥有一套完整的用户输入处理系统，涵盖从底层触摸事件捕获到高级手势识别的整个过程。本文将详细解析这一机制的各个环节。
+手指按到屏幕时，Flutter 拿到的是原始指针事件。事件经过命中测试、分发和手势识别后，应用才知道这次动作是点击、拖动还是缩放。
 
 ## 1. 事件处理架构概述
 
-Flutter 的事件处理系统由以下几个核心部分组成：
+Flutter 的事件处理系统由以下几个核心部分组成。
 
-1. **原始指针事件**：从设备传递到 Flutter 引擎的底层触摸事件
-2. **命中测试**：确定哪些 RenderObject / HitTestTarget 接收到了触摸事件
-3. **事件分发**：将事件传递给适当的小部件
-4. **手势识别**：识别复杂的手势模式，如点击、拖动、缩放等
-5. **状态更新**：根据用户交互更新应用程序状态
+1. 原始指针事件（从设备传递到 Flutter 引擎的底层触摸事件）
+2. 命中测试（确定哪些 RenderObject / HitTestTarget 接收到了触摸事件）
+3. 事件分发（将事件传递给适当的小部件）
+4. 手势识别（识别复杂的手势模式，如点击、拖动、缩放等）
+5. 状态更新（根据用户交互更新应用程序状态）
 
 ## 2. 原始指针事件（Pointer Events）
 
 Flutter 中的原始指针事件是最底层的用户输入表示，主要有以下类型：
 
-- **PointerDownEvent**：触摸开始时触发
-- **PointerMoveEvent**：触摸移动时触发
-- **PointerUpEvent**：触摸结束时触发
-- **PointerCancelEvent**：触摸被系统取消时触发
+- PointerDownEvent（触摸开始时触发）
+- PointerMoveEvent（触摸移动时触发）
+- PointerUpEvent（触摸结束时触发）
+- PointerCancelEvent（触摸被系统取消时触发）
 
-这些事件包含以下关键信息：
+这些事件包含以下关键信息。
 - 触摸点的位置（相对于屏幕）
 - 触摸时间戳
 - 设备类型和按压力度(如果设备支持)
@@ -51,9 +51,9 @@ PointerEvent 分发给命中的 RenderObject
 
 ### 命中测试的特点
 
-1. **自上而下遍历**：从根 RenderObject 开始，递归地询问子节点是否包含触摸点
-2. **添加到HitTestResult**：命中时先递归子节点，子节点把自己加入结果后，父节点再把自己加入——因此列表中**最深的节点在前、祖先在后**，`GestureBinding` 自身恒在最后
-3. **顺序即分发顺序**：视觉最上层（最靠近手指）的目标排在 `HitTestResult.path` 最前面，因此事件分发时它最先收到事件
+1. 自上而下遍历（从根 RenderObject 开始，递归地询问子节点是否包含触摸点）
+2. 添加到HitTestResult（命中时先递归子节点，子节点把自己加入结果后，父节点再把自己加入。因此列表中**最深的节点在前、祖先在后**，`GestureBinding` 自身恒在最后）
+3. 顺序即分发顺序（视觉最上层（最靠近手指）的目标排在 `HitTestResult.path` 最前面，因此事件分发时它最先收到事件）
 
 ### 代码示例：RenderBox 中的命中测试
 
@@ -72,11 +72,11 @@ bool hitTest(BoxHitTestResult result, { required Offset position }) {
 }
 ```
 
-三个要点：
+三个要点如下。
 
-- **先子后己**：`hitTestChildren` 递归命中子节点时，子节点先把自己 `add` 进结果，返回到父节点后父节点才 `add` 自己，这决定了 path 中"叶子在前、根在后"的顺序
-- **默认行为**：`hitTestSelf` 默认返回 `false`（纯容器自身不算命中），`RenderProxyBox` 的 `hitTestChildren` 只是转发给 child；`GestureDetector`/`Listener` 通过 `HitTestBehavior`（`deferToChild`/`opaque`/`translucent`）控制"空白区域是否可命中"
-- **返回值语义**：返回 `true` 表示"这个点被我（或我的子树）消费了"，用于让外层容器（如 `Stack` 下的兄弟节点）停止继续命中
+- 先子后己（`hitTestChildren` 递归命中子节点时，子节点先把自己 `add` 进结果，返回到父节点后父节点才 `add` 自己，这决定了 path 中"叶子在前、根在后"的顺序）
+- 默认行为`hitTestSelf` 默认返回 `false`（纯容器自身不算命中），`RenderProxyBox` 的 `hitTestChildren` 只是转发给 child；`GestureDetector`/`Listener` 通过 `HitTestBehavior`（`deferToChild`/`opaque`/`translucent`）控制"空白区域是否可命中"
+- 返回值语义（返回 `true` 表示"这个点被我（或我的子树）消费了"，用于让外层容器（如 `Stack` 下的兄弟节点）停止继续命中）
 
 ## 4. 事件分发（Event Dispatching）
 
@@ -100,12 +100,12 @@ Down 时竞技场 close，Up 时 sweep，竞争解析
 
 ### 事件分发的特点
 
-> - **命中测试**：自上而下 (根节点→叶节点)
-> - **事件处理**：自下而上 (叶节点→根节点)
+> - 命中测试（自上而下 (根节点→叶节点)）
+> - 事件处理（自下而上 (叶节点→根节点)）
 
-1. **顺序**：按照 `HitTestResult.path` 的顺序分发——从最深的叶子节点到根节点，`GestureBinding` 自身被加在每个路径的末尾
-2. **PointerRouter 在路径末尾触发**：`GestureBinding.handleEvent` 先调用 `pointerRouter.route(event)` 把事件交给已注册的识别器，随后对 `PointerDownEvent` 执行 `gestureArena.close()`、对 `PointerUpEvent` 执行 `gestureArena.sweep()`
-3. **同指针复用结果**：Move / Up / Cancel 事件不再重新命中测试，而是复用 Down 时缓存的 `HitTestResult`——手指按在哪个组件上，后续事件就一直发给它
+1. 顺序（按照 `HitTestResult.path` 的顺序分发，从最深的叶子节点到根节点，`GestureBinding` 自身被加在每个路径的末尾）
+2. PointerRouter 在路径末尾触发（`GestureBinding.handleEvent` 先调用 `pointerRouter.route(event)` 把事件交给已注册的识别器，随后对 `PointerDownEvent` 执行 `gestureArena.close()`、对 `PointerUpEvent` 执行 `gestureArena.sweep()`）
+3. 同指针复用结果（Move / Up / Cancel 事件不再重新命中测试，而是复用 Down 时缓存的 `HitTestResult`。手指按在哪个组件上，后续事件就一直发给它）
 
 ### PointerEvent 在框架内的路径
 
@@ -123,11 +123,11 @@ Flutter 使用 GestureDetector 和 GestureRecognizer 系列类来识别高级手
 
 ### 常见手势识别器
 
-- **TapGestureRecognizer**：处理点击
-- **LongPressGestureRecognizer**：处理长按
-- **DragGestureRecognizer**：处理拖动
-- **ScaleGestureRecognizer**：处理缩放
-- **MultiTapGestureRecognizer**：处理多次点击
+- TapGestureRecognizer（处理点击）
+- LongPressGestureRecognizer，处理长按
+- DragGestureRecognizer（处理拖动）
+- ScaleGestureRecognizer（处理缩放）
+- MultiTapGestureRecognizer（处理多次点击）
 
 ### 手势竞争与解析流程
 
@@ -156,14 +156,14 @@ flowchart TD
 
 ### 手势竞争机制
 
-1. **GestureArena**：当触摸开始时，所有感兴趣的识别器都加入"竞技场"
-2. **竞争过程**：随着事件的进行，识别器可以:
+1. GestureArena（当触摸开始时，所有感兴趣的识别器都加入"竞技场"）
+2. 竞争过程（随着事件的进行，识别器可以:）
    - 宣布自己识别了手势（accept）
    - 放弃识别（reject）
    - 继续观察（待定）
-3. **解析策略**：
-   - `accept` 不一定立刻触发回调：arena 仍开放时会记录 eager winner，关闭后才解析；若已经关闭则可立即胜出。
-   - `reject` 会移除该识别器；arena 关闭后若只剩一个成员，它默认胜出；若成员归零，则无人胜出。
+3. 解析策略
+   - `accept` 不一定立刻触发回调。arena 仍开放时会记录 eager winner，关闭后才解析；若已经关闭则可立即胜出。
+   - `reject` 会移除该识别器。arena 关闭后若只剩一个成员，它默认胜出。若成员归零，则无人胜出。
    - `sweep` 选择 eager winner，否则选择首个成员并拒绝其余成员；`hold` / `release` 可以暂缓 / 恢复 sweep。具体时机仍取决于 recognizer 的策略，不能简单概括为“更具体的那个获胜”。
 
 ### GestureDetector 代码示例
@@ -187,7 +187,7 @@ GestureDetector(
 
 ### Listener 组件
 
-用于直接监听底层指针事件，不进行手势识别（更底层的原理与"不参与手势竞技场"的说明见 [Listener 官方文档](https://api.flutter.dev/flutter/widgets/Listener-class.html)）：
+用于直接监听底层指针事件，不进行手势识别（更底层的原理与"不参与手势竞技场"的说明见 [Listener 官方文档](https://api.flutter.dev/flutter/widgets/Listener-class.html)）。
 
 ```dart
 Listener(
@@ -204,7 +204,7 @@ Listener(
 
 ### AbsorbPointer 和 IgnorePointer
 
-用于阻止事件传递到子树：
+用于阻止事件传递到子树。
 
 ```dart
 AbsorbPointer(
@@ -246,7 +246,7 @@ Widget 树重建并更新 UI
 
 ### 自定义手势识别器
 
-对于复杂手势，可以创建自定义手势识别器：
+对于复杂手势，可以创建自定义手势识别器。
 
 ```dart
 class MyCustomGestureRecognizer extends OneSequenceGestureRecognizer {
@@ -281,7 +281,7 @@ class MyCustomGestureRecognizer extends OneSequenceGestureRecognizer {
 
 ### 手势冲突解决：RawGestureDetector
 
-解决复杂的手势冲突场景：
+解决复杂的手势冲突场景如下。
 
 ```dart
 RawGestureDetector(
@@ -305,11 +305,11 @@ RawGestureDetector(
 
 ## 9. 状态管理与事件响应
 
-用户交互通常导致应用状态更新，Flutter 提供了多种状态管理方式：
+用户交互通常导致应用状态更新，Flutter 提供了多种状态管理方式。
 
 ### 局部状态管理
 
-使用 StatefulWidget 和 setState()：
+使用 StatefulWidget 和 setState()。
 
 ```dart
 class CounterWidget extends StatefulWidget {
@@ -343,7 +343,7 @@ class _CounterWidgetState extends State<CounterWidget> {
 
 ### 全局状态管理
 
-使用 Provider、Riverpod、Bloc 等：
+使用 Provider、Riverpod、Bloc 等。
 
 ```dart
 // 使用Provider的示例
@@ -372,13 +372,13 @@ Consumer<CounterModel>(
 
 ### 性能优化
 
-1. **避免频繁触发 setState()**：对于拖动等连续事件，考虑节流或批量更新
-2. **使用 RepaintBoundary**：隔离频繁重绘的UI部分
-3. **谨慎使用全局事件监听**：过多的全局监听器会影响性能
+1. 避免频繁触发 setState()（对于拖动等连续事件，考虑节流或批量更新）
+2. 使用 RepaintBoundary（隔离频繁重绘的UI部分）
+3. 谨慎使用全局事件监听（过多的全局监听器会影响性能）
 
 ### 可访问性考虑
 
-Flutter 的手势系统与可访问性服务(如屏幕阅读器)集成：
+Flutter 的手势系统与可访问性服务(如屏幕阅读器)集成。
 
 ```dart
 GestureDetector(
@@ -393,7 +393,7 @@ GestureDetector(
 
 ### 测试事件处理
 
-测试手势交互：
+测试手势交互。
 
 ```dart
 testWidgets('测试点击增加计数', (WidgetTester tester) async {
@@ -416,7 +416,7 @@ testWidgets('测试点击增加计数', (WidgetTester tester) async {
 
 ### GestureDetector 嵌套
 
-处理列表中的点击事件：
+处理列表中的点击事件。
 
 ```dart
 ListView.builder(
@@ -432,7 +432,7 @@ ListView.builder(
 
 ### 滚动和拖动共存
 
-允许在滚动视图内部进行拖动操作：
+允许在滚动视图内部进行拖动操作。
 
 ```dart
 ScrollConfiguration(
@@ -455,7 +455,7 @@ ScrollConfiguration(
 
 ## 总结
 
-Flutter 的事件处理系统是一个多层次的架构，从底层指针事件到高级手势识别，再到状态管理和UI更新，形成了一个完整的闭环：
+Flutter 的事件处理系统是一个多层次的架构，从底层指针事件到高级手势识别，再到状态管理和UI更新，形成了一个完整的闭环。
 
 1. **原始事件**由操作系统提供，经过 Flutter 引擎转换为 PointerEvent
 2. **命中测试**确定哪些对象位于触摸点下方
@@ -470,9 +470,9 @@ Flutter 的事件处理系统是一个多层次的架构，从底层指针事件
 
 ## 补充一：GestureArena 源码级分析
 
-Flutter 的手势竞技场（Gesture Arena）是解决多个手势识别器（GestureRecognizer）竞争同一触摸序列的核心机制。本节从源码层面深入剖析其数据结构、管理逻辑和竞争状态流转。
+同一个触摸序列可以交给多个手势识别器（GestureRecognizer），例如拖动和点击。手势竞技场（Gesture Arena）保存这些识别器的状态，负责决定由谁接手。
 
-手势竞技场的裁决规则可概括为一句话（来自 [GestureArenaManager 官方文档](https://api.flutter.dev/flutter/gestures/GestureArenaManager-class.html)）：**The first member to accept or the last member to not reject wins**（第一个声明获胜的成员赢；若无人声明，则坚持到最后的成员赢）。官方对手势消歧的整体说明见 [flutter.dev/to/gesture-disambiguation](https://flutter.dev/to/gesture-disambiguation)。
+手势竞技场的裁决规则可概括为一句话（来自 [GestureArenaManager 官方文档](https://api.flutter.dev/flutter/gestures/GestureArenaManager-class.html)）。**The first member to accept or the last member to not reject wins**（第一个声明获胜的成员赢；若无人声明，则坚持到最后的成员赢）。官方对手势消歧的整体说明见 [flutter.dev/to/gesture-disambiguation](https://flutter.dev/to/gesture-disambiguation)。
 
 ### 12.1 核心数据结构
 
@@ -480,7 +480,7 @@ Flutter 的手势竞技场（Gesture Arena）是解决多个手势识别器（Ge
 
 #### `_GestureArena` 类
 
-每个 pointer（手指/触控笔）对应一个竞技场实例：
+每个 pointer（手指/触控笔）对应一个竞技场实例。
 
 ```dart
 // gestures/arena.dart（简化，省略调试代码）
@@ -508,7 +508,7 @@ class _GestureArena {
 
 #### `GestureArenaMember` 接口
 
-所有参与竞技的手势识别器都必须实现此接口：
+所有参与竞技的手势识别器都必须实现此接口。
 
 ```dart
 // gestures/arena.dart
@@ -526,7 +526,7 @@ abstract class GestureArenaMember {
 
 #### `GestureArenaEntry` 类
 
-注册成员时返回的句柄，用于后续操作竞技场：
+注册成员时返回的句柄，用于后续操作竞技场。
 
 ```dart
 // gestures/arena.dart
@@ -544,7 +544,7 @@ class GestureArenaEntry {
 }
 ```
 
-注意句柄持有的是 `GestureArenaManager` 而不是 `_GestureArena` 本身——成员并不直接操作竞技场，而是把裁决请求转交管理器统一处理。
+句柄持有 `GestureArenaManager`，成员通过它提交裁决请求。`_GestureArena` 由管理器维护，成员无需直接修改它。
 
 #### `GestureDisposition` 枚举
 
@@ -558,11 +558,11 @@ enum GestureDisposition {
 }
 ```
 
-只有 `accepted` / `rejected` 两种取向，没有"待定"——加入竞技场本身就是待定状态，识别器要么表态，要么保持沉默等待 `sweep` 或默认裁决。
+只有 `accepted` / `rejected` 两种取向，没有"待定"。加入竞技场本身就是待定状态，识别器要么表态，要么保持沉默等待 `sweep` 或默认裁决。
 
 ### 12.2 手势竞技场管理器 `GestureArenaManager`
 
-`GestureArenaManager` 是竞技场的全局管理者，作为 `GestureBinding` 单例的一个字段（`GestureBinding.instance.gestureArena`）存在，管理所有 pointer 的竞技场：
+`GestureArenaManager` 是竞技场的全局管理者，作为 `GestureBinding` 单例的一个字段（`GestureBinding.instance.gestureArena`）存在，管理所有 pointer 的竞技场。
 
 ```dart
 // gestures/arena.dart
@@ -576,7 +576,7 @@ class GestureArenaManager {
 
 ##### `add(pointer, member)` — 注册成员
 
-当 `PointerDownEvent` 到达时，命中测试命中的所有 `GestureRecognizer` 都会通过此方法注册到竞技场：
+当 `PointerDownEvent` 到达时，命中测试命中的所有 `GestureRecognizer` 都会通过此方法注册到竞技场。
 
 ```dart
 // gestures/arena.dart
@@ -587,14 +587,14 @@ GestureArenaEntry add(int pointer, GestureArenaMember member) {
 }
 ```
 
-**流程**：
+流程如下。
 1. 根据 `pointer` ID 查找或创建 `_GestureArena`
 2. 将 `member`（GestureRecognizer）追加到 `members` 列表末尾
 3. 返回 `GestureArenaEntry` 句柄（注意捕获的是 manager `this`），后续 Recognizer 通过此句柄调用 `resolve()`
 
 ##### `close(pointer)` — 关闭竞技场
 
-`PointerDownEvent` 处理完成后调用，不再接受新成员：
+`PointerDownEvent` 处理完成后调用，不再接受新成员。
 
 ```dart
 // gestures/arena.dart
@@ -610,7 +610,7 @@ void close(int pointer) {
 
 ##### `sweep(pointer)` — 强制裁决
 
-`PointerUpEvent` 处理到路径末尾时调用，竞技场若仍无胜者就强制选出获胜者：
+`PointerUpEvent` 处理到路径末尾时调用，竞技场若仍无胜者就强制选出获胜者。
 
 ```dart
 // gestures/arena.dart（简化，省略调试代码）
@@ -635,13 +635,13 @@ void sweep(int pointer) {
 }
 ```
 
-`sweep` 的默认策略是让第一个注册的成员获胜（"先到先得"）——注意这里的"第一个"通常是命中路径中最深处的识别器。它适用于**所有识别器都没表态**的僵局（例如没有任何 `onTap` 回调之外的手势参与时，单击抬起后由 sweep 判 tap 获胜）。
+`sweep` 的默认策略是让第一个注册的成员获胜（"先到先得"）。注意这里的"第一个"通常是命中路径中最深处的识别器。它适用于**所有识别器都没表态**的僵局（例如没有任何 `onTap` 回调之外的手势参与时，单击抬起后由 sweep 判 tap 获胜）。
 
-一个常见误解是"`GestureDetector` 同时设置 `onTap` 和 `onDoubleTap` 时，单击能触发 `onTap` 是因为 sweep 先到先得"。实际并非如此：`DoubleTapGestureRecognizer` 在第一次抬起时会调用 `gestureArena.hold()` 暂停清扫（否则 `onTap` 就会在抬起瞬间触发、双击永远不可能赢）。要等到约 300ms（`kDoubleTapTimeout`）内没有第二根手指按下，DoubleTap 才自我 reject，竞技场只剩 TapGestureRecognizer，由"仅剩一个成员"的默认裁决判 tap 获胜——这也是单击 + 双击并存时 `onTap` 会延迟约 300ms 的原因。
+一个常见误解是"`GestureDetector` 同时设置 `onTap` 和 `onDoubleTap` 时，单击能触发 `onTap` 是因为 sweep 先到先得"。实际并非如此。`DoubleTapGestureRecognizer` 在第一次抬起时会调用 `gestureArena.hold()` 暂停清扫（否则 `onTap` 就会在抬起瞬间触发、双击永远不可能赢）。要等到约 300ms（`kDoubleTapTimeout`）内没有第二根手指按下，DoubleTap 才自我 reject，竞技场只剩 TapGestureRecognizer，由"仅剩一个成员"的默认裁决判 tap 获胜。这也是单击 + 双击并存时 `onTap` 会延迟约 300ms 的原因。
 
 ##### `hold(pointer)` — 暂停竞技场
 
-框架中真实的使用者是 `DoubleTapGestureRecognizer`：第一次抬起后它需要等待约 300ms 看有没有第二次点击，期间调用 `hold()` 阻止 sweep 立刻把胜利判给别的识别器：
+框架中真实的使用者是 `DoubleTapGestureRecognizer`。第一次抬起后它需要等待约 300ms 看有没有第二次点击，期间调用 `hold()` 阻止 sweep 立刻把胜利判给别的识别器。
 
 ```dart
 // gestures/arena.dart
@@ -670,7 +670,7 @@ void release(int pointer) {
 
 #### `_tryToResolveArena` — 核心解析逻辑
 
-这是竞技场内部最关键的方法，在 `close`、成员 reject 之后被调用，决定何时、如何解析竞争：
+这是竞技场内部最关键的方法，在 `close`、成员 reject 之后被调用，决定何时、如何解析竞争。
 
 ```dart
 // gestures/arena.dart（简化，省略调试代码）
@@ -705,11 +705,11 @@ void _resolveInFavorOf(int pointer, _GestureArena state, GestureArenaMember memb
 }
 ```
 
-**注意**：只剩一个成员时并不会同步宣布获胜，`scheduleMicrotask` 会把它推迟到当前事件分发结束之后。这保证了 Down 事件的一次完整分发内，所有识别器都有机会表态。
+只剩一个成员时并不会同步宣布获胜，`scheduleMicrotask` 会把它推迟到当前事件分发结束之后。这保证了 Down 事件的一次完整分发内，所有识别器都有机会表态。
 
 #### `_resolve` — 成员声明胜负的入口
 
-当 Recognizer 调用 `entry.resolve(GestureDisposition.accepted/rejected)` 时，最终执行：
+Recognizer 调用 `entry.resolve(GestureDisposition.accepted/rejected)` 后，管理器会执行下面的逻辑。
 
 ```dart
 // gestures/arena.dart（简化，省略调试代码）
@@ -736,10 +736,10 @@ void _resolve(int pointer, GestureArenaMember member, GestureDisposition disposi
 }
 ```
 
-两个容易忽略的语义：
+两个容易忽略的语义。
 
-- **open 状态下的 accept 不会立即生效**：它只是把成员记为 `eagerWinner`，等 `close()` 时才由 `_tryToResolveArena` 裁决。这是给"急切"识别器（如 `EagerGestureRecognizer`，在 `addPointer` 后立刻 resolve accepted）预留的通道
-- **reject 永远不会触发 sweep**：成员陆续退出只可能走向"只剩一个 → 默认获胜"或"全部退出 → 竞技场移除、无手势触发"两条路
+- open 状态下的 accept 不会立即生效，它只是把成员记为 `eagerWinner`，等 `close()` 时才由 `_tryToResolveArena` 裁决。这是给"急切"识别器（如 `EagerGestureRecognizer`，在 `addPointer` 后立刻 resolve accepted）预留的通道
+- reject 永远不会触发 sweep（成员陆续退出只可能走向"只剩一个 → 默认获胜"或"全部退出 → 竞技场移除、无手势触发"两条路）
 
 ### 12.3 完整的手势竞争状态流转（源码级）
 
@@ -778,12 +778,12 @@ void _resolve(int pointer, GestureArenaMember member, GestureDisposition disposi
      若仍无人表态，第一个成员被判获胜
 ```
 
-**特殊情况处理**：
+特殊情况处理
 
-- **所有识别器都 reject**：最后一个成员退出后竞技场被直接移除，**不会触发任何手势**（reject 不会引发 sweep）
-- **竞技场被 hold**：`DoubleTapGestureRecognizer` 等待第二次点击时 hold 竞技场，sweep 被记为 pending，直到 `release` 后才补执行
-- **竞技场关闭时只剩一个成员**：通过微任务 `_resolveByDefault` 直接获胜（常见于单一手势场景，这也是"只有 onTap 的按钮在按下后、抬起前就敲定手势归属"的原因）
-- **竞技场仍 open 时就 accept**：不会立即获胜，先记为 `eagerWinner`，`close()` 时优先裁决
+- 所有识别器都 reject（最后一个成员退出后竞技场被直接移除，**不会触发任何手势**（reject 不会引发 sweep））
+- 竞技场被 hold（`DoubleTapGestureRecognizer` 等待第二次点击时 hold 竞技场，sweep 被记为 pending，直到 `release` 后才补执行）
+- 竞技场关闭时只剩一个成员（通过微任务 `_resolveByDefault` 直接获胜（常见于单一手势场景，这也是"只有 onTap 的按钮在按下后、抬起前就敲定手势归属"的原因））
+- 竞技场仍 open 时就 accept（不会立即获胜，先记为 `eagerWinner`，`close()` 时优先裁决）
 
 ### 12.4 `DragGestureRecognizer` 的具体实现
 
@@ -791,7 +791,7 @@ void _resolve(int pointer, GestureArenaMember member, GestureDisposition disposi
 
 #### 注册阶段
 
-`PointerDownEvent` 分发到识别器时，先经过基类的过滤，再进入 `DragGestureRecognizer` 的初始化：
+`PointerDownEvent` 分发到识别器时，先经过基类的过滤，再进入 `DragGestureRecognizer` 的初始化。
 
 ```dart
 // gestures/monodrag.dart（简化）
@@ -818,7 +818,7 @@ void _addPointer(PointerEvent event) {
 }
 ```
 
-注意 `onDown` 在手势归属确定**之前**就会触发——它只是"手指按下了"的通知。
+注意 `onDown` 在手势归属确定**之前**就会触发。它只是"手指按下了"的通知。
 
 #### 跟踪移动事件
 
@@ -854,7 +854,7 @@ void handleEvent(PointerEvent event) {
 
 #### `hasSufficientGlobalDistanceToAccept()` — 判定逻辑
 
-基类把它声明为抽象方法，由各子类按自己的"主轴"实现：
+基类把它声明为抽象方法，由各子类按自己的"主轴"实现。
 
 ```dart
 // gestures/monodrag.dart（VerticalDragGestureRecognizer）
@@ -911,7 +911,7 @@ void rejectGesture(int pointer) {
 
 ### 12.5 代码示例：自定义 GestureRecognizer 观察竞技场状态变化
 
-以下示例通过自定义 Recognizer 打印竞技场的完整状态变化，可用于调试手势竞争：
+以下示例通过自定义 Recognizer 打印竞技场的完整状态变化，可用于调试手势竞争。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -1006,7 +1006,7 @@ class GestureArenaDebugPage extends StatelessWidget {
 [水平拖拽] handleEvent → PointerUp
 ```
 
-注意 `acceptGesture` 出现在 **PointerMove 之前**：竞技场里只有这一个成员，`close()` 触发 `_tryToResolveArena` 后 `scheduleMicrotask(_resolveByDefault)` 在 Down 事件的处理尾声就宣布了它获胜，不必等到抬起。
+注意 `acceptGesture` 出现在 **PointerMove 之前**。竞技场里只有这一个成员，`close()` 触发 `_tryToResolveArena` 后 `scheduleMicrotask(_resolveByDefault)` 在 Down 事件的处理尾声就宣布了它获胜，不必等到抬起。
 
 ---
 
@@ -1052,7 +1052,7 @@ Map<Type, GestureRecognizerFactory> _gestureRecognizers =
 // Axis.horizontal 分支换成 HorizontalDragGestureRecognizer，配置方式相同
 ```
 
-`VerticalDragGestureRecognizer` 和 `HorizontalDragGestureRecognizer` 都继承自 `DragGestureRecognizer`，区别在于：
+`VerticalDragGestureRecognizer` 和 `HorizontalDragGestureRecognizer` 都继承自 `DragGestureRecognizer`，区别在于。
 - `VerticalDragGestureRecognizer` 的 `hasSufficientGlobalDistanceToAccept` 只看垂直方向位移
 - `HorizontalDragGestureRecognizer` 只看水平方向位移
 
@@ -1079,7 +1079,7 @@ Offset _getDeltaForDetails(Offset delta) {
 
 ### 13.2 嵌套 ScrollView 的竞争场景
 
-考虑以下经典布局：
+考虑以下经典布局。
 
 ```dart
 // 外层水平滚动
@@ -1097,7 +1097,7 @@ ListView(
 )
 ```
 
-**竞争关系**：
+竞争关系如下。
 1. 手指在内层 `ListView` 上按下（`PointerDownEvent`）
 2. 命中测试会同时命中内层和外层的 `Scrollable`
 3. 内层注册 `VerticalDragGestureRecognizer`，外层注册 `HorizontalDragGestureRecognizer`
@@ -1137,7 +1137,7 @@ if (hasSufficientGlobalDistanceToAccept(event.kind, gestureSettings?.touchSlop))
 
 #### 阶段 3：竞技场解析
 
-假设用户向右上方 45° 移动手指：
+下面看用户向右上方 45° 移动手指时的情况。
 
 ```text
 事件序列（简化）：
@@ -1150,7 +1150,7 @@ Move Δ(10, 0)  → HorizontalDrag.globalDistanceMoved = 20 > 18 → ACCEPTED!
 → VerticalDrag.rejectGesture()   → 清理，停止跟踪
 ```
 
-如果用户接近垂直方向移动：
+下面看用户接近垂直方向移动时的情况。
 
 ```text
 事件序列：
@@ -1164,7 +1164,7 @@ Move Δ(0, 10)  → Horizontal = 0, Vertical = 20 > 18 → Vertical ACCEPTED!
 
 ### 13.4 `Scrollable.of(context).position.drag()` 的调用时机
 
-当 `DragGestureRecognizer` 获胜后，`onStart` 回调触发 `Scrollable._handleDragStart`，由 `ScrollPosition` 接管滚动驱动：
+当 `DragGestureRecognizer` 获胜后，`onStart` 回调触发 `Scrollable._handleDragStart`，由 `ScrollPosition` 接管滚动驱动。
 
 ```dart
 // widgets/scrollable.dart
@@ -1179,7 +1179,7 @@ void _handleDragStart(DragStartDetails details) {
 }
 ```
 
-`ScrollPosition.drag()` 返回一个实现了 `Drag` 接口的 `ScrollDragController`，并让 `ScrollPosition` 进入拖拽活动状态：
+`ScrollPosition.drag()` 返回一个实现了 `Drag` 接口的 `ScrollDragController`，并让 `ScrollPosition` 进入拖拽活动状态。
 
 ```dart
 // widgets/scroll_position_with_single_context.dart（简化）
@@ -1214,7 +1214,7 @@ bool hasSufficientGlobalDistanceToAccept(
 
 判定条件只有一个：**沿主轴累积的位移绝对值超过对应设备类型的 hitSlop**。
 
-按钮状态的一致性检查放在 `handleEvent` 的开头，而不在这里：
+按钮状态的一致性检查放在 `handleEvent` 的开头，而不在这里。
 
 ```dart
 // gestures/monodrag.dart
@@ -1230,7 +1230,7 @@ void handleEvent(PointerEvent event) {
 }
 ```
 
-位移累积则在 `possible` 状态的分支中：
+位移累积则在 `possible` 状态的分支中。
 
 ```dart
 // gestures/monodrag.dart（简化）
@@ -1245,7 +1245,7 @@ case _DragState.ready || _DragState.possible:
 
 ### 13.6 `PointerDeviceKind` 对手势判定的影响
 
-不同输入设备的 `hitSlop` 差异显著（常量定义在 `package:flutter/src/gestures/constants.dart`）：
+不同输入设备的 `hitSlop` 差异显著（常量定义在 `package:flutter/src/gestures/constants.dart`）。
 
 ```dart
 // gestures/constants.dart
@@ -1254,7 +1254,7 @@ const double kPrecisePointerHitSlop = 1.0;    // 鼠标
 const double kPanSlop = kTouchSlop * 2.0;     // 36.0，PanGestureRecognizer 用
 ```
 
-`computeHitSlop`（`gestures/events.dart`）的实际取值：
+`computeHitSlop`（`gestures/events.dart`）的实际取值。
 
 | 设备 | `hitSlop` | 说明 |
 |------|-----------|------|
@@ -1270,7 +1270,7 @@ const double kPanSlop = kTouchSlop * 2.0;     // 36.0，PanGestureRecognizer 用
 
 #### 方案 1：`NeverScrollableScrollPhysics` 禁止某个方向
 
-最简单的方式：直接禁用某个方向的滚动，消除竞争。
+最简单的方式，直接禁用某个方向的滚动，消除竞争。
 
 ```dart
 // 外层水平 ScrollView，内层垂直 ScrollView
@@ -1286,11 +1286,11 @@ ListView(
 )
 ```
 
-**适用场景**：内层内容不需要滚动，或由其他方式控制。
+适用场景，内层内容不需要滚动，或由其他方式控制。
 
 #### 方案 2：`GestureDetector` + `Listener` 组合处理复杂手势
 
-当需要在滚动层之上叠加自定义手势时：
+下面看需要在滚动层之上叠加自定义手势时的情况。
 
 ```dart
 GestureDetector(
@@ -1311,11 +1311,11 @@ GestureDetector(
 )
 ```
 
-**注意**：`Listener` 的 `handleEvent` 在 `GestureRecognizer` 之前被调用，但它不会参与竞技场竞争。
+`Listener` 的 `handleEvent` 在 `GestureRecognizer` 之前被调用，但它不会参与竞技场竞争。
 
 #### 方案 3：`RawGestureDetector` 手动控制竞争
 
-当需要精细控制哪个手势获胜时，可以用 `RawGestureDetector` 配合自定义 Recognizer：
+当需要精细控制哪个手势获胜时，可以用 `RawGestureDetector` 配合自定义 Recognizer。
 
 ```dart
 /// 自定义识别器：优先检测特定方向
@@ -1354,7 +1354,7 @@ RawGestureDetector(
 
 #### 方案 4：`DragStartBehavior` 的影响
 
-`DragStartBehavior` 决定 `onStart` 回调携带的"拖拽起始位置"以哪个时刻为准（枚举定义见 [DragStartBehavior 文档](https://api.flutter.dev/flutter/gestures/DragStartBehavior.html)）：
+`DragStartBehavior` 决定 `onStart` 回调携带的"拖拽起始位置"以哪个时刻为准（枚举定义见 [DragStartBehavior 文档](https://api.flutter.dev/flutter/gestures/DragStartBehavior.html)）。
 
 ```dart
 // gestures/recognizer.dart
@@ -1378,14 +1378,14 @@ ListView(
 )
 ```
 
-- `start`（默认）：拖拽起点 = 手势**被判定获胜**（位移越过 `kTouchSlop`）那一刻的位置。按下到获胜之间的位移不补偿——滚动内容不会突然跳动，但手指已经划过的那段距离"消失"了
+- `start`（默认），拖拽起点 = 手势**被判定获胜**（位移越过 `kTouchSlop`）那一刻的位置。按下到获胜之间的位移不补偿。滚动内容不会突然跳动，但手指已经划过的那段距离"消失"了
 - `down`：拖拽起点 = 手指**按下**时的位置。获胜瞬间框架会把按下以来累积的位移一次性补偿（`_checkDrag` 中补发一次 `onUpdate`），滚动内容立刻跟手
 
-在嵌套场景中，两种设置**不会改变竞争结果**（谁获胜由 `kTouchSlop` 决定），只影响获胜后第一次回调的位置基准与手感：`down` 更"跟手"，`start` 更"稳"。
+在嵌套场景中，两种设置**不会改变竞争结果**（谁获胜由 `kTouchSlop` 决定），只影响获胜后第一次回调的位置基准与手感。`down` 更"跟手"，`start` 更"稳"。
 
 ### 13.8 代码示例：双层嵌套 ScrollView 的手势竞争验证
 
-以下是一个完整的可运行示例，展示嵌套 ScrollView 的手势竞争，并打印详细的竞技场状态：
+以下是一个完整的可运行示例，展示嵌套 ScrollView 的手势竞争，并打印详细的竞技场状态。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -1484,7 +1484,7 @@ void main() {
 
 ### 13.9 代码示例：自定义手势识别器解决复杂嵌套竞争
 
-以下是一个完整的可运行示例，通过自定义 `GestureRecognizer` 解决水平 + 垂直嵌套滚动同时保留两个方向能力的需求：
+以下是一个完整的可运行示例，通过自定义 `GestureRecognizer` 解决水平 + 垂直嵌套滚动同时保留两个方向能力的需求。
 
 ```dart
 import 'package:flutter/material.dart';
@@ -1713,7 +1713,7 @@ void main() {
 }
 ```
 
-运行效果：
+运行效果。
 - 在网格区域斜向滑动时，控制台会打印方向判定结果
 - 水平/垂直两个方向的滚动完全由 `DirectionalDragRecognizer` 控制
 - 通过设置 `directionalThreshold` 可以调节方向判定的灵敏度

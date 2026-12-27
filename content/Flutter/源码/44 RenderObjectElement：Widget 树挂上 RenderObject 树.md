@@ -1,17 +1,17 @@
 # 44 RenderObjectElement：Widget 树挂上 RenderObject 树
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `widgets/framework.dart`、`rendering/object.dart`、`widgets/view.dart`
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `widgets/framework.dart`、`rendering/object.dart`、`widgets/view.dart`
 
 ## 一、问题
 
-前三篇讲的都是 Element 树里的事：复用判定、身份、生命周期。但 `Element` 树的最终使命是**把 RenderObject 挂成一棵能布局能绘制的树**。
+前三篇讲的都是 Element 树里的事。复用判定、身份、生命周期。但 `Element` 树的最终使命是**把 RenderObject 挂成一棵能布局能绘制的树**。
 
-这中间有一个具体的缝：
+这中间有一个具体的缝。
 
 - Element 树是**一对多**的（一个父可以有任意多个孩子，也可以一个都没有）；
 - RenderObject 树的 child 模型是**有限几种**的（无孩子 / 单孩子 / `ContainerRenderObjectMixin` 的链表 / 二维数组……）。
 
-谁来把"任意形状的 Element 树"翻译成"有限的 RenderObject child 模型"？答案是**三种 `RenderObjectElement` 子类**，而翻译的接口只有三个方法：
+谁来把"任意形状的 Element 树"翻译成"有限的 RenderObject child 模型"？答案是**三种 `RenderObjectElement` 子类**，而翻译的接口只有三个方法。
 
 ```dart
 void insertRenderObjectChild(RenderObject child, Object? slot);
@@ -19,13 +19,13 @@ void moveRenderObjectChild(RenderObject child, Object? oldSlot, Object? newSlot)
 void removeRenderObjectChild(RenderObject child, Object? slot);
 ```
 
-还有一个更基础的问题：RenderObject 的 `owner` 从哪来？第三篇确认过 `Element.owner` 是 `BuildOwner`（从父继承），而 `RenderObject.owner` 是 `PipelineOwner`（由 `attach` 传入）。**`PipelineOwner` 的第一个实例是 `RendererBinding.rootPipelineOwner`**——它是怎么一路传到某个具体的 `RenderBox` 上的？
+还有一个更基础的问题。RenderObject 的 `owner` 从哪来？第三篇确认过 `Element.owner` 是 `BuildOwner`（从父继承），而 `RenderObject.owner` 是 `PipelineOwner`（由 `attach` 传入）。**`PipelineOwner` 的第一个实例是 `RendererBinding.rootPipelineOwner`**。它是怎么一路传到某个具体的 `RenderBox` 上的？
 
-常见错误直觉是"`slot` 是孩子在父的 child 列表里的下标"。实际不是：`slot` 的类型是 `Object?`，框架传的一般是 `IndexedSlot<Element?>`，里面装的是"**前一个兄弟的 Element**"而不是下标。第六节有验证。
+`slot` 的类型是 `Object?`，所以具体怎么定位取决于调用方传入的值。框架常用 `IndexedSlot<Element?>` 记录前一个兄弟的 Element，按这个位置插入。第六节会跟进这条路径。
 
 ## 二、最小 Demo
 
-三种 RenderObject 模型，各写一个最小实现，能直接看清"三件套"的责任：
+三种 RenderObject 模型，各写一个最小实现，能直接看清"三件套"的责任。
 
 ```dart
 import 'package:flutter/rendering.dart';
@@ -135,7 +135,7 @@ class _RowBox extends RenderBox
 
 ### 4.1 `slot` 不是下标
 
-`slot` 的文档说清了它由谁写：
+`slot` 的文档说清了它由谁写。
 
 ```dart
 // framework.dart:3591-3598
@@ -149,7 +149,7 @@ Object? get slot => _slot;
 Object? _slot;
 ```
 
-框架实际传的值来自 `updateChildren`：
+框架实际传的值来自 `updateChildren`。
 
 ```dart
 // framework.dart:4137-4140（节选）
@@ -172,11 +172,11 @@ class IndexedSlot<T extends Element?> {
 }
 ```
 
-`slot` 是"由父定义语义的不透明值"，`MultiChild` 拿到的默认值里装着**下标和"前一个兄弟的 Element"两个信息**。`moveRenderObjectChild` 用的是 `value`，不是 `index`。原因写在 `updateChildren` 的文档里（`:4102-4135`）：当 `[e1, e2, e3, e4]` 变成 `[e1, e3, e4, e2]` 时，`e4` 的前一个兄弟仍然是 `e3`（下标却变了）——**只看前一个兄弟无法发现 `e4` 需要移动**，所以 `index` 也必须进 `IndexedSlot` 并参与 `==`。
+`slot` 是"由父定义语义的不透明值"，`MultiChild` 拿到的默认值里装着**下标和"前一个兄弟的 Element"两个信息**。`moveRenderObjectChild` 用的是 `value`，不是 `index`。原因写在 `updateChildren` 的文档里（`:4102-4135`）。当 `[e1, e2, e3, e4]` 变成 `[e1, e3, e4, e2]` 时，`e4` 的前一个兄弟仍然是 `e3`（下标却变了）。**只看前一个兄弟无法发现 `e4` 需要移动**，所以 `index` 也必须进 `IndexedSlot` 并参与 `==`。
 
 ### 4.2 `slot` 变化 → `moveRenderObjectChild`
 
-`slot` 变化的传播只有一条路：
+`slot` 变化的传播只有一条路。
 
 ```text
 updateChild（第三十八篇）                framework.dart:4020 / 4030
@@ -187,7 +187,7 @@ updateChild（第三十八篇）                framework.dart:4020 / 4030
                  └─ _ancestorRenderObjectElement?.moveRenderObjectChild(renderObject, oldSlot, slot)
 ```
 
-`updateSlotForChild`（`:4402`）里那个 `visit` 递归是关键：
+`updateSlotForChild`（`:4402`）里那个 `visit` 递归是关键。
 
 ```dart
 // framework.dart:4402-4416（节选）
@@ -203,13 +203,13 @@ void updateSlotForChild(Element child, Object? newSlot) {
 }
 ```
 
-它沿着 `renderObjectAttachingChild` 一路往下，**而不是遍历所有孩子**。`ComponentElement.renderObjectAttachingChild`（`:5786`）返回 `_child`（往下传），`RenderObjectElement` 返回 `null`（`:6627`，到此为止）。
+它只沿 `renderObjectAttachingChild` 向下找，其他孩子不必遍历。`ComponentElement.renderObjectAttachingChild`（`:5786`）返回 `_child`（往下传），`RenderObjectElement` 返回 `null`（`:6627`，到此为止）。
 
 这条链的语义是"**从当前 Element 出发，找到最近的那个真正持有 RenderObject 的后代**"。`ComponentElement` 一路往下传（它自己没有 RenderObject），到第一个 `RenderObjectElement` 就停。所以 `updateSlotForChild` 的代价与"两个 RenderObject 之间的包装层数"成正比，**与子树大小无关**。
 
 ### 4.3 三件套：三种 child 模型的分工
 
-抽象声明只有三个方法，没有默认实现：
+抽象声明只有三个方法，没有默认实现如下。
 
 ```dart
 // framework.dart:6965-6967 / 6984 / 6995
@@ -221,7 +221,7 @@ void moveRenderObjectChild(covariant RenderObject child, covariant Object? oldSl
 void removeRenderObjectChild(covariant RenderObject child, covariant Object? slot);
 ```
 
-**`SingleChildRenderObjectElement`**（`:7125-7144`）：slot 恒为 `null`，所以直接对 `child` 赋值/置空，`move` 是 `assert(false)`：
+`SingleChildRenderObjectElement`（`:7125-7144`），slot 恒为 `null`，所以直接对 `child` 赋值/置空，`move` 是 `assert(false)`。
 
 ```dart
 @override
@@ -238,7 +238,7 @@ void moveRenderObjectChild(RenderObject child, Object? oldSlot, Object? newSlot)
 }
 ```
 
-**`MultiChildRenderObjectElement`**（`:7189-7213`）：三件套全部实现，且 `insert` / `move` 都要用 `slot.value` 定位。
+`MultiChildRenderObjectElement`（`:7189-7213`），三件套全部实现，且 `insert` / `move` 都要用 `slot.value` 定位。
 
 ```dart
 @override
@@ -271,7 +271,7 @@ void removeRenderObjectChild(RenderObject child, Object? slot) {
 | remove 需要 slot 吗 | — | 不需要（位置唯一） | 不需要（`remove` 自己找链表节点） |
 | 谁保证 `parentData` | — | Mixin 自己 | `ContainerRenderObjectMixin` 依赖 `setupParentData`（第八卷篇 31） |
 
-三件套里**只有 `insert` 和 `move` 需要 `slot`**。`remove` 的签名里有 `slot`，但 `MultiChild` 的实现根本没用它——这是为了保持三个方法签名对称，也给特殊的 child 模型（比如按名字分槽）留出空间。`ContainerRenderObjectMixin` 的 `remove` 能自己从链表里摘掉节点。
+三件套里**只有 `insert` 和 `move` 需要 `slot`**。`remove` 的签名里有 `slot`，但 `MultiChild` 的实现根本没用它。这是为了保持三个方法签名对称，也给特殊的 child 模型（比如按名字分槽）留出空间。`ContainerRenderObjectMixin` 的 `remove` 能自己从链表里摘掉节点。
 
 ### 4.4 `attachRenderObject` / `detachRenderObject`：为什么需要"祖先"缓存
 
@@ -301,13 +301,13 @@ void detachRenderObject() {
 }
 ```
 
-`_ancestorRenderObjectElement` 是**缓存的**（`:6633`），只在这两个方法里被赋值和清空。它让"移动 slot"走快路：`updateSlot`（`:6906`）里那句 `assert(_ancestorRenderObjectElement == _findAncestorRenderObjectElement())` 是一条重要不变式——**slot 变化不会改变 RenderObjectElement 祖先**，所以不需要重新查找，直接 `moveRenderObjectChild` 就行。
+`_ancestorRenderObjectElement` 是**缓存的**（`:6633`），只在这两个方法里被赋值和清空。它让"移动 slot"走快路。`updateSlot`（`:6906`）里那句 `assert(_ancestorRenderObjectElement == _findAncestorRenderObjectElement())` 是一条重要不变式。**slot 变化不会改变 RenderObjectElement 祖先**，所以不需要重新查找，直接 `moveRenderObjectChild` 就行。
 
-`attachRenderObject` 只做四件事，其中第 1 步和第 3 步都是"**沿父链找东西**"：
-- 第 1 步找**最近的 `RenderObjectElement` 祖先**——它就是要插入的父 RenderObject 的持有者；
-- 第 3 步找**所有 `ParentDataElement` 祖先**——因为 `Positioned`、`Expanded`、`KeepAlive` 这些 `ParentDataWidget` 要在孩子挂上之后立刻把自己的数据写进去。
+`attachRenderObject` 只做四件事，其中第 1 步和第 3 步都是"**沿父链找东西**"。
+- 第 1 步找**最近的 `RenderObjectElement` 祖先**。它就是要插入的父 RenderObject 的持有者；
+- 第 3 步找**所有 `ParentDataElement` 祖先**，因为 `Positioned`、`Expanded`、`KeepAlive` 这些 `ParentDataWidget` 要在孩子挂上之后立刻把自己的数据写进去。
 
-第 3 步为什么是"复数"（`_findAncestorParentDataElements` 返回 `List`）？因为一个 RenderObject 可以同时被多个 `ParentDataWidget` 写入不同的 `ParentData` 类型（允许的条件写在 `:6735-6750` 的注释里：每种 `ParentDataWidget` 类型只能出现一次，且必须写入不同的 `ParentData` 类型）。
+第 3 步为什么是"复数"（`_findAncestorParentDataElements` 返回 `List`）？因为一个 RenderObject 可以同时被多个 `ParentDataWidget` 写入不同的 `ParentData` 类型（允许的条件写在 `:6735-6750` 的注释里，每种 `ParentDataWidget` 类型只能出现一次，且必须写入不同的 `ParentData` 类型）。
 
 ### 4.5 `createRenderObject` 与 `updateRenderObject` 的时机
 
@@ -332,15 +332,15 @@ void _performRebuild() {
 }
 ```
 
-三处顺序细节：
+调用顺序有三个细节。
 
-1. **`createRenderObject` 必须在 `super.mount` 之后**。因为 `createRenderObject(this)` 收到的是 `BuildContext`，它可能要读祖先数据（`View.of(context)` 之类），而 `super.mount` 里才建好 `_inheritedElements`（`:4360` 的 `_updateInheritance`）。
-2. **`updateRenderObject` 的第三个参数就是 `renderObject`**，即当前持有的 RenderObject。这是"配置 → 渲染对象"的唯一拷参通道，`RenderObjectWidget` 的子类必须自己写这个拷贝（源码里 90% 的 `RenderObjectWidget` 子类都实现了它）。注意它的默认实现是**空方法**（`:1924`），写错了编译器不会报错——只会"改了配置没效果"。
-3. **`super.performRebuild()`（清 dirty）在 `updateRenderObject` 之后**。与 `ComponentElement` 里"清 dirty 在 build 之后"是同一个理由（第四十篇 4.3）。
+1. `createRenderObject` 必须在 `super.mount` 之后。因为 `createRenderObject(this)` 收到的是 `BuildContext`，它可能要读祖先数据（`View.of(context)` 之类），而 `super.mount` 里才建好 `_inheritedElements`（`:4360` 的 `_updateInheritance`）。
+2. **`updateRenderObject` 的第三个参数就是 `renderObject`**，即当前持有的 RenderObject。这是"配置 → 渲染对象"的唯一拷参通道，`RenderObjectWidget` 的子类必须自己写这个拷贝（源码里 90% 的 `RenderObjectWidget` 子类都实现了它）。注意它的默认实现是**空方法**（`:1924`），写错了编译器不会报错。只会"改了配置没效果"。
+3. `super.performRebuild()`（清 dirty）在 `updateRenderObject` 之后。与 `ComponentElement` 里"清 dirty 在 build 之后"是同一个理由（第四十篇 4.3）。
 
 ### 4.6 RenderObject 的 `owner` 是怎么从 `rootPipelineOwner` 一路继承下来的
 
-第三篇给过结论"`RenderObject.owner` 由 `attach(owner)` 传入"，这里把整条链补全：
+第三篇给过结论"`RenderObject.owner` 由 `attach(owner)` 传入"，这里把整条链补全。
 
 ```text
 1. RendererBinding.initInstances              rendering/binding.dart:56
@@ -383,7 +383,7 @@ void attach(PipelineOwner owner) {
 }
 ```
 
-`RenderObject.owner` 的传播只有两种方式——根 RenderObject（`RenderView`）由 `PipelineOwner.rootNode` setter 主动 `attach(this)`（`rendering/object.dart:1079-1085`）；其余由 `adoptChild` 里 `if (attached) child.attach(_owner!)`（`:2181`）从父继承。所以 `RendererBinding.rootPipelineOwner` **不是直接**传给每个 RenderObject 的，中间隔着**每个 View 自建的 `PipelineOwner`**：
+`RenderObject.owner` 的传播只有两种方式。根 RenderObject（`RenderView`）由 `PipelineOwner.rootNode` setter 主动 `attach(this)`（`rendering/object.dart:1079-1085`）；其余由 `adoptChild` 里 `if (attached) child.attach(_owner!)`（`:2181`）从父继承。所以 `RendererBinding.rootPipelineOwner` **不是直接**传给每个 RenderObject 的，中间隔着**每个 View 自建的 `PipelineOwner`**。
 
 ```text
 RendererBinding.rootPipelineOwner
@@ -393,7 +393,7 @@ RendererBinding.rootPipelineOwner
                  └─ …adoptChild 逐层往下 child.attach(_owner!)  :2181
 ```
 
-**3.44.8 源码与常见说法不一致**：常见说法是"所有 RenderObject 的 owner 都是 `RendererBinding.pipelineOwner`（或 `rootPipelineOwner`）"。在 3.44.8 里，`RendererBinding.pipelineOwner`（`rendering/binding.dart:263`）**已被 `@Deprecated`**，且每个 `View` 会**自建一个 `PipelineOwner`**（`view.dart:452`），通过 `View.pipelineOwnerOf`（`view.dart:198`）找到父 owner 并 `adoptChild`。所以多 View 场景下，不同 RenderObject 树的 `owner` 是**不同的 `PipelineOwner` 实例**，它们共同挂在一棵以 `rootPipelineOwner` 为根的 owner 树上。
+3.44.8 源码与常见说法不一致，常见说法是"所有 RenderObject 的 owner 都是 `RendererBinding.pipelineOwner`（或 `rootPipelineOwner`）"。在 3.44.8 里，`RendererBinding.pipelineOwner`（`rendering/binding.dart:263`）**已被 `@Deprecated`**，且每个 `View` 会**自建一个 `PipelineOwner`**（`view.dart:452`），通过 `View.pipelineOwnerOf`（`view.dart:198`）找到父 owner 并 `adoptChild`。所以多 View 场景下，不同 RenderObject 树的 `owner` 是**不同的 `PipelineOwner` 实例**，它们共同挂在一棵以 `rootPipelineOwner` 为根的 owner 树上。
 
 ### 4.7 `RenderTreeRootElement`：树根的特殊处理
 
@@ -415,9 +415,9 @@ abstract class RenderTreeRootElement extends RenderObjectElement {
 }
 ```
 
-它把父类的"找祖先并插入"整个**替换掉**，因为它是独立渲染树的根：负责挂载它的是子类（`_RawViewElement.mount`（`view.dart:499`）里的 `_effectivePipelineOwner.rootNode = renderObject`，`view.dart:502`）。旧版 `RootRenderObjectElement`（`:7015`）已 `@Deprecated`（注解在 `:7011`），替代方案是 mixin `RootElementMixin`。
+它把父类的"找祖先并插入"整个**替换掉**，因为它是独立渲染树的根。负责挂载它的是子类（`_RawViewElement.mount`（`view.dart:499`）里的 `_effectivePipelineOwner.rootNode = renderObject`，`view.dart:502`）。旧版 `RootRenderObjectElement`（`:7015`）已 `@Deprecated`（注解在 `:7011`），替代方案是 mixin `RootElementMixin`。
 
-`Element.renderObjectAttachingChild` 在 `RenderObjectElement` 上返回 `null`（`:6627`），这正是"**插入链到此为止**"的表达。而 `_findAncestorRenderObjectElement`（`:6635`）向上找到的**第一个** `RenderObjectElement`，就是 `insertRenderObjectChild` 的调用对象。**Element 树不需要知道 RenderObject 树的形状——它只需要知道"我上面的最近一个持有 RenderObject 的人是谁"。**
+`Element.renderObjectAttachingChild` 在 `RenderObjectElement` 上返回 `null`（`:6627`），这正是"**插入链到此为止**"的表达。而 `_findAncestorRenderObjectElement`（`:6635`）向上找到的**第一个** `RenderObjectElement`，就是 `insertRenderObjectChild` 的调用对象。**Element 树不需要知道 RenderObject 树的形状。它只需要知道"我上面的最近一个持有 RenderObject 的人是谁"。**
 
 ## 五、核心对象：三种 `RenderObjectElement`
 
@@ -445,11 +445,11 @@ grep -n "Object? get slot => _slot;" framework.dart
 grep -n "Object? slotFor(" -A 5 framework.dart
 ```
 
-**预测**：如果 `slot` 是下标，类型应该是 `int?`。
+如果 `slot` 是下标，类型应该是 `int?`。
 
 **实际**：类型是 `Object?`（`:3597`）；默认值是 `IndexedSlot<Element?>(newChildIndex, previousChild)`（`slotFor` 在 `:4136`）。
 
-**说明**：`slotFor` 还允许调用方传 `slots` 参数直接指定——`SlottedMultiChildRenderObjectWidget` 就是这么用的（`slotted_render_object_widget.dart`）。**所以 `slot` 是一个"由父定义语义"的不透明值**：`MultiChild` 用 `IndexedSlot`，`SlottedMultiChild` 用自定义的 slot 类型，`SingleChild` 用 `null`。
+`slotFor` 还允许调用方传 `slots` 参数直接指定。`SlottedMultiChildRenderObjectWidget` 就是这么用的（`slotted_render_object_widget.dart`）。**所以 `slot` 是一个"由父定义语义"的不透明值**。`MultiChild` 用 `IndexedSlot`，`SlottedMultiChild` 用自定义的 slot 类型，`SingleChild` 用 `null`。
 
 ### 实验 2：`renderObjectAttachingChild` 只有一个实现是"向下"的
 
@@ -467,7 +467,7 @@ grep -n "Element? get renderObjectAttachingChild" packages/flutter/lib/src/widge
 6627:  Element? get renderObjectAttachingChild => null;     ← RenderObjectElement：终止
 ```
 
-**说明**：`Element` 的默认实现（`:3805-3818`）是这样一个循环：
+`Element` 的默认实现（`:3805-3818`）是这样一个循环。
 
 ```dart
 // framework.dart:3805-3818（节选）
@@ -483,7 +483,7 @@ Element? get renderObjectAttachingChild {
 }
 ```
 
-**默认实现向上找、`ComponentElement` 向下传**——两个方向完全不同，但它们配合起来正好构成 `updateSlotForChild` 的语义：`ComponentElement.updateSlotForChild` 负责把新 slot 交给"负责渲染的那个后代"，一路沿 `_child` 往下（穿过所有包装层），到 `RenderObjectElement` 拿到 `null` 就停。**读这一段不能只看一个实现，三个叠在一起才是完整语义。**
+默认实现向上找、`ComponentElement` 向下传。两个方向完全不同，但它们配合起来正好构成 `updateSlotForChild` 的语义。`ComponentElement.updateSlotForChild` 负责把新 slot 交给"负责渲染的那个后代"，一路沿 `_child` 往下（穿过所有包装层），到 `RenderObjectElement` 拿到 `null` 就停。**读这一段不能只看一个实现，三个叠在一起才是完整语义。**
 
 ### 实验 3：`RenderObject.owner` 的真身 + `insertRenderObjectChild` 的调用者
 
@@ -496,7 +496,7 @@ grep -n "insertRenderObjectChild(renderObject" packages/flutter/lib/src/widgets/
 
 **预测**：三件套应该会被多处调用（`mount` / `update` / `attach`）。
 
-**实际**：
+运行后的输出如下。
 
 ```text
 1079:  set rootNode(RenderObject? value) {
@@ -507,20 +507,20 @@ grep -n "insertRenderObjectChild(renderObject" packages/flutter/lib/src/widgets/
 6941:      _ancestorRenderObjectElement?.insertRenderObjectChild(renderObject, newSlot);
 ```
 
-**说明**：两点结论。
+两点结论。
 
-1. `RenderObject.owner` 只有两个来源（根由 setter 给、其余由 `adoptChild` 继承）。**`RenderObject` 自己从不"查找 owner"，它只是接收。** 所以"改 owner"只能由 `attach` / `detach` 完成——这也是为什么 `RenderTreeRootElement.attachRenderObject`（`:7316`）要整个替换父类实现：它不走"找祖先"这条路。
+1. `RenderObject.owner` 只有两个来源（根由 setter 给、其余由 `adoptChild` 继承）。**`RenderObject` 自己从不"查找 owner"，它只是接收。** 所以"改 owner"只能由 `attach` / `detach` 完成。这也是为什么 `RenderTreeRootElement.attachRenderObject`（`:7316`）要整个替换父类实现。它不走"找祖先"这条路。
 2. `attachRenderObject`（`:6941`）是 `insertRenderObjectChild` 的**唯一**调用者。`mount`（`:6801`）和 `_activateWithParent`（`:4730`）都通过调 `attachRenderObject` 间接到达它；`update` 不走这条路，只有 `slot` 变化时才走 `updateSlot:6912` 的 `move`。
 
-**`insertRenderObjectChild` 只有一个调用点，是本文最值得记住的收敛点。**
+`insertRenderObjectChild` 只有一个调用点，是本文最值得记住的收敛点。
 
 ## 七、结论
 
 1. **`slot` 是一个"由父定义语义的不透明值"，并不是下标**（`Element.slot`，`:3597`）。`MultiChildRenderObjectElement` 拿到的默认值是 `IndexedSlot<Element?>(index, previousChild)`（`updateChildren` 的 `slotFor:4136`），而 `moveRenderObjectChild` **只用 `value`（前一个兄弟的 Element）**，因为只看前一个兄弟无法发现"下标变了但兄弟没变"的移动（`:4102-4135` 的文档解释了为什么 `index` 也在 `IndexedSlot` 里）。
-2. **三件套的语义完全由 `RenderObjectElement` 的三个子类定义**：`Leaf` 全是 `assert(false)`、`SingleChild` 只用 `child = / null`、`MultiChild` 用 `insert(child, after:)` / `move(child, after:)` / `remove(child)`。`removeRenderObjectChild` 的签名里有 `slot` 但所有实现都没用它——它是为了签名对称和"按槽位组织孩子"的特殊模型留的位子。
-3. **`RenderObject.owner` 只有两个来源**：根 RenderObject 由 `PipelineOwner.rootNode` setter（`rendering/object.dart:1079-1085`）主动 `attach(this)`；其余由 `adoptChild`（`rendering/object.dart:2181`）里 `child.attach(_owner!)` 从父继承。`RendererBinding.rootPipelineOwner`（`rendering/binding.dart:324`）到具体 RenderObject 之间隔着**每个 View 自建的 `PipelineOwner`**（`view.dart:452`），通过 `View.pipelineOwnerOf`（`view.dart:198`）与 `PipelineOwner.adoptChild`（`view.dart:516`）串成一棵 owner 树。
+2. 三件套的语义完全由 `RenderObjectElement` 的三个子类定义，`Leaf` 全是 `assert(false)`、`SingleChild` 只用 `child = / null`、`MultiChild` 用 `insert(child, after:)` / `move(child, after:)` / `remove(child)`。`removeRenderObjectChild` 的签名里有 `slot` 但所有实现都没用它。它是为了签名对称和"按槽位组织孩子"的特殊模型留的位子。
+3. `RenderObject.owner` 只有两个来源。根 RenderObject 由 `PipelineOwner.rootNode` setter（`rendering/object.dart:1079-1085`）主动 `attach(this)`；其余由 `adoptChild`（`rendering/object.dart:2181`）里 `child.attach(_owner!)` 从父继承。`RendererBinding.rootPipelineOwner`（`rendering/binding.dart:324`）到具体 RenderObject 之间隔着**每个 View 自建的 `PipelineOwner`**（`view.dart:452`），通过 `View.pipelineOwnerOf`（`view.dart:198`）与 `PipelineOwner.adoptChild`（`view.dart:516`）串成一棵 owner 树。
 
-**Element 树不需要知道 RenderObject 树的形状——每个 `RenderObjectElement` 只需要记住"上面最近的持有者"（`_ancestorRenderObjectElement`）和"我这种 child 模型怎么增删移"（三件套），剩下的都交给 `attachRenderObject` 这一个收敛点。**
+Element 树不需要知道 RenderObject 树的形状。每个 `RenderObjectElement` 只需要记住"上面最近的持有者"（`_ancestorRenderObjectElement`）和"我这种 child 模型怎么增删移"（三件套），剩下的都交给 `attachRenderObject` 这一个收敛点。
 
 ## 八、边界声明
 

@@ -1,6 +1,6 @@
 # Flutter：父组件 setState、didUpdateWidget、StatefulElement 与 State 生命周期详解
 
-> 本文整理自一组围绕 Flutter 生命周期机制的连续讨论，重点解释：
+> 本文整理自一组围绕 Flutter 生命周期机制的连续讨论，重点解释。
 >
 > - 父组件 `setState` 后，子组件是否一定走 `didUpdateWidget`
 > - `StatefulElement` 与 `State` 的真实关系
@@ -16,7 +16,7 @@
 
 ## 1. 父组件 `setState`，子组件不一定走 `didUpdateWidget`
 
-父组件调用：
+先看父组件的一次状态更新。
 
 ```dart
 setState(() {
@@ -24,14 +24,14 @@ setState(() {
 });
 ```
 
-只能确定一件事：
+只能确定一件事。
 
 ```text
 当前父 State 对应的 Element 会被标记为 dirty，
 然后在下一帧重新执行父组件的 build。
 ```
 
-但是这不代表所有子组件都会走：
+但是这不代表所有子组件都会走。
 
 ```dart
 didUpdateWidget()
@@ -51,13 +51,13 @@ didUpdateWidget()
 
 ## 2. `didUpdateWidget` 的本质
 
-`didUpdateWidget` 不表示：
+还要区分父组件重建和子组件收到配置更新。
 
 ```text
 父组件刷新了，所以通知子组件。
 ```
 
-它真正表示的是：
+它真正表示的如下。
 
 ```text
 当前 State 没有被销毁，
@@ -65,7 +65,6 @@ didUpdateWidget()
 但是 State 绑定的 widget 配置对象换成了新的 Widget。
 ```
 
-也就是：
 
 ```text
 Element 没变
@@ -73,7 +72,7 @@ State 没变
 Widget 配置对象变了
 ```
 
-因此，`didUpdateWidget` 的语义是：
+因此，`didUpdateWidget` 的语义如下。
 
 ```text
 同一个 State，接收到了新的 Widget 配置。
@@ -85,7 +84,6 @@ Widget 配置对象变了
 
 > `StatefulElement` 是运行时挂在 Element Tree 上的节点；`State` 是这个节点创建并持有的状态对象。
 
-更具体地说：
 
 ```text
 StatefulWidget
@@ -107,7 +105,7 @@ State 持有当前 Widget 配置引用
 
 ## 4. `Widget.canUpdate` 判断的不是实例相等
 
-Flutter 判断旧 Element 能不能被新 Widget 更新，核心规则是：
+`canUpdate` 按类型和 key 判断旧 Element 能否用于新 Widget。
 
 ```dart
 static bool canUpdate(Widget oldWidget, Widget newWidget) {
@@ -116,16 +114,16 @@ static bool canUpdate(Widget oldWidget, Widget newWidget) {
 }
 ```
 
-> 该方法的最新实现与语义说明见官方文档：[Widget.canUpdate](https://api.flutter.dev/flutter/widgets/Widget/canUpdate.html)。
+> 该方法的最新实现与语义说明见官方文档。[Widget.canUpdate](https://api.flutter.dev/flutter/widgets/Widget/canUpdate.html)。
 
-也就是说，它判断的是：
+它判断的如下。
 
 ```text
 类型是否相同
 key 是否相同
 ```
 
-不是判断：
+这和比较业务字段是两步。
 
 ```text
 是不是同一个 Widget 对象实例
@@ -136,11 +134,11 @@ key 是否相同
 
 # 二、父组件 setState 后，子组件一定走 didUpdateWidget 吗？
 
-答案：**不一定。**
+**不一定。**
 
 ## 1. 父组件 setState 只保证父组件重新 build
 
-例如：
+看一个例子。
 
 ```dart
 class ParentPage extends StatefulWidget {
@@ -174,7 +172,7 @@ class _ParentPageState extends State<ParentPage> {
 }
 ```
 
-点击按钮后，父组件会重新执行：
+点击按钮后，父组件的构建方法重新执行。
 
 ```dart
 ParentState.build()
@@ -186,7 +184,7 @@ ParentState.build()
 
 ## 2. 如果子组件是 StatefulWidget，并且 type/key 相同，通常会走 didUpdateWidget
 
-示例：
+下面是一个例子。
 
 ```dart
 class ParentPage extends StatefulWidget {
@@ -259,7 +257,7 @@ class _ChildWidgetState extends State<ChildWidget> {
 }
 ```
 
-第一次进入页面可能输出：
+第一次进入页面可能输出如下。
 
 ```text
 Parent build
@@ -267,7 +265,7 @@ Child initState
 Child build
 ```
 
-点击按钮后可能输出：
+点击按钮后可能输出如下。
 
 ```text
 Parent build
@@ -275,7 +273,7 @@ Child didUpdateWidget: old=0, new=1
 Child build
 ```
 
-原因是：
+下面是原因。
 
 ```text
 旧 Widget：ChildWidget(value: 0)
@@ -285,13 +283,12 @@ runtimeType 相同
 key 相同，都是 null
 ```
 
-所以：
 
 ```dart
 Widget.canUpdate(oldWidget, newWidget) == true
 ```
 
-于是复用旧的 `StatefulElement` 和旧的 `State`，调用：
+所以框架会复用旧的 `StatefulElement` 和 `State`，再调用配置更新方法。
 
 ```dart
 didUpdateWidget(oldWidget)
@@ -318,7 +315,7 @@ class ChildWidget extends StatelessWidget {
 }
 ```
 
-`StatelessWidget` 没有 `State`，因此也没有：
+`StatelessWidget` 没有 `State`，因此也没有。
 
 ```dart
 didUpdateWidget()
@@ -330,32 +327,31 @@ didUpdateWidget()
 
 ## 4. 如果子组件类型变了，不会走 didUpdateWidget
 
-例如：
+看一个例子。
 
 ```dart
 showA ? const ChildA() : const ChildB()
 ```
 
-当 `ChildA` 切换成 `ChildB` 时：
+下面看 `ChildA` 切换成 `ChildB` 时的情况。
 
 ```text
 oldWidget.runtimeType != newWidget.runtimeType
 ```
 
-所以：
 
 ```dart
 Widget.canUpdate(oldWidget, newWidget) == false
 ```
 
-这时不会走 `didUpdateWidget`：
+这时不会走 `didUpdateWidget`。
 
 ```text
 旧 State dispose
 新 State initState
 ```
 
-示例：
+下面是一个例子。
 
 ```dart
 class ParentPage extends StatefulWidget {
@@ -440,7 +436,7 @@ ChildA dispose
 
 ## 5. 如果 key 变了，也不会走 didUpdateWidget
 
-例如：
+看一个例子。
 
 ```dart
 ChildWidget(
@@ -449,7 +445,7 @@ ChildWidget(
 )
 ```
 
-第一次：
+第一次。
 
 ```dart
 ChildWidget(
@@ -458,7 +454,7 @@ ChildWidget(
 )
 ```
 
-第二次：
+第二次。
 
 ```dart
 ChildWidget(
@@ -467,32 +463,31 @@ ChildWidget(
 )
 ```
 
-类型虽然相同：
+类型虽然相同。
 
 ```text
 runtimeType 相同
 ```
 
-但是 key 不同：
+但是 key 不同。
 
 ```text
 ValueKey(0) != ValueKey(1)
 ```
 
-所以：
 
 ```dart
 Widget.canUpdate(oldWidget, newWidget) == false
 ```
 
-结果：
+结果如下。
 
 ```text
 旧 State deactivate（帧末才 dispose）
 新 State initState
 ```
 
-不会走：
+不会走。
 
 ```dart
 didUpdateWidget()
@@ -504,7 +499,7 @@ didUpdateWidget()
 
 这一点很关键。
 
-这里有一个常见疑问：
+这里有一个常见疑问。
 
 ```dart
 // 注意：不是 const
@@ -513,7 +508,6 @@ ChildWidget(value: 100),
 
 既然父组件重新 build 时会重新实例化 `ChildWidget(value: 100)`，为什么 `canUpdate` 不是 false？为什么还会走 `didUpdateWidget`？
 
-答案是：
 
 > 重新实例化不等于 `canUpdate == false`。  
 > `canUpdate` 只看 type 和 key 是否相同，跟是不是同一个对象实例无关。
@@ -522,44 +516,42 @@ ChildWidget(value: 100),
 
 ## 1. 两个不同实例，也可以 canUpdate 为 true
 
-父组件第一次 build：
+父组件第一次 build。
 
 ```dart
 final oldWidget = ChildWidget(value: 100);
 ```
 
-父组件第二次 build：
+父组件第二次 build。
 
 ```dart
 final newWidget = ChildWidget(value: 100);
 ```
 
-它们不是同一个对象：
+它们不是同一个对象。
 
 ```dart
 identical(oldWidget, newWidget) == false
 ```
 
-通常：
+这两个实例通常也比较不相等：
 
 ```dart
 oldWidget == newWidget // false
 ```
 
-但是：
 
 ```dart
 oldWidget.runtimeType == newWidget.runtimeType // true
 oldWidget.key == newWidget.key                 // true，都是 null
 ```
 
-所以：
 
 ```dart
 Widget.canUpdate(oldWidget, newWidget) == true
 ```
 
-因此 Flutter 会：
+判断通过后，Flutter 按下面的顺序更新子组件。
 
 ```text
 复用旧 StatefulElement
@@ -573,7 +565,7 @@ Widget.canUpdate(oldWidget, newWidget) == true
 
 ## 2. Flutter 为什么这样设计？
 
-因为 Flutter 的性能模型是：
+因为 Flutter 的性能模型如下。
 
 ```text
 Widget 可以廉价频繁创建
@@ -582,7 +574,7 @@ Element / State 尽量复用
 
 父组件每次 build 重新创建 Widget 对象，这是 Flutter 的常态，不是性能问题。
 
-Flutter 真正关心的是：
+Flutter 真正关心的如下。
 
 ```text
 这个新的 Widget 能不能更新旧的 Element？
@@ -596,7 +588,7 @@ Flutter 真正关心的是：
 
 ## 3. `didUpdateWidget` 不代表字段真的变了
 
-例如：
+看一个例子。
 
 ```dart
 ChildWidget(value: 100)
@@ -604,19 +596,19 @@ ChildWidget(value: 100)
 
 每次父组件 build 都重新创建一个新的 `ChildWidget`。
 
-虽然：
+虽然。
 
 ```dart
 oldWidget.value == widget.value // true
 ```
 
-但仍然可能触发：
+但仍然可能触发。
 
 ```dart
 didUpdateWidget(oldWidget)
 ```
 
-因为 Flutter 并不会自动逐字段比较：
+因为 Flutter 并不会自动逐字段比较。
 
 ```text
 oldWidget.value == newWidget.value
@@ -624,14 +616,14 @@ oldWidget.controller == newWidget.controller
 oldWidget.title == newWidget.title
 ```
 
-它只判断（按顺序）：
+它只判断（按顺序）。
 
 ```text
 1. 新旧 Widget 是否是同一个对象实例（同一实例则直接短路，不继续更新）
 2. runtimeType 和 key 是否满足 canUpdate 条件
 ```
 
-所以在 `didUpdateWidget` 中应该自己做字段差异判断：
+所以在 `didUpdateWidget` 中应该自己做字段差异判断，相关代码如下。
 
 ```dart
 @override
@@ -648,7 +640,7 @@ void didUpdateWidget(covariant ChildWidget oldWidget) {
 
 # 四、为什么说“非 const StatefulWidget，参数没变，可能会走 didUpdateWidget”？
 
-有一个更细的问题：
+有一个更细的问题。
 
 ```text
 子组件是非 const StatefulWidget，参数没变，可能会。
@@ -656,7 +648,6 @@ void didUpdateWidget(covariant ChildWidget oldWidget) {
 为什么是可能？
 ```
 
-答案是：
 
 > “非 const” 并不等价于每次 build 一定产生新的 Widget 实例。  
 > “参数没变” 也不等价于 Flutter 一定跳过更新。  
@@ -680,7 +671,7 @@ Widget build(BuildContext context) {
 }
 ```
 
-父组件 setState 后：
+父组件 setState 后。
 
 ```text
 oldWidget == newWidget 为 false
@@ -689,7 +680,7 @@ key 相同
 canUpdate 为 true
 ```
 
-所以通常会走：
+所以通常会走。
 
 ```dart
 didUpdateWidget(oldWidget)
@@ -699,7 +690,7 @@ didUpdateWidget(oldWidget)
 
 ## 2. 不一定会走的情况：非 const，但被缓存了
 
-例如：
+看一个例子。
 
 ```dart
 class _ParentPageState extends State<ParentPage> {
@@ -725,7 +716,6 @@ class _ParentPageState extends State<ParentPage> {
 
 父组件每次 build 返回的都是同一个 Widget 实例。
 
-于是：
 
 ```dart
 oldWidget == newWidget // true
@@ -733,7 +723,7 @@ oldWidget == newWidget // true
 
 Flutter 会直接短路，不继续更新该 child。
 
-因此不会走：
+因此不会走。
 
 ```dart
 didUpdateWidget()
@@ -743,7 +733,7 @@ didUpdateWidget()
 
 ## 3. const 情况：通常也不会走 didUpdateWidget
 
-例如：
+看一个例子。
 
 ```dart
 const ChildWidget(value: 100)
@@ -751,7 +741,6 @@ const ChildWidget(value: 100)
 
 如果参数都是编译期常量，Dart 可能复用同一个 canonical instance。
 
-于是：
 
 ```dart
 oldWidget == newWidget // true
@@ -759,7 +748,7 @@ oldWidget == newWidget // true
 
 Flutter 发现新旧 Widget 是同一个对象，就直接跳过更新。
 
-所以通常不会走：
+所以通常不会走。
 
 ```dart
 didUpdateWidget()
@@ -803,7 +792,6 @@ Element? updateChild(
 }
 ```
 
-所以：
 
 ```text
 非 const、参数没变、直接写在 build 里：
@@ -835,7 +823,7 @@ oldWidget == newWidget true
 
 ## 1. 基本结构
 
-对于：
+对于。
 
 ```dart
 class CounterPage extends StatefulWidget {
@@ -846,7 +834,7 @@ class CounterPage extends StatefulWidget {
 }
 ```
 
-Flutter 在运行时会形成：
+Flutter 在运行时会形成。
 
 ```text
 CounterPage Widget
@@ -856,7 +844,7 @@ StatefulElement
 _CounterPageState
 ```
 
-三者职责不同：
+三者职责不同。
 
 ```text
 StatefulWidget：
@@ -873,7 +861,7 @@ State：
 
 ## 2. StatefulWidget：配置对象
 
-`StatefulWidget` 通常只保存外部传入的配置：
+`StatefulWidget` 通常只保存外部传入的配置。
 
 ```dart
 class UserCard extends StatefulWidget {
@@ -923,7 +911,7 @@ class _UserCardState extends State<UserCard> {
 }
 ```
 
-`State` 负责：
+`State` 负责。
 
 ```text
 保存可变状态
@@ -938,7 +926,7 @@ class _UserCardState extends State<UserCard> {
 
 ## 4. StatefulElement：运行时协调者
 
-`StatefulElement` 负责：
+`StatefulElement` 负责。
 
 ```text
 持有 StatefulWidget
@@ -960,31 +948,29 @@ class _UserCardState extends State<UserCard> {
 
 ## 5. State.context 本质是什么？
 
-Flutter 中：
+Flutter 中。
 
 ```dart
 abstract class Element extends DiagnosticableTree implements BuildContext
 ```
 
-所以：
 
 ```text
 BuildContext 本质上就是 Element 的接口。
 ```
 
-对于 `StatefulWidget` 来说：
+可以把 `StatefulWidget` 几个相关对象的引用画成下图。
 
 ```dart
 State.context
 ```
 
-本质上就是：
+就是
 
 ```text
 当前 State 绑定的 StatefulElement。
 ```
 
-这也是为什么：
 
 ```dart
 Theme.of(context)
@@ -994,13 +980,13 @@ MediaQuery.of(context)
 
 都依赖 `context` 所在的树位置。
 
-`context` 实际上就是当前组件在 Element Tree 中的位置句柄。
+`context` 就是当前组件在 Element Tree 中的位置句柄。
 
 ---
 
 ## 6. State.widget 本质是什么？
 
-在 `State` 里访问：
+在 `State` 里读当前配置的值。
 
 ```dart
 widget.userId
@@ -1008,19 +994,19 @@ widget.userId
 
 实际上是在读取当前 `State` 绑定的最新 `StatefulWidget` 配置对象。
 
-例如：
+看一个例子。
 
 ```dart
 ChildPage(title: 'A')
 ```
 
-更新成：
+更新后的结果如下。
 
 ```dart
 ChildPage(title: 'B')
 ```
 
-如果 type/key 相同：
+下面是 type 和 key 相同时的更新流程。
 
 ```text
 StatefulElement 不变
@@ -1028,7 +1014,7 @@ State 不变
 State.widget 从旧 Widget 更新为新 Widget
 ```
 
-然后调用：
+配置更新后会调用下列方法。
 
 ```dart
 didUpdateWidget(oldWidget)
@@ -1040,14 +1026,14 @@ didUpdateWidget(oldWidget)
 
 可以近似理解为是。
 
-概念上：
+概念上。
 
 ```text
 StatefulElement → State
 State → StatefulElement
 ```
 
-伪代码：
+伪代码如下。
 
 ```dart
 class StatefulElement extends ComponentElement {
@@ -1071,7 +1057,7 @@ abstract class State<T extends StatefulWidget> {
 
 # 六、setState 到底作用在谁身上？
 
-你在 `State` 里调用：
+在 `State` 里修改本地状态，用下面这种写法。
 
 ```dart
 setState(() {
@@ -1081,7 +1067,7 @@ setState(() {
 
 表面上是修改 `State`。
 
-本质上是：
+如下。
 
 ```text
 先执行状态修改函数
@@ -1089,7 +1075,7 @@ setState(() {
 我脏了，请下一帧重新 build。
 ```
 
-简化伪代码：
+简化伪代码如下。
 
 ```dart
 void setState(VoidCallback fn) {
@@ -1098,7 +1084,6 @@ void setState(VoidCallback fn) {
 }
 ```
 
-因此：
 
 ```text
 State 保存业务状态
@@ -1138,7 +1123,6 @@ Element.updateChild
 layout / paint
 ```
 
-所以：
 
 ```text
 State 改状态
@@ -1147,13 +1131,13 @@ Widget 描述 UI
 RenderObject 负责布局绘制
 ```
 
-一个版本细节：在较新的 Flutter（3.x）中，dirty 列表由 [`BuildScope`](https://api.flutter.dev/flutter/widgets/BuildScope-class.html) 管理。`BuildOwner.scheduleBuildFor` 会把 dirty Element 放进它所属 `BuildScope` 的 `_dirtyElements` 列表；`WidgetsBinding.drawFrame` 中通过 `buildOwner.buildScope(rootElement)` 统一按深度顺序（祖先在前、子孙在后）flush。绝大多数 Element 与父级共享同一个 `BuildScope`，少数特例（如 `LayoutBuilder`）会建立自己的隔离作用域，保证约束未知时不允许后代提前 rebuild。
+一个版本细节，在较新的 Flutter（3.x）中，dirty 列表由 [`BuildScope`](https://api.flutter.dev/flutter/widgets/BuildScope-class.html) 管理。`BuildOwner.scheduleBuildFor` 会把 dirty Element 放进它所属 `BuildScope` 的 `_dirtyElements` 列表；`WidgetsBinding.drawFrame` 中通过 `buildOwner.buildScope(rootElement)` 统一按深度顺序（祖先在前、子孙在后）flush。绝大多数 Element 与父级共享同一个 `BuildScope`，少数特例（如 `LayoutBuilder`）会建立自己的隔离作用域，保证约束未知时不允许后代提前 rebuild。
 
 ---
 
 # 七、StatefulElement 和 State 的生命周期是否一致？
 
-之前说：
+之前说。
 
 > 对于普通 `StatefulWidget` 来说，`StatefulElement` 和 `State` 的生命周期基本一致。
 
@@ -1179,7 +1163,7 @@ didChangeDependencies
 build
 ```
 
-组件更新时，如果 type/key 相同：
+组件更新且 type/key 相同时，框架按下面的顺序更新配置：
 
 ```text
 StatefulElement 复用
@@ -1189,7 +1173,7 @@ didUpdateWidget
 build
 ```
 
-组件最终移除时：
+组件最终移除时，钩子按下面的顺序调用。
 
 ```text
 Element.deactivate（StatefulElement 覆写为先调 State.deactivate）
@@ -1201,7 +1185,7 @@ StatefulElement.unmount（内部先完成 Element 层清理，再调用 State.di
 State._element 与 Element 中的 State 引用互相解除绑定
 ```
 
-所以从普通业务角度看：
+所以从普通业务角度看。
 
 ```text
 StatefulElement 和 State 是一组同生共死的运行时对象。
@@ -1227,13 +1211,13 @@ State：
 
 # 八、不一致或容易误解的情况
 
-这里的“不一致”不一定是说：
+这里说的不一致，和显示文字是否相同没有直接关系。
 
 ```text
 Element 死了，State 还活着。
 ```
 
-更准确地说，是：
+如下。
 
 ```text
 Element 的树位置生命周期、active/inactive 状态、可见性状态，比 State 暴露出来的生命周期更细。
@@ -1243,21 +1227,21 @@ Element 的树位置生命周期、active/inactive 状态、可见性状态，�
 
 ## 1. deactivate 之后不一定 dispose
 
-`deactivate()` 表示：
+`deactivate()` 表示 Element 离开当前挂载位置。
 
 ```text
 当前 Element 暂时离开树上的活动位置。
 ```
 
-`dispose()` 表示：
+`dispose()` 发生在 State 生命周期结束时。
 
 ```text
 State 生命周期彻底结束。
 ```
 
-两者不是一回事。
+这两种情况需要分别检查。
 
-普通移除：
+普通移除。
 
 ```text
 deactivate
@@ -1265,7 +1249,7 @@ deactivate
 dispose
 ```
 
-但某些情况下：
+但某些情况下。
 
 ```text
 deactivate
@@ -1281,7 +1265,7 @@ activate
 
 这时 State 不会被销毁，同一个 Element/State 会被迁移过去。
 
-示例：
+下面是一个例子。
 
 ```dart
 class GlobalKeyMoveDemo extends StatefulWidget {
@@ -1367,7 +1351,7 @@ class _MovableChildState extends State<MovableChild> {
 }
 ```
 
-移动时可能输出：
+移动时可能输出如下。
 
 ```text
 MovableChild deactivate
@@ -1375,14 +1359,13 @@ MovableChild activate
 MovableChild build
 ```
 
-不会输出：
+日志里不会出现下列内容。
 
 ```text
 MovableChild dispose
 MovableChild initState
 ```
 
-说明：
 
 ```text
 State 没死
@@ -1394,15 +1377,14 @@ Element 没死
 
 ## 3. deactivate 阶段，mounted 仍然是 true
 
-`State.mounted` 本质上可以理解为：
+`State.mounted` 可以理解为。
 
 ```dart
 bool get mounted => _element != null;
 ```
 
-清空 `_element` 只发生在一个地方：`StatefulElement.unmount`。而 `deactivate` 之后 `unmount` 最早也要等到本帧结束（`BuildOwner.finalizeTree`）才会执行，所以 `deactivate` 阶段 `mounted` 必然还是 true。
+清空 `_element` 只发生在一个地方。`StatefulElement.unmount`。而 `deactivate` 之后 `unmount` 最早也要等到本帧结束（`BuildOwner.finalizeTree`）才会执行，所以 `deactivate` 阶段 `mounted` 必然还是 true。
 
-所以：
 
 ```dart
 @override
@@ -1412,13 +1394,13 @@ void deactivate() {
 }
 ```
 
-输出：
+运行后的输出如下。
 
 ```text
 mounted in deactivate = true
 ```
 
-> **注意：** 这是 Flutter 的实现细节，不建议在 `deactivate` 中依赖 `mounted` 的值来判断是否可以安全使用 `context`。即使 `mounted == true`，在 `deactivate` 阶段使用 `context`（如 `Navigator.of(context)`、`Theme.of(context)` 等）也可能产生意外行为，因为 Element 已暂时脱离树。
+> 这是 Flutter 的实现细节，不建议在 `deactivate` 中依赖 `mounted` 的值来判断是否可以安全使用 `context`。即使 `mounted == true`，在 `deactivate` 阶段使用 `context`（如 `Navigator.of(context)`、`Theme.of(context)` 等）也可能产生意外行为，因为 Element 已暂时脱离树。
 
 只有 `dispose()` 之后，`mounted` 才会变成 false。
 
@@ -1442,7 +1424,7 @@ Element.reassemble（自根向下递归整棵树）
 StatefulElement.reassemble → State.reassemble，随后 markNeedsBuild
 ```
 
-在 `reassemble` 中可以重新绑定依赖、重置动画等：
+在 `reassemble` 中可以重新绑定依赖、重置动画等。
 
 ```dart
 @override
@@ -1454,13 +1436,13 @@ void reassemble() {
 
 普通业务开发很少需要重写 `reassemble`，但了解它有助于理解 Hot Reload 的运行时行为。
 
-> **注意：** `reassemble` 只在开发模式下由 Hot Reload 触发，生产环境中不会调用。
+> `reassemble` 只在开发模式下由 Hot Reload 触发，生产环境中不会调用。
 
 ---
 
 ## 5. Offstage / IndexedStack 隐藏不等于 dispose
 
-例如：
+看一个例子。
 
 ```dart
 Offstage(
@@ -1469,7 +1451,7 @@ Offstage(
 )
 ```
 
-或者：
+也可以这样写。
 
 ```dart
 IndexedStack(
@@ -1482,7 +1464,7 @@ IndexedStack(
 )
 ```
 
-这些场景下：
+在页面切换时，需要特别留意下列状态。
 
 ```text
 页面可能不可见
@@ -1491,7 +1473,6 @@ State 仍然存在
 不会 dispose
 ```
 
-所以：
 
 ```text
 不可见 != 生命周期结束
@@ -1502,7 +1483,7 @@ State 仍然存在
 
 ## 6. Navigator push 新页面，旧页面通常不会 dispose
 
-例如：
+看一个例子。
 
 ```dart
 Navigator.push(
@@ -1513,7 +1494,7 @@ Navigator.push(
 );
 ```
 
-从 `HomePage` push 到 `DetailPage` 后：
+从 `HomePage` push 到 `DetailPage` 后。
 
 ```text
 HomePage 通常还在 Navigator 栈中
@@ -1524,7 +1505,6 @@ HomePage 不会 dispose
 
 只有当页面被 pop、replace、remove 或清栈时，对应 State 才会 dispose。
 
-所以：
 
 ```text
 页面被遮住 != 页面被销毁
@@ -1535,7 +1515,7 @@ HomePage 不会 dispose
 
 ## 7. AutomaticKeepAlive 保活
 
-在 `PageView`、`TabBarView`、`ListView` 等场景中，如果使用：
+下面的配置可用在 `PageView`、`TabBarView`、`ListView` 等场景。
 
 ```dart
 AutomaticKeepAliveClientMixin
@@ -1543,7 +1523,7 @@ AutomaticKeepAliveClientMixin
 
 子页面或列表项滑出视野后，可能不会 dispose。
 
-示例：
+下面是一个例子。
 
 ```dart
 class KeepAliveTabPage extends StatefulWidget {
@@ -1582,7 +1562,7 @@ class _KeepAliveTabPageState extends State<KeepAliveTabPage>
 }
 ```
 
-切换出去不一定 dispose，因为：
+切换出去不一定 dispose。
 
 ```text
 Element 和 State 都被保活
@@ -1593,7 +1573,7 @@ Element 和 State 都被保活
 
 ## 8. State 对象被外部引用，dispose 后内存还可能暂时存在
 
-如果你把 State 存到全局变量中：
+如果把 State 存到全局变量中，引用可能会超出页面的生命周期。
 
 ```dart
 _MyPageState? globalState;
@@ -1635,13 +1615,12 @@ mounted == false
 
 这不是生命周期还有效，只是内存对象尚未回收。
 
-要区分：
 
 ```text
 对象还在内存里
 ```
 
-和：
+和。
 
 ```text
 State 生命周期仍然有效
@@ -1682,9 +1661,9 @@ Route 是否在栈顶
 ListView item 是否在 viewport 中
 ```
 
-这三者不是一回事。
+这三个路径各有自己的触发条件。
 
-例如：
+看一个例子。
 
 ```text
 页面不可见，但 State 可能仍然 mounted。
@@ -1698,13 +1677,13 @@ Element deactivate 后，State 可能还会 activate。
 
 ## 1. 不要把 didUpdateWidget 当成“父组件刷新监听器”
 
-错误理解：
+错误理解。
 
 ```text
 父组件 setState 了，所以子组件 didUpdateWidget 一定执行。
 ```
 
-正确理解：
+正确理解。
 
 ```text
 父组件 setState 后，子 StatefulWidget 是否 didUpdateWidget，
@@ -1715,7 +1694,7 @@ Element deactivate 后，State 可能还会 activate。
 
 ## 2. didUpdateWidget 中必须做字段差异判断
 
-不推荐：
+尽量避免下面的写法。
 
 ```dart
 @override
@@ -1728,7 +1707,7 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 
 因为父组件重新 build，即使参数没变，也可能触发 `didUpdateWidget`。
 
-推荐：
+可以这样写。
 
 ```dart
 @override
@@ -1741,7 +1720,7 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 }
 ```
 
-> 官方文档同样强调：`didUpdateWidget` 收到的参数是旧 widget，且框架保证它之后一定会调用 `build`，见 [State.didUpdateWidget](https://api.flutter.dev/flutter/widgets/State/didUpdateWidget.html)。
+> 官方文档同样强调，`didUpdateWidget` 收到的参数是旧 widget，且框架保证它之后一定会调用 `build`，见 [State.didUpdateWidget](https://api.flutter.dev/flutter/widgets/State/didUpdateWidget.html)。
 
 ---
 
@@ -1785,7 +1764,6 @@ class _ChildCounterState extends State<ChildCounter> {
 }
 ```
 
-注意：
 
 ```text
 如果你在 initState 中读取 widget.xxx 并保存到本地变量，
@@ -1906,7 +1884,7 @@ class _UserPanelState extends State<UserPanel> {
 }
 ```
 
-这类逻辑一般遵守：
+这类逻辑一般遵守。
 
 ```text
 initState：绑定初始对象
@@ -1918,19 +1896,19 @@ dispose：释放当前对象关系
 
 # 十一、didUpdateWidget 后是否还会 build？
 
-对于 `StatefulWidget`，`didUpdateWidget` 调用后，通常会继续调用：
+`StatefulWidget` 的配置更新后，框架通常会接着走下方的构建步骤。
 
 ```dart
 build()
 ```
 
-所以在 `didUpdateWidget` 中，一般不需要再写：
+所以在 `didUpdateWidget` 中，一般不需要再写。
 
 ```dart
 setState(() {});
 ```
 
-例如：
+看一个例子。
 
 ```dart
 @override
@@ -2083,7 +2061,7 @@ class _ChildWidgetState extends State<ChildWidget> {
 }
 ```
 
-首次进入页面，三个子组件都会初始化：
+首次进入页面，三个子组件都会初始化。
 
 ```text
 Parent build: count = 0
@@ -2095,7 +2073,7 @@ Parent build: count = 0
 [cached non-const child] build
 ```
 
-点击按钮后，通常只有第一个走：
+点击按钮后，通常只有第一个走。
 
 ```text
 Parent build: count = 1
@@ -2103,7 +2081,7 @@ Parent build: count = 1
 [new non-const child] build
 ```
 
-而这两个通常不会：
+而这两个通常不会。
 
 ```text
 [const child] didUpdateWidget
@@ -2136,7 +2114,7 @@ Parent build: count = 1
 
 ## 1. Widget Tree、Element Tree、RenderObject Tree
 
-Flutter 有三棵关键树：
+Flutter 有三棵关键树。
 
 ```text
 Widget Tree：
@@ -2149,7 +2127,7 @@ RenderObject Tree：
 负责 layout、paint、hitTest 等渲染工作
 ```
 
-对应关系：
+对应关系如下。
 
 ```text
 Widget Tree
@@ -2159,7 +2137,7 @@ Element Tree
 RenderObject Tree
 ```
 
-对于 StatefulWidget：
+对于 StatefulWidget，对应的情况如下。
 
 ```text
 StatefulWidget
@@ -2174,7 +2152,7 @@ State
 
 ## 2. StatefulElement 的简化实现模型
 
-以下不是完整源码，只是帮助理解：
+以下不是完整源码，只是帮助理解。
 
 ```dart
 class StatefulElement extends ComponentElement {
@@ -2216,7 +2194,7 @@ class StatefulElement extends ComponentElement {
 }
 ```
 
-重点是：
+重点如下。
 
 ```text
 StatefulElement 创建 State
@@ -2229,9 +2207,9 @@ StatefulElement 销毁 State
 
 对照真实源码，还有两个细节值得补充。
 
-第一，`didUpdateWidget` 并不写在 `performRebuild` 里，而是写在 `StatefulElement.update()` 中：`updateChild` 判定 `canUpdate` 成立后调用 `child.update(newWidget)`，`update()` 先把 `State._widget` 换成新 widget，再把旧 widget 作为参数调用 `state.didUpdateWidget(oldWidget)`，最后 `rebuild(force: true)` 强制重建。这就是"先 `didUpdateWidget`、后 `build`"这一顺序的来源。
+第一，`didUpdateWidget` 并不写在 `performRebuild` 里，而是写在 `StatefulElement.update()` 中，`updateChild` 判定 `canUpdate` 成立后调用 `child.update(newWidget)`，`update()` 先把 `State._widget` 换成新 widget，再把旧 widget 作为参数调用 `state.didUpdateWidget(oldWidget)`，最后 `rebuild(force: true)` 强制重建。这就是"先 `didUpdateWidget`、后 `build`"这一顺序的来源。
 
-第二，`StatefulElement.performRebuild()` 开头会检查 `_didChangeDependencies` 标志：当依赖的 InheritedWidget 变化时，`InheritedElement` 只调用 `Element.didChangeDependencies()`（`Element` 的默认实现是 `markNeedsBuild()`，`StatefulElement` 覆写为同时置位该标志），等真正 rebuild 时才在 `performRebuild` 里调用 `State.didChangeDependencies()`。这样可以把回调推迟到确实会重建的时候，避免通知一个已不再参与构建的 State。
+第二，`StatefulElement.performRebuild()` 开头会检查 `_didChangeDependencies` 标志。当依赖的 InheritedWidget 变化时，`InheritedElement` 只调用 `Element.didChangeDependencies()`（`Element` 的默认实现是 `markNeedsBuild()`，`StatefulElement` 覆写为同时置位该标志），等真正 rebuild 时才在 `performRebuild` 里调用 `State.didChangeDependencies()`。这样可以把回调推迟到确实会重建的时候，避免通知一个已不再参与构建的 State。
 
 ---
 
@@ -2241,7 +2219,7 @@ StatefulElement 销毁 State
 
 不严谨。
 
-`StatefulWidget` 是配置对象，真正保存状态的是：
+`StatefulWidget` 保存配置，可变状态由下面的对象持有。
 
 ```dart
 State
@@ -2261,7 +2239,7 @@ State
 
 错误。
 
-`canUpdate` 判断的是：
+`canUpdate` 判断的如下。
 
 ```text
 runtimeType 是否相同
@@ -2276,7 +2254,7 @@ key 是否相同
 
 错误。
 
-`didUpdateWidget` 表示：
+`didUpdateWidget` 表示同一个 State 收到了新配置。
 
 ```text
 State 被复用，但 widget 配置对象更新了。
@@ -2306,13 +2284,13 @@ State 被复用，但 widget 配置对象更新了。
 
 错误。
 
-`deactivate` 之后可能：
+`deactivate` 之后可能。
 
 ```text
 activate
 ```
 
-而不是：
+而不如下。
 
 ```text
 dispose
@@ -2326,7 +2304,7 @@ dispose
 
 ## 1. 展示型子组件优先用 StatelessWidget
 
-如果子组件只是展示父组件传入的数据：
+只展示父组件给的数据时，可以像下面这样直接用配置构建界面。
 
 ```dart
 class UserNameText extends StatelessWidget {
@@ -2350,7 +2328,7 @@ class UserNameText extends StatelessWidget {
 
 ## 2. 只有内部有状态或资源时，才用 StatefulWidget
 
-典型资源包括：
+典型资源包括以下几项。
 
 ```text
 AnimationController
@@ -2363,7 +2341,7 @@ TabController
 VideoPlayerController
 ```
 
-这些场景要认真处理：
+下面这些场景需要单独处理更新。
 
 ```text
 initState
@@ -2375,7 +2353,7 @@ dispose
 
 ## 3. didUpdateWidget 里不要盲目执行昂贵逻辑
 
-不推荐：
+尽量避免下面的写法。
 
 ```dart
 @override
@@ -2386,7 +2364,7 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 }
 ```
 
-推荐：
+可以这样写。
 
 ```dart
 @override
@@ -2403,7 +2381,7 @@ void didUpdateWidget(covariant MyWidget oldWidget) {
 
 ## 4. 不要在 deactivate 里释放 controller
 
-不推荐：
+尽量避免下面的写法。
 
 ```dart
 @override
@@ -2415,7 +2393,7 @@ void deactivate() {
 
 因为 `deactivate` 后可能 `activate`。
 
-推荐：
+可以这样写。
 
 ```dart
 @override
@@ -2473,6 +2451,6 @@ Future<void> loadData() async {
 12. 页面不可见、被遮住、滑出 viewport，不等于 State 已销毁。
 ```
 
-最终可以记成一句话：
+最终可以记成一句话。
 
-> **Widget 是配置，Element 是运行时位置，State 是可变状态。父组件 setState 会生成新的 Widget 配置，Flutter 用 type/key 决定是否复用旧 Element 和 State；如果复用并更新了 StatefulWidget 配置，就会调用 didUpdateWidget。**
+> Widget 是配置，Element 是运行时位置，State 是可变状态。父组件 setState 会生成新的 Widget 配置，Flutter 用 type/key 决定是否复用旧 Element 和 State；如果复用并更新了 StatefulWidget 配置，就会调用 didUpdateWidget。

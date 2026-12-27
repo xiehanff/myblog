@@ -1,7 +1,6 @@
 # Flutter Binding API 速查
 
-下面把 **Flutter 中与图片/缓存/性能/生命周期相关的 Binding 类** 以及 **常用方法** 整理成速查表。  
-示例可直接粘进项目使用，注意部分 API 仅适合调试或特定场景。
+这里汇集了 Flutter 中用于图片、缓存、性能和生命周期的 Binding 类及常用方法。示例可以直接用在项目里，其中一些 API 只适合调试或特定场景。
 
 ---
 
@@ -16,9 +15,9 @@
 | `PaintingBinding.instance.imageCache.maximumSizeBytes = 50 << 20` | 调整 **最多缓存多少字节**               | 默认 100 MB                     |
 | `PaintingBinding.instance.imageCache.statusForKey(key)`      | Debug：查看某张图在不在缓存             | 打印调试信息                    |
 
-> 图片缓存 key 通常来自 `ImageProvider.obtainKey`。  
-> 建议搭配 `cacheWidth/cacheHeight` 或 `ResizeImage` 控制解码尺寸，减少内存峰值。  
-> **注意**：`imageCache` 只在 PaintingBinding 上（`WidgetsBinding` 并未混入它），也可以用 `painting.dart` 暴露的顶层 `imageCache` getter 访问。
+> 图片缓存 key 通常来自 `ImageProvider.obtainKey`。用 `cacheWidth/cacheHeight` 或 `ResizeImage` 限制解码尺寸，可以降低内存峰值。
+>
+> `imageCache` 定义在 PaintingBinding 上，`WidgetsBinding` 没有混入它。也可以通过 `painting.dart` 提供的顶层 `imageCache` getter 访问。
 
 ---
 
@@ -29,7 +28,7 @@
 | `ServicesBinding.instance.defaultBinaryMessenger`           | 默认平台通道收发器 | 发送自定义平台消息（极少用到） |
 | `SystemChannels.lifecycle`                                  | 生命周期平台通道   | 仅底层使用                     |
 
-> 内存警告的链路：引擎经 `SystemChannels.system` 发来 `memoryPressure` 消息 → `ServicesBinding.handleSystemMessage` → `WidgetsBinding.handleMemoryPressure` → 逐个通知观察者的 `didHaveMemoryPressure()`。
+> 引擎通过 `SystemChannels.system` 发送 `memoryPressure` 消息。`ServicesBinding.handleSystemMessage` 收到后交给 `WidgetsBinding.handleMemoryPressure`，再逐个调用观察者的 `didHaveMemoryPressure()`。
 
 ---
 
@@ -78,7 +77,7 @@
 ---
 
 ### 📌 8. 快捷记忆口诀
-> **"想看图 → Painting，想算尺寸 → View，想等布局 → addPostFrameCallback，内存炸了 → clearLiveImages。"**
+> 图片缓存用 Painting，尺寸从 View 取。要等布局结束，可以注册 addPostFrameCallback。内存告急时可以调用 clearLiveImages。
 
 ---
 

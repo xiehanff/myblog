@@ -1,13 +1,13 @@
 # 06 集合与持久化容器：collections 与 PersistentHashMap
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2)
+> Flutter 3.44.8 (058e0af2c2)
 > 源码路径 `foundation/collections.dart`（359 行）、`foundation/persistent_hash_map.dart`（417 行）
 
 ## 一、问题
 
-`PersistentHashMap` 是 foundation 里最"重"的数据结构——417 行实现了一个 HAMT（hash array mapped trie）。
+`PersistentHashMap` 是 foundation 里最"重"的数据结构。417 行实现了一个 HAMT（hash array mapped trie）。
 
-但它的公开 API **只有两个方法**：
+但它的公开 API **只有两个方法**。
 
 ```dart
 PersistentHashMap<K, V> put(K key, V value);
@@ -18,9 +18,9 @@ V? operator [](K key);
 
 > Unlike `Map`, this class does not support `null` as a key value and implements only a functionality needed for a specific use case at the core of the framework.
 
-那么问题就是：**什么场景值得为它写 417 行，却只用得上两个方法？**
+一个只需要两个方法的容器，为什么用了 417 行来实现？
 
-答案是 `InheritedElement` —— 框架里最核心、也最容易被写错的机制之一。这一篇把 `collections.dart` 里的工具函数和这个"专用容器"一起看清，重点是**为什么它必须不可变**。
+答案是 `InheritedElement`，框架里最核心、也最容易被写错的机制之一。这一篇把 `collections.dart` 里的工具函数和这个"专用容器"一起看清，重点是**为什么它必须不可变**。
 
 ## 二、最小 Demo
 
@@ -79,7 +79,7 @@ List<int> stableOrderAfterSortByKey(List<int> keys) {
 
 ### 4.1 三个相等函数：为什么框架不用 `==`
 
-Dart 里 `List` / `Map` / `Set` 的 `==` 是**身份比较**，两个内容相同的列表永远不相等。所以框架自带三个浅比较函数：
+Dart 里 `List` / `Map` / `Set` 的 `==` 是**身份比较**，两个内容相同的列表永远不相等。所以框架自带三个浅比较函数。
 
 ```dart
 // collections.dart:58-74（节选）
@@ -102,11 +102,11 @@ bool listEquals<T>(List<T>? a, List<T>? b) {
 }
 ```
 
-三个函数的骨架完全一致：**null 检查 → 长度检查 → `identical` 短路 → 逐项 `==`**。
+三个函数的骨架完全一致。**null 检查 → 长度检查 → `identical` 短路 → 逐项 `==`**。
 
 `identical` 短路是实打实的性能优化。框架内部大量比较发生在"同一个实例被复用"的场景，这一步能直接跳过整轮遍历。
 
-另一个必须记住的点是**浅比较**：元素如果是集合类型，比的是它们的 `==`（即身份），不做深比较。文档里明确推荐需要深比较时用 `package:collection` 的 `DeepCollectionEquality`。
+另一个必须记住的点是**浅比较**。元素如果是集合类型，比的是它们的 `==`（即身份），不做深比较。文档里明确推荐需要深比较时用 `package:collection` 的 `DeepCollectionEquality`。
 
 ```text
 listEquals([1,2], [1,2])                          → true
@@ -136,14 +136,14 @@ void mergeSort<T>(List<T> list, {int start = 0, int? end, int Function(T, T)? co
 }
 ```
 
-两个设计点：
+两个设计点。
 
-1. **稳定性**：归并排序天然稳定；`_insertionSort` 也是稳定的（用二分找插入点，相等元素不跨越）。
-2. **阈值退化**：少于 32 个元素时改用插入排序。文档给的理由是"For short lists the many moves have less impact than the simple algorithm"，即小列表下移动元素的代价低于归并的额外空间分配。
+1. 稳定性。归并排序天然稳定；`_insertionSort` 也是稳定的（用二分找插入点，相等元素不跨越）。
+2. 阈值退化。少于 32 个元素时改用插入排序。文档给的理由是"For short lists the many moves have less impact than the simple algorithm"，即小列表下移动元素的代价低于归并的额外空间分配。
 
 `mergeSort` 需要约一倍列表大小的额外空间（注释里写了 "requires extra space of about the same size as the list being sorted"）。这是它不如 `List.sort` 通用的原因，也是它只被少数地方使用的原因。
 
-`binarySearch` 则是一个前置条件很强的工具：**列表必须已经有序**，否则返回 `-1` 只代表"没找到"，不代表"不存在"。
+`binarySearch` 则是一个前置条件很强的工具。**列表必须已经有序**，否则返回 `-1` 只代表"没找到"，不代表"不存在"。
 
 ### 4.3 `PersistentHashMap`：不可变，但便宜
 
@@ -170,9 +170,9 @@ class PersistentHashMap<K extends Object, V> {
 }
 ```
 
-它就是**函数式数据结构**（persistent data structure）：`put` 不修改自身，返回一个新版本。`_CompressedNode.put` 内部是"路径复制"——只复制从根到改动点的那一条路径，其余子树整体复用（`identical(newNode, node) ? this : _copy(descendants)`）。
+它就是**函数式数据结构**（persistent data structure）。`put` 不修改自身，返回一个新版本。`_CompressedNode.put` 内部是"路径复制"。只复制从根到改动点的那一条路径，其余子树整体复用（`identical(newNode, node) ? this : _copy(descendants)`）。
 
-结构上的两个关键参数：
+结构上的两个关键参数。
 
 ```dart
 // persistent_hash_map.dart:59-67
@@ -184,20 +184,20 @@ static int trieIndex(int hash, int bitIndex) {
 }
 ```
 
-每层用 5 bit（32 路）索引 `hashCode`，所以 32 位 hash 最多需要 7 层。两种节点：
+每层用 5 bit（32 路）索引 `hashCode`，所以 32 位 hash 最多需要 7 层。两种节点。
 
 | 节点 | 何时出现 | 特点 |
 |---|---|---|
 | `_FullNode`（`:85`） | 某个位置的分支数变多时 | 完整 32 元素数组，查表 O(1)，但复制成本高 |
 | `_CompressedNode`（`:120`） | 稀疏位置 | 位图 `occupiedIndices` + 紧凑数组 `keyValuePairs`，省内存 |
 
-`_CompressedNode` 的紧凑表示是 HAMT 的核心技巧：用一个 `int` 的 32 个 bit 标记哪些槽位被占用，再用一个长度等于"占用位数"的数组存实际内容，通过 `_compressedIndex(bit)` 在两者间换算。
+`_CompressedNode` 的紧凑表示是 HAMT 的核心技巧。用一个 `int` 的 32 个 bit 标记哪些槽位被占用，再用一个长度等于"占用位数"的数组存实际内容，通过 `_compressedIndex(bit)` 在两者间换算。
 
-`put` 的复杂度是 O(log₃₂ n) 且**返回新实例**。这听起来昂贵，但因为路径复制，新旧版本共享绝大部分节点——所以"每次修改都产生一个新版本"在内存上是可接受的。这正是 `==` 判断在 `put` 里的作用：**没有任何改动时直接返回 `this`，连一次分配都不做。**
+`put` 的复杂度是 O(log₃₂ n) 且**返回新实例**。这听起来昂贵，但因为路径复制，新旧版本共享绝大部分节点，所以"每次修改都产生一个新版本"在内存上是可接受的。这正是 `==` 判断在 `put` 里的作用。**没有任何改动时直接返回 `this`，连一次分配都不做。**
 
 ### 4.4 真实用途：`InheritedElement` 的继承链查找表
 
-`PersistentHashMap` 在框架里只有一个使用者：
+`PersistentHashMap` 在框架里只有一个使用者。
 
 ```dart
 // widgets/framework.dart:5042
@@ -213,13 +213,13 @@ void _updateInheritance() {
 }
 ```
 
-这段代码的含义需要翻译一下：
+这段代码的含义需要翻译一下。
 
-每个 `InheritedElement` 都持有**一张从自己往上直到根的完整查找表**（key 是祖先的 `runtimeType`，value 是对应的 `InheritedElement`）。当 `dependOnInheritedWidgetOfExactType<T>()` 要向上找最近的 `InheritedWidget` 时，它不需要沿父链逐级爬——**直接从当前 Element 的这张表里 O(log₃₂ n) 取出**。
+每个 `InheritedElement` 都持有**一张从自己往上直到根的完整查找表**（key 是祖先的 `runtimeType`，value 是对应的 `InheritedElement`）。当 `dependOnInheritedWidgetOfExactType<T>()` 要向上找最近的 `InheritedWidget` 时，它不需要沿父链逐级爬。**直接从当前 Element 的这张表里 O(log₃₂ n) 取出**。
 
 用普通 `HashMap` 做这件事的代价是：每次 `mount` 都要把整张表复制一份，N 个节点的树就是 O(N × 表大小)。用 `PersistentHashMap` 之后，子节点的新表与父节点的表**共享绝大部分结构**，每次 `mount` 只付出 O(log₃₂ n) 的路径复制成本。
 
-这也就回答了"为什么上层那行代码看起来莫名其妙"。在 `framework.dart:6263` 里，"每个 Element 存一份完整查找表"和"每次 put 都新建一个 Map"这两个看起来极昂贵的操作，靠底层持久化数据结构变得便宜。**上层敢这么写，是因为下层先解决了代价问题**——这正是从下往上读源码的价值所在。
+这也就回答了"为什么上层那行代码看起来莫名其妙"。在 `framework.dart:6263` 里，"每个 Element 存一份完整查找表"和"每次 put 都新建一个 Map"这两个看起来极昂贵的操作，靠底层持久化数据结构变得便宜。**上层敢这么写，是因为下层先解决了代价问题**。这正是从下往上读源码的价值所在。
 
 ## 五、核心对象：`Map` vs `PersistentHashMap`
 
@@ -233,7 +233,7 @@ void _updateInheritance() {
 | 能否安全共享 | 否（谁改谁负责） | 能（不可变，任意共享） |
 | 典型用途 | 通用 | "每个节点持有一份快照"的场景 |
 
-选择标准只有一句：**需要"每个节点都持有一份自己的版本"并且要能安全共享时，才用它。**
+选择标准只有一句，**需要"每个节点都持有一份自己的版本"并且要能安全共享时，才用它。**
 
 ## 六、源码实验
 
@@ -251,11 +251,11 @@ debugPrint('${listEquals<List<int>>(<List<int>>[<int>[1]], <List<int>>[<int>[1]]
 
 **实际**：`false`。内层 `List` 的 `==` 是身份比较，两个不同的 `[1]` 实例不相等。
 
-**说明**：这解释了框架里一个高频写法——比较配置对象的列表之前，元素类型必须自己重写 `==`（比如 `TextStyle`、`ShapeBorder` 都重写了）。
+这解释了框架里一个高频写法。比较配置对象的列表之前，元素类型必须自己重写 `==`（比如 `TextStyle`、`ShapeBorder` 都重写了）。
 
 ### 实验 2：验证 `mergeSort` 的稳定性阈值
 
-用第二节的 `stableOrderAfterSortByKey`，分别传 31 和 40 个元素（阈值是 32）：
+用第二节的 `stableOrderAfterSortByKey`，分别传 31 和 40 个元素（阈值是 32）。
 
 ```dart
 for (final int size in <int>[31, 40]) {
@@ -296,7 +296,7 @@ final PersistentHashMap<Type, String> v4 = v1.put(String, 'String');
 debugPrint('${v1[String]} ${v4[String]}');   // null String
 ```
 
-**说明**：第 1 种情况返回 `identical` 的实例，是 `put` 里那行 `if (newRoot == _root) return this;` 的直接效果。这一优化对 `_updateInheritance` 尤其重要：**当 Element 的 `runtimeType` 没变（绝大多数 rebuild 场景），整张继承表原封不动地复用**。
+第 1 种情况返回 `identical` 的实例，是 `put` 里那行 `if (newRoot == _root) return this;` 的直接效果。这一优化对 `_updateInheritance` 尤其重要。**当 Element 的 `runtimeType` 没变（绝大多数 rebuild 场景），整张继承表原封不动地复用**。
 
 ### 实验 4：确认唯一使用点
 
@@ -307,15 +307,15 @@ grep -rn "PersistentHashMap" --include="*.dart" . | grep -v "foundation/persiste
 
 **实际**：只有两处命中，都在 `widgets/framework.dart`：字段声明 `:5042` 与 `_updateInheritance` 里的 `:6261-6262`。
 
-**说明**：这是"专用容器"的字面意义——417 行实现，服务一个场景。
+这是"专用容器"的字面意义。417 行实现，服务一个场景。
 
 ## 七、结论
 
 1. `listEquals` / `setEquals` / `mapEquals` 都是**浅比较**，骨架为 "null 检查 → 长度检查 → `identical` 短路 → 逐项 `==`"；元素是集合类型时比的是身份，不是内容。
 2. `mergeSort` 之所以存在，是因为 `List.sort` 不保证稳定；它在元素数少于 32 时退化为插入排序，两者都保证稳定，代价是需要约一倍列表大小的额外空间。
-3. `PersistentHashMap` 是函数式（持久化）数据结构：`put` 返回新版本、路径复制使新旧版本共享结构、结构未变时返回 `this`。它的唯一用途是 `InheritedElement` 的继承链查找表——**让"每个 Element 持有一份完整祖先表"从 O(N × 表大小) 降到 O(log₃₂ n)**。
+3. `PersistentHashMap` 是函数式（持久化）数据结构。`put` 返回新版本、路径复制使新旧版本共享结构、结构未变时返回 `this`。它的唯一用途是 `InheritedElement` 的继承链查找表。**让"每个 Element 持有一份完整祖先表"从 O(N × 表大小) 降到 O(log₃₂ n)**。
 
-**上层敢在每次 mount 时新建一张完整的继承表，是因为下层的 `PersistentHashMap` 让"新建"变得便宜。**
+上层敢在每次 mount 时新建一张完整的继承表，是因为下层的 `PersistentHashMap` 让"新建"变得便宜。
 
 ## 八、边界声明
 

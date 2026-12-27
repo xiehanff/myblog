@@ -1,10 +1,10 @@
 # 04 ChangeNotifier：通知模型与重入防御
 
-> 版本锚点：Flutter 3.44.8 (058e0af2c2) · 源码路径 `packages/flutter/lib/src/foundation/change_notifier.dart`（569 行）
+> Flutter 3.44.8 (058e0af2c2)。源码位于 `packages/flutter/lib/src/foundation/change_notifier.dart`（569 行）
 
 ## 一、问题
 
-`ChangeNotifier` 用起来像一个"回调列表"：
+`ChangeNotifier` 用起来像一个回调列表。
 
 ```dart
 class Counter extends ChangeNotifier {
@@ -17,11 +17,9 @@ class Counter extends ChangeNotifier {
 }
 ```
 
-那它内部是不是就是一个 `List<VoidCallback>`？
+监听者可以在收到通知时修改监听列表。直接遍历 `List<VoidCallback>`，在通知过程中增删元素就会出问题。`ScrollController` 的监听者经常调用 `removeListener`，`AnimationController` 的监听者也可能再加一个监听者。
 
-**不是。** 如果用 `List<VoidCallback>` 实现，只在一种情况下会出问题：**在通知过程中修改这个列表**。而这恰好是框架里最常见的场景——`ScrollController` 的监听者里常常会 `removeListener`，`AnimationController` 的监听者里常常会再加监听者。
-
-真正的 `ChangeNotifier` 有 5 个内部字段、一个 `_count` 计数、两种移除路径和一套递归深度记账。本文全部拆开。
+`ChangeNotifier` 有 5 个内部字段，用 `_count` 记录有效长度。它按通知是否正在进行选择两种移除路径，并记录递归通知的深度。
 
 ## 二、最小 Demo
 
@@ -91,9 +89,7 @@ bool _debugDisposed = false;
 | `_reentrantlyRemovedListeners` | 通知期间被移除（置空）的数量，用于事后压缩 |
 | `_debugDisposed` | 释放标记，只在 debug 下检查 |
 
-两个字段值得单独说。
-
-`_listeners` 是**定长**的（`List<VoidCallback?>.filled`），不是可增长的 `List`。类型写成 `VoidCallback?` 也是刻意的——通知期间"移除"就是把这个槽位置成 `null`，而不是从列表里删掉元素。源码里甚至有一段注释解释为什么不写成 `const []`：
+`_listeners` 由 `List<VoidCallback?>.filled` 创建，是一个定长的 `List`。元素类型写成 `VoidCallback?`，这样可以在通知期间把监听者所在的槽位置为 `null`，其他元素的下标保持原样。源码注释解释了为何不用 `const []`。
 
 ```dart
 // change_notifier.dart:141-148
@@ -107,7 +103,7 @@ bool _debugDisposed = false;
 // performance.
 ```
 
-也就是说：`const []` 会让列表的 runtime type 在生命周期中发生变化，破坏编译器的具体类型推断。这是一个纯粹的性能考虑。
+`const []` 会让列表的 runtime type 在生命周期中发生变化，破坏编译器的具体类型推断。这是一个纯粹的性能考虑。
 
 ### 4.2 `addListener`：摊还 O(1)
 
@@ -161,11 +157,9 @@ if (depth == 0 && _reentrantlyRemovedListeners > 0)  // 457
     压缩列表，_count = newLength，清零计数              // 459-490
 ```
 
-四个关键设计，逐个说明。
+循环上界 `end` 取进入本次通知时的 `_count`，跟实时的 `_listeners.length` 分开。即使新监听者被写进 `_count` 之后的槽位，本轮也访问不到它。
 
-**① `end` 是快照。** 循环上界取的是进入本次通知时的 `_count`，不是实时的 `_listeners.length`。所以通知期间新加的监听者**本轮不会被访问**——即使它被写进了 `_count` 之后的槽位。
-
-**② 移除是"置空占位"。** 看 `removeListener` 的分叉：
+`removeListener` 在通知期间会置空槽位。
 
 ```dart
 // change_notifier.dart:339-363（节选）
@@ -187,11 +181,11 @@ void removeListener(VoidCallback listener) {
 }
 ```
 
-为什么通知期间不能直接删？因为循环正在用下标 `i` 遍历 `_listeners`，此时移动元素会让后面的监听者被跳过或重复调用。置空是唯一安全的做法，代价是"列表会暂时留洞"。
+循环用下标 `i` 遍历 `_listeners` 时，如果移动元素，后面的监听者可能被跳过或重复调用。置空能保住下标，列表里的空槽暂时留着。
 
-**③ 递归深度记账。** 因为监听者内部可以再调 `notifyListeners`（嵌套通知），压缩列表这件事必须等到**最外层**通知结束时才能做。否则内层结束时就压缩，外层当前持有的 `i` 和 `end` 全都会失效。
+监听者内部可以再调用 `notifyListeners`。如果内层调用一结束就压缩列表，外层保存的 `i` 和 `end` 就会失效。列表因此要等最外层通知结束后才压缩。
 
-**④ 异常被吞掉。** 监听者抛出的异常不会向外传播，而是包装成 `FlutterErrorDetails` 交给 `FlutterError.reportError`：
+监听者抛出的异常会在通知循环里捕获，包装成 `FlutterErrorDetails` 后交给 `FlutterError.reportError`。
 
 ```dart
 // change_notifier.dart:433-453
@@ -212,9 +206,9 @@ for (var i = 0; i < end; i++) {
 }
 ```
 
-`notifyListeners` 是一个"不会向外抛异常"的方法。任何试图靠 `try { controller.notifyListeners(); } catch (...)` 捕获监听者错误的写法都是无效的，必须走 `FlutterError.onError`。
+`try { controller.notifyListeners(); } catch (...)` 捕获不到监听者里的异常。要接收这类错误，可以通过 `FlutterError.onError` 处理报告。
 
-这条设计的连带后果比想象的广——第六节的实验会给出一个反直觉的例子。
+第六节的实验可以看到，回调里的断言异常也走这条上报路径。
 
 ### 4.4 `dispose` 的两个断言
 
@@ -234,9 +228,9 @@ void dispose() {
 }
 ```
 
-两个断言分别管：不能重复释放、不能在通知过程中释放。
+这两个断言会阻止重复释放，也会阻止通知进行时释放对象。
 
-而 `removeListener` 的方法体第一句注释说明了它的例外：
+`removeListener` 的源码注释说明了释放后的例外。
 
 ```dart
 // change_notifier.dart:340-344
@@ -247,11 +241,11 @@ void dispose() {
 // is disposed makes it easier for listeners to properly clean up.
 ```
 
-**`dispose` 之后 `addListener` 会抛错，`removeListener` 不会。** 这么做是为了应对"owner 比 listener 早一帧释放"这个框架内部真实存在的时序，并非疏漏。
+`dispose` 之后仍允许调用 `removeListener`，以便监听者在 owner 早一帧释放时正常清理。此时调用 `addListener` 会抛错。
 
 ## 五、核心对象：`ChangeNotifier` vs `ObserverList`
 
-框架里有两套观察者实现，容易混淆：
+框架里有两套观察者实现，容易混淆。
 
 | | `ChangeNotifier`（`change_notifier.dart`） | `ObserverList`（`observer_list.dart`） |
 |---|---|---|
@@ -262,7 +256,7 @@ void dispose() {
 | 异常处理 | 捕获并 `FlutterError.reportError` | 无，由调用方负责 |
 | 空值支持 | 不支持（`addListener` 不接受 null） | 不支持 |
 
-选择标准很简单：需要**对外暴露**监听能力就用 `ChangeNotifier`（它实现了 `Listenable`，能被 `ListenableBuilder` 消费）；只是**内部需要一份观察者名单**就用 `ObserverList`。第五篇会展开后者。
+需要向外提供监听接口时，可以用 `ChangeNotifier`。它实现了 `Listenable`，能交给 `ListenableBuilder` 使用。如果只在内部维护一份观察者名单，用 `ObserverList` 即可。第五篇会展开后者。
 
 ## 六、源码实验
 
@@ -284,7 +278,7 @@ notifier.notifyListeners();
 debugPrint('$log');   // [first, first, late]
 ```
 
-**预测**：如果循环用实时的 `_count` 做上界，`late` 会在第一次就被调用。
+如果循环用实时的 `_count` 做上界，`late` 会在第一次就被调用。
 
 **实际**：第一次只输出 `[first]`。因为循环上界是进入时的快照 `end`。
 
@@ -306,13 +300,13 @@ notifier.notifyListeners();
 debugPrint('$log');   // [first]
 ```
 
-**预测**：既然移除只是"置空占位"，那 `later` 的槽位已经变成 `null`，循环走到它时会跳过。
+既然移除只是"置空占位"，那 `later` 的槽位已经变成 `null`，循环走到它时会跳过。
 
-**实际**：`[first]`。循环体里的 `_listeners[i]?.call()` 用 `?.` 调用，正是为跳过这些空槽。
+实际只输出了 `[first]`。循环体里的 `_listeners[i]?.call()` 用 `?.` 调用，正是为跳过这些空槽。
 
 ### 实验 3：同一个监听者注册两次、移除一次，它仍会被调用
 
-这是 `addListener` 文档里明确写出来的"反直觉行为"：
+`addListener` 的文档也提到了重复注册后的移除行为。
 
 ```dart
 final ChangeNotifier notifier = ChangeNotifier();
@@ -329,7 +323,7 @@ notifier.notifyListeners();
 debugPrint('$calls');    // 3，还剩一次注册
 ```
 
-**说明**：`removeListener` 找到第一个匹配项就 `break`，它无法知道"用户想移除哪一个"，因为两个闭包完全相等。框架的选择是"保守地继续调用"。
+`removeListener` 找到第一个匹配项就 `break`。两个闭包相等，框架无法区分调用方想移除的是哪一次注册，于是剩下的那一项仍会收到通知。
 
 ### 实验 4：`dispose` 的断言被 `notifyListeners` 吃掉了
 
@@ -351,20 +345,20 @@ try {
 
 **预测**：`dispose` 里那条 `_notificationCallStackDepth == 0` 的断言会抛出 `AssertionError`，所以应该被 `catch` 捕获。
 
-**实际**（输出）：
+运行后的输出如下。
 
 ```text
 notifyListeners 正常返回了
 reported=1 first=_AssertionError
 ```
 
-**说明**：`AssertionError` 确实触发了，但它是在**监听者的调用栈里**抛出的，而监听者是在 `notifyListeners` 的 `try` 块里被调用的——于是它被兜住，转成 `FlutterError.reportError` 上报，`notifyListeners` 自己正常返回。
+`AssertionError` 从监听者的调用栈抛出时，被 `notifyListeners` 的 `try` 块捕获。方法通过 `FlutterError.reportError` 上报后正常返回。
 
-`dispose` 的这条断言是**给开发期看的错误报告，不是给调用方捕获的异常**。同样地，"我在监听者里抛异常，外层能不能 catch"这个问题的答案永远是"不能"。
+这条 `dispose` 断言最终表现为开发期的错误报告。换成监听者主动抛异常，外部调用方同样收不到异常。
 
 ### 实验 5：极简复刻
 
-把三个机制都保留下来，去掉诊断与内存跟踪，就是可运行的 `MiniChangeNotifier`：
+把三个机制都保留下来，去掉诊断与内存跟踪，就是可运行的 `MiniChangeNotifier`。
 
 ```dart
 import 'dart:ui' show VoidCallback;
@@ -446,21 +440,21 @@ class MiniChangeNotifier {
 
 用它跑一遍实验 1～3，会得到和框架实现完全相同的调用序列。
 
-需要注意：这个复刻为了突出调度语义，省略了框架的两个内存优化——`_removeAt` 里"真实数量降到列表长度一半才重新分配"的缩容判断，以及通知结束后压缩时的"否则只做错位交换"分支。省略它们不影响调用序列，只影响内存占用曲线。
+这个版本省略了框架的两个内存优化。`_removeAt` 会等到有效元素数量降到列表长度的一半才重新分配，通知结束后压缩列表时也省略了可以只交换错位元素的分支。这两处省略只影响内存占用，调用序列相同。
 
-**能复刻出这四个机制，才算真正读懂了这 569 行。**
+用这个例子可以把前面讨论的四个机制同 569 行源码里的对应实现联系起来。
 
 ## 七、结论
 
 1. `_listeners` 是定长列表，`_count` 是有效长度；`addListener` 摊还 O(1)（翻倍扩容），`removeListener` 是 O(N) 线性查找。
-2. 通知过程有三个约定：循环上界取**进入时的快照**（新增监听者本轮不生效）、移除采用**置空占位**（等最外层通知结束后才压缩）、监听者的异常**被捕获后上报**而不是向外抛出。
-3. 通知过程中 `dispose` 会触发断言，但断言异常同样会被 `notifyListeners` 的 `try` 吃掉，表现为一条错误报告而不是可被捕获的异常。`removeListener` 允许在 `dispose` 后调用，`addListener` 不允许。
+2. 通知循环用进入时的长度作为上界，所以新增监听者不会在本轮生效。移除时留空槽，等最外层通知结束再压缩。监听者抛出的异常在循环内捕获并上报。
+3. 通知过程中 `dispose` 会触发断言，但断言异常同样会被 `notifyListeners` 的 `try` 吃掉，因此调用方只会看到错误上报，外层的捕获逻辑收不到这个异常。`removeListener` 允许在 `dispose` 后调用，`addListener` 不允许。
 
-**这 569 行的核心，是在遍历列表的同时安全地修改列表，而不只是存一个回调列表。**
+这 569 行主要解决如何在遍历监听列表时安全地修改它。
 
 ## 八、边界声明
 
 - 本文只讲同步通知机制。把 `Listenable` 接到 Widget 重建上的部分（`ListenableBuilder`、`ValueListenableBuilder` 的 `initState` / `didUpdateWidget` / `dispose` 三处配对）留到第九卷。
 - `Animation` / `AnimationController` 也是 `Listenable`，但它们的"值"由 Ticker 驱动，留到第五卷篇 21。
 - `memory_allocations.dart` 的对象创建/释放事件只在 `kFlutterMemoryAllocationsEnabled` 为真时启用，属于 DevTools 与 leak_tracker 的数据链，这个系列不展开。
-- `Listenable.merge` 的实现是 `_MergingListenable`（`change_notifier.dart:495-518`），把增删转发给一组子 `Listenable`。注意它自己不做去重——同一个监听者加进两个子对象，就会被调用两次。
+- `Listenable.merge` 的实现是 `_MergingListenable`（`change_notifier.dart:495-518`），把增删转发给一组子 `Listenable`。注意它自己不做去重。同一个监听者加进两个子对象，就会被调用两次。

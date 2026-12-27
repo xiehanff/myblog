@@ -13,7 +13,7 @@ print(scores['Alice']);
 2. Dart 的哈希表是拉链法还是开放寻址？
 3. `hashCode` 算出来之后，SDK 怎样定位、比较、插入、删除和扩容？
 
-这篇文章以 Dart SDK 3.12.2 为基线。先给结论：**Dart SDK 没有一个对所有后端都完全相同的 HashMap 实现。** 在 Dart SDK 3.12.2 的 Native VM 实现中，普通 `HashMap` 的核心是“桶数组 + 桶内单链表”，也就是拉链法；默认 `Map` 实际上是插入有序的 `LinkedHashMap`，其 VM 实现使用“索引数组 + 紧凑数据数组 + 开放寻址”。Web、Wasm 等后端还可能使用不同的内部表示。下面涉及初始容量、扩容阈值和探测细节的内容，均属于该版本的实现观察，不是 Dart API 的永久保证。
+这篇文章以 Dart SDK 3.12.2 为基线。直接看结论：**Dart SDK 没有一个对所有后端都完全相同的 HashMap 实现。** 在 Dart SDK 3.12.2 的 Native VM 实现中，普通 `HashMap` 的核心是“桶数组 + 桶内单链表”，也就是拉链法；默认 `Map` 实际上是插入有序的 `LinkedHashMap`，其 VM 实现使用索引数组、紧凑数据数组和开放寻址。Web、Wasm 等后端还可能使用不同的内部表示。下面涉及初始容量、扩容阈值和探测细节的内容，均属于该版本的实现观察，不是 Dart API 的永久保证。
 
 因此，学习 Dart HashMap 有两个层次：
 
@@ -78,7 +78,7 @@ final unordered = HashMap<String, int>();
 
 这里的“无序”指的是 API 不承诺稳定的语义顺序，它并不意味着每次迭代都一定随机。某次运行中观察到一个顺序，不能把它当作业务协议的一部分。
 
-另一个容易忽略的事实是：`HashMap` 在 Dart 源码中是抽象的、不可直接由普通 Dart 类体实现的接口风格类；它的 factory constructor 由各运行时通过 patch 绑定到具体实现。看到 `hash_map.dart` 里没有完整的数组和节点代码，并不表示 Dart 没有实现——实现被拆到了运行时专用文件。
+另一个容易忽略的事实是：`HashMap` 在 Dart 源码中是抽象的、不可直接由普通 Dart 类体实现的接口风格类；它的 factory constructor 由各运行时通过 patch 绑定到具体实现。看到 `hash_map.dart` 里没有完整的数组和节点代码，并不表示 Dart 没有实现，实现代码被拆到了运行时专用文件里。
 
 ## 二、哈希表的核心模型
 
@@ -168,7 +168,7 @@ equals 和 hashCode 使用 identical/identityHashCode
     -> _CustomHashMap
 ```
 
-这解释了为什么 `HashMap.identity()` 不只是一个普通布尔选项：它使用 `identical` 判断键是否是同一个对象，并使用 `identityHashCode`，而不是调用对象自己重写的 `==` 和 `hashCode`。
+这解释了为什么 `HashMap.identity()` 不只是一个普通布尔选项：它使用 `identical` 判断键是否是同一个对象，并使用 `identityHashCode`，不会调用对象自己重写的 `==` 和 `hashCode`。
 
 如果传入自定义 `equals` 或 `hashCode`，通常应该成对传入。比如只改变相等规则、不改变哈希规则，会直接破坏哈希表的定位前提。
 
@@ -600,7 +600,7 @@ void main() {
 
 如果只改动其中一个操作，就可能得到“插入后查不到”“删除了错误键”或“扩容后数据消失”等问题。
 
-上面的 `V? operator []` 仍然有 Dart Map 的经典限制：当 `V` 允许 `null` 时，`map[key] == null` 既可能表示键不存在，也可能表示键存在但值就是 `null`。需要区分时必须调用 `containsKey`。
+上面的 `V? operator []` 仍然有 Dart Map 的经典限制：当 `V` 允许 `null` 时，`map[key] == null` 可能表示键不存在，也可能表示键存在但值就是 `null`。想把这两种情况分开，必须调用 `containsKey`。
 
 ## 七、hashCode、== 与可变键
 
