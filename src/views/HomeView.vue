@@ -8,6 +8,7 @@ import haxDanmuIcon from '../assets/hax-danmu-icon.png'
 import cliperIcon from '../assets/cliper-icon.png'
 import plumePdfIcon from '../assets/plume-pdf-icon.png'
 import haxPickIcon from '../assets/hax-pick-icon.png'
+import lolWebIcon from '../assets/lol-web-icon.png'
 
 const posts = ref(contentIndex.posts ?? [])
 
@@ -112,6 +113,16 @@ const projects = [
     // 用仓库内资源（`src/assets/hax-download-icon.png`，从 hax_download 的
     // `src/icons/icon128.png` 复制）：图标换了就重新复制覆盖。
     image: haxDownloadIcon,
+    iconScale: 1,
+  },
+  {
+    name: 'lol_web',
+    href: 'https://github.com/xiehanff/lol_web',
+    meta: 'TypeScript · 像素大乱斗',
+    platform: 'web',
+    description:
+      '像素风格多人局域网 PvP 嚎哭深渊网页对战游戏，包含 26 位机制英雄、多人房间和独立训练场。',
+    image: lolWebIcon,
     iconScale: 1,
   },
 ]
