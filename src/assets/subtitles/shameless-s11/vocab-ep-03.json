@@ -1,0 +1,352 @@
+{
+  "blur together": {
+    "word": "blur together",
+    "phonetic": "/blɜːr təˈɡeðər/",
+    "cn": "phr. 模糊成一片，混在一起难以分辨",
+    "explanation": "字面意思是“模糊到一起”，在美式口语中常用来形容时间、日子或记忆因为单调重复而变得毫无分别。常见主语为 days、weeks、memories。本集原句：\"When you work for a living, the weeks just seem to blur together, you know what I mean?\"",
+    "situation": "本集开场前情提要部分，角色感慨打工人每天重复奔波时，一周又一周几乎没有任何区别、全糊成了一团，带有一种疲惫又自嘲的底层生活感。"
+  },
+  "minimum wage": {
+    "word": "minimum wage",
+    "phonetic": "/ˈmɪnɪməm weɪdʒ/",
+    "cn": "n. 最低工资，最低时薪",
+    "explanation": "指法律规定的雇主必须支付给工人的最低薪酬标准，在美国常与快餐店、仓库、零售等底层体力劳动挂钩，常见搭配 minimum wage job（最低薪资工作）。本集原句：\"Want me to get some shitty-ass minimum wage job like you hauling boxes around a warehouse?\"",
+    "situation": "米奇（Mickey）嫌去干正经低薪工作太憋屈，当面嘲讽伊恩（Ian）在仓库干的最低工资苦差事，语气满是不屑与挑衅，也折射出两人婚姻里围绕金钱与工作的矛盾。"
+  },
+  "haul": {
+    "word": "haul",
+    "phonetic": "/hɔːl/",
+    "cn": "v. 用力拖运，搬运（重物）",
+    "explanation": "比普通 carry 更强调费力、笨重或长距离地拉运货物，口语中也常指拖着大包小包赶路。常用搭配 haul boxes / haul ass（赶紧走、拼命跑）。本集原句：\"...hauling boxes around a warehouse?\"",
+    "situation": "米奇在跟伊恩争吵时，用 hauling boxes 刻意放大仓库搬砖工作的枯燥与卑微，表示自己才不想像伊恩一样在仓库里辛苦搬箱子拿微薄薪水。",
+    "matches": ["hauling"]
+  },
+  "the least you can do": {
+    "word": "the least you can do",
+    "phonetic": "/ðə liːst juː kæn duː/",
+    "cn": "phr. 你至少能做的，起码也该……",
+    "explanation": "高频美式口语套话，用于委婉（或半开玩笑地）要求对方做出最低限度的回报、补偿或礼貌表示，常见结构为 the least you can do is (to) do sth.。本集原句：\"So the least you can do is buy me a damn drink.\"",
+    "situation": "卡尔（Carl）第一天当警察搭档蒂平警官，跟着老油条在警车里干坐了一整天无聊透顶，下班后半认真半调侃地让对方起码请自己喝一杯酒。"
+  },
+  "blow up": {
+    "word": "blow up",
+    "phonetic": "/bloʊ ʌp/",
+    "cn": "phr. 爆红，突然火起来；爆发",
+    "explanation": "除了表示“爆炸、发火”外，在社交媒体和日常口语中极高频地指“迅速走红、突然大受欢迎”。本集原句：\"'Wrongly convicted lesbian welder.' It's blowing up. Everybody wants to hire you.\"",
+    "situation": "黛比（Debbie）“蒙冤的拉拉焊工”这一人设在网上和街坊间爆红，客人抢着雇她干杂活，这句话点出了她靠这波流量接到手软的现状。",
+    "matches": ["blowing up"]
+  },
+  "fringe benefit": {
+    "word": "fringe benefit",
+    "phonetic": "/frɪndʒ ˈbenɪfɪt/",
+    "cn": "n. 附加福利（除基本工资外的额外好处）",
+    "explanation": "职场与商业常见词，指雇主在常规薪资之外提供的额外待遇（如医保、免费餐饮、员工折扣、配车等），日常也常被幽默地用来指某份差事附带的“顺手油水”。本集原句：\"Fringe benefit of being the Alibi's chief quality control officer and weed sommelier.\"",
+    "situation": "大清早弗兰克（Frank）边吃大麻布朗尼边对卡尔吹嘘，说自己担任艾莱柏酒吧“首席质控官兼品大麻师”的附带福利就是能免费试吃这些好货，厚颜无耻却一本正经。",
+    "matches": ["Fringe benefit"]
+  },
+  "fuel up": {
+    "word": "fuel up",
+    "phonetic": "/ˈfjuːəl ʌp/",
+    "cn": "phr. 补充能量，吃饱喝足；加满油",
+    "explanation": "原意是给车辆加油，口语中常喻指人在忙碌或大战前吃东西、喝咖啡“补充体力/蓄满能量”。本集原句：\"Gotta fuel up for a big day of pot purchases.\"",
+    "situation": "弗兰克把一大早嗑大麻蛋糕当成正经早餐，声称自己得先补充体能，好应付今天帮凯文和小维大批量进货大麻的“重要工作日”。"
+  },
+  "gender conformity": {
+    "word": "gender conformity",
+    "phonetic": "/ˈdʒendər kənˈfɔːrməti/",
+    "cn": "n. 性别顺从，迎合传统性别角色规范",
+    "explanation": "社会学和当代美国文化高频词，指一个人的外貌、穿着、行为方式符合社会对其生理性别的传统刻板期待（反之则是 gender nonconformity）。本集原句：\"Sounds like gender conformity.\"",
+    "situation": "黛比强迫弗兰妮穿裙子去拍“南区小美女”比赛照片，小弟弟利亚姆（Liam）在旁边冷不丁冒出这句学术名词吐槽，把一场家庭穿衣拉锯战直接拔高到社会议题。"
+  },
+  "metric": {
+    "word": "metric",
+    "phonetic": "/ˈmetrɪk/",
+    "cn": "n. 衡量标准，评价指标",
+    "explanation": "原本多用于商业、数据和科技语境（如 performance metrics 绩效指标），但在美式口语中也常拿来一本正经地讨论评判某件事的“唯一标准”。本集原句：\"Mine's wider, which is the only metric that matters.\"",
+    "situation": "伊恩和米奇在餐桌前斗嘴争论谁才是夫夫关系里“做男人的那一个”，米奇嘴硬拿身材尺寸说事，故意用 metric 这个正经词来胡搅蛮缠。"
+  },
+  "ride shotgun": {
+    "word": "ride shotgun",
+    "phonetic": "/raɪd ˈʃɑːtɡʌn/",
+    "cn": "phr. 坐副驾驶座",
+    "explanation": "源自美国西部拓荒时期马车夫旁持霰弹枪护卫的位置，现为美式口语最地道表达之一，坐副驾叫 ride shotgun，抢副驾座位常喊 Shotgun! 或 get shotgun。本集原句：\"Carl, you get shotgun.\" 以及 \"Why you riding shotgun?\"",
+    "situation": "一早大家赶着出门，米奇让卡尔坐副驾驶，让伊恩挤后座；后来在警局出警追车时，詹姆斯警司故意让菜鸟卡尔去开车，反问他干嘛跑去坐副驾。",
+    "matches": ["riding shotgun", "shotgun"]
+  },
+  "chopped liver": {
+    "word": "chopped liver",
+    "phonetic": "/tʃɑːpt ˈlɪvər/",
+    "cn": "idiom. 无足轻重的人，被忽视的配角",
+    "explanation": "经典美式习语，源于犹太菜中常作配菜的剁碎鸡肝，常用于反问句 \"What am I, chopped liver?\"，抱怨别人把你当透明人或完全没把你算进去。本集原句：\"Everyone? What am I, chopped liver?\"",
+    "situation": "家里所有人都溜出去忙自己的事，只留弗兰妮在客厅，弗兰克不满家人说“没人能送孩子”，半抱怨半逞能地反问自己难道是个透明的杂碎吗，顺势揽下送学任务。"
+  },
+  "drip": {
+    "word": "drip",
+    "phonetic": "/drɪp/",
+    "cn": "n. 酷炫穿搭，时尚潮范儿，行头（俚语）",
+    "explanation": "源自嘻哈文化的新兴美式俚语，形容一个人从头到脚的穿搭、配饰特别酷炫有派头（常指穿得像闪耀的水滴一样惹眼）。本集原句：\"Oh you like the drip? It's cool, right?\"",
+    "situation": "凯文（Kev）刚靠卖大麻赚了钱，换了一身亮黄色的“杀死比尔”风山寨运动套装，在小维吐槽他时还得意洋洋地炫耀自己这身“潮搭”。"
+  },
+  "knockoff": {
+    "word": "knockoff",
+    "phonetic": "/ˈnɑːkɔːf/",
+    "cn": "n. 山寨货，高仿品，廉价仿制品",
+    "explanation": "美式日常高频词，指模仿大牌设计但价格低廉的仿冒品（尤指服装、包包、手表），语气比 counterfeit（假冒伪劣品）更偏日常口语。本集原句：\"- Versace? - Versocky. S-O-C-K-Y. Knockoffs.\"",
+    "situation": "小维以为凯文穿了大牌范思哲（Versace），凯文坦白上面印的是拼写山寨的“Versocky”，自己买不起真大牌，只能穿山寨过过土豪瘾。",
+    "matches": ["Knockoffs"]
+  },
+  "baller": {
+    "word": "baller",
+    "phonetic": "/ˈbɔːlər/",
+    "cn": "n./adj. 土豪，大人物；阔绰的，超酷的（俚语）",
+    "explanation": "原指打篮球的职业球员（尤其指收入极高、生活奢华的 NBA 球星），在美式俚语中泛指挥金如土的大佬，作形容词时表示“奢华的、土豪级别的”。本集原句：\"But we're making baller money now. We should dress like ballers.\"",
+    "situation": "凯文觉得卖大麻赚了大钱就该穿得像个土豪一样扬眉吐气，一改一辈子当穷鬼被人看扁的过往；后来街坊看到他改装过的卡车也夸了一句 \"Baller truck.\"",
+    "matches": ["baller", "ballers", "Baller"]
+  },
+  "spike": {
+    "word": "spike",
+    "phonetic": "/spaɪk/",
+    "cn": "n. （数量、价格等的）猛增，骤升，高峰",
+    "explanation": "原指尖刺，在新闻和日常交流中极常用于描述曲线图上的突然飙升，常见搭配 a spike in cases（病例激增）、a spike in prices（价格暴涨）。本集原句：\"Until there's another spike in cases.\"",
+    "situation": "疫情封控放松后艾莱柏酒吧终于获准重新开门，面对小维兴奋的欢呼，酒客汤米冷静泼冷水，提醒她只要新增病例再次激增，酒吧还得关门。"
+  },
+  "tops": {
+    "word": "tops",
+    "phonetic": "/tɑːps/",
+    "cn": "adv. 最多，至多，顶多",
+    "explanation": "口语极高频副词，通常放在表示时间或数量的名词短语末尾，相当于 at most，语气干脆利落。本集原句：\"I give it two weeks, tops.\"",
+    "situation": "紧接着上句关于疫情病例可能飙升的吐槽，汤米断言酒吧这次重新开业最多也就能撑两周时间，尽显底层老酒客的悲观与看透。"
+  },
+  "written all over": {
+    "word": "written all over",
+    "phonetic": "/ˈrɪtn ɔːl ˈoʊvər/",
+    "cn": "idiom. 脸上/浑身写满了……，一眼就能看出",
+    "explanation": "常见结构为 have sth. written all over one's face / all over sb.，表示某种情绪、特质或命运非常明显，藏都藏不住。本集原句：\"My girls have Little Miss South Side written all over their faces.\"",
+    "situation": "凯文看着一对双胞胎女儿在窗外玩耍，骄傲地对酒吧里的熟客炫耀，说两个女儿天生就是“南区小美女”冠军的料，浑身都写着这股范儿。"
+  },
+  "body-shamer": {
+    "word": "body-shamer",
+    "phonetic": "/ˈbɑːdi ˌʃeɪmər/",
+    "cn": "n. 身材羞辱者（拿别人体型开玩笑或贬低的人）",
+    "explanation": "由社会文化热词 body-shame（身材羞辱）派生而来，指对他人高矮胖瘦或身体特征进行嘲讽、评头论足的人。本集原句：\"Since I married a body-shamer.\"",
+    "situation": "米奇来凯文健身房报名练肌肉，被凯文问起怎么突然想健身了，米奇愤愤不平地抱怨伊恩拿自己没体毛、身材像小女孩开玩笑，吐槽自己嫁了个爱羞辱身材的人。"
+  },
+  "pump iron": {
+    "word": "pump iron",
+    "phonetic": "/pʌmp ˈaɪərn/",
+    "cn": "idiom. 举铁，练力量（俚语）",
+    "explanation": "美式经典健身俚语，iron 指杠铃、哑铃等铁制器械，在口语中常插入限定词说成 pump some iron。本集原句：\"But figure if I go pump some iron, you know, make it more clearly clear...\"",
+    "situation": "米奇不服伊恩自封是这段关系里的“男人”，决定自己也去举铁练出肌肉，用块头明确证明谁才是真正的硬汉。",
+    "matches": ["pump some iron"]
+  },
+  "launder": {
+    "word": "launder",
+    "phonetic": "/ˈlɔːndər/",
+    "cn": "v. 洗钱（把非法或灰产资金合法化）；洗熨衣物",
+    "explanation": "在财经、犯罪及美剧语境中是绝对高频词，指通过合法生意或赌场等渠道掩盖黑钱来源，名词为 money laundering。本集原句：\"They'll take it if you just launder it first.\"",
+    "situation": "由于大麻在联邦层面仍未合法化，银行拒收大麻现金，酒吧老客科密特给凯文支招，让他去印第安赌场把现金换成筹码再兑现，把钱“洗干净”再存银行。"
+  },
+  "swole": {
+    "word": "swole",
+    "phonetic": "/swoʊl/",
+    "cn": "adj. 肌肉发达的，练得壮硕的（俚语）",
+    "explanation": "swollen（肿胀的）在健身房和街头俚语中的变形写法，专指把肌肉练得鼓鼓囊囊、极其健硕，常说 get swole。本集原句：\"All right. Time to go get swole.\"",
+    "situation": "米奇准备去隔壁凯文健身房练肌肉，临走撂下这句狠话，结果对面的老酒客科密特没听懂这词，还疑惑地反问是不是“练肿了”。"
+  },
+  "call it a day": {
+    "word": "call it a day",
+    "phonetic": "/kɔːl ɪt ə deɪ/",
+    "cn": "idiom. 今天到此为止，收工休息",
+    "explanation": "超级高频的生活与职场习语，意思是结束当天的工作、训练或某项活动（如果是在夜里收工也可以说 call it a night）。本集原句：\"...that he can throw his feet up in front of the TV and call it a day.\"",
+    "situation": "仓库大姐多丽丝（Doris）和伊恩吐槽婚姻的不平等：男人们觉得自己挣钱回家、偶尔剪剪草坪，就能把脚跷在电视机前宣告今天完事收工，完全不管家里剩下的活。"
+  },
+  "pick up after": {
+    "word": "pick up after",
+    "phonetic": "/pɪk ʌp ˈæftər/",
+    "cn": "phr. 替某人收拾东西/打扫烂摊子",
+    "explanation": "非常实用的生活短语，指别人弄乱了房间、留下脏衣服或惹出麻烦后，你跟在后面替他收拾整理。本集原句：\"...and still has to pick up after her husband when she goes home.\"",
+    "situation": "多丽丝继续抱怨职场女性的委屈：白天跟丈夫干着同样的工作却拿着更低薪水，下班回家还得继续替丈夫收拾他留下的烂摊子。"
+  },
+  "social construct": {
+    "word": "social construct",
+    "phonetic": "/ˈsoʊʃl ˈkɑːnstrʌkt/",
+    "cn": "n. 社会建构（由社会文化而非自然界定形成的概念）",
+    "explanation": "社会文化、学术和当代美国日常讨论中的高频词，指像性别角色、种族观念、金钱价值这类并非天生绝对、而是人类社会共同约定出来的观念。本集原句：\"Gender's a social construct, but thank you.\"",
+    "situation": "多丽丝笃定任何两人关系里女性付出总是更多，别人提醒她伊恩和米奇两个都是男的，伊恩礼貌接了一句“性别只是个社会概念”，但多丽丝照样按谁挣钱少算“女性角色”。"
+  },
+  "square away": {
+    "word": "square away",
+    "phonetic": "/skwer əˈweɪ/",
+    "cn": "phr. 搞定，妥善安排好，结清",
+    "explanation": "美式口语常用动词短语，常用被动形式 get someone squared away（帮某人把事情办妥/安顿好）或 get something squared away。本集原句：\"Let's get you squared away with a payment plan.\"",
+    "situation": "医生刚告知布拉德（Brad）和卡米（Cami）宝宝心脏有个洞，周二有手术档期，紧接着就务实地拉他们先去把自付额的分期付款计划敲定好，形成残酷的医疗现实反差。",
+    "matches": ["squared away"]
+  },
+  "copay": {
+    "word": "copay",
+    "phonetic": "/ˈkoʊpeɪ/",
+    "cn": "n. 共付额，自付部分（医保报销外个人需承担的费用）",
+    "explanation": "美国医疗保险制度的核心词汇之一（co-payment 的缩写），看病、买药、做手术时除了保险覆盖外，患者必须自掏腰包支付的固定金额或比例。本集原句：\"- Payment plan? - For your copay.\"",
+    "situation": "听到周二能手术，布拉德一家还没喘口气，医生就提醒要谈付款计划——不是全额医疗费，仅仅是保险之外的“自付额”就高达约六万五千美元，直接把一家人砸懵。"
+  },
+  "ballpark": {
+    "word": "ballpark",
+    "phonetic": "/ˈbɔːlpɑːrk/",
+    "cn": "v./n. 粗略估算；大概范围（常作 in the ballpark）",
+    "explanation": "原意是棒球场，在美式口语和商务中极高频用作动词“估算个大概数”，或名词 ballpark figure（大致数字）。本集原句：\"Ballpark it for us.\"",
+    "situation": "医生说需要保险公司出具准确估价，心急如焚的布拉德根本等不了，直接要求医生先报个大致的费用范围，结果听到了六万五千美元的天文数字。",
+    "matches": ["Ballpark"]
+  },
+  "on layaway": {
+    "word": "on layaway",
+    "phonetic": "/ɑːn ˈleɪəweɪ/",
+    "cn": "phr. 分期预付留货（先付定金保留商品，付清再取货）",
+    "explanation": "美国零售与消费文化词汇，指低收入消费者买不起大件商品时，先付押金让商店把货留着，等分期付清尾款后再拿走货物。本集原句：\"So they can save their kid on layaway.\"",
+    "situation": "塔米（Tami）听到医院要求先交六万五千自付费或办理付款计划才给宝宝做救命手术，怒不可遏地讽刺医院把救孩子当成了商场分期留货的买卖。"
+  },
+  "markup": {
+    "word": "markup",
+    "phonetic": "/ˈmɑːrkʌp/",
+    "cn": "n. 加价，加价幅度（售价高于成本的部分）",
+    "explanation": "商业和零售常用词，指商家在进货成本之上加上去的利润差价，常见搭配 sell at a huge/massive markup（高价加价转卖）。本集原句：\"...to procure the finest product at the lowest price so Aunt Kev and Uncle V can sell it at a massive markup.\"",
+    "situation": "弗兰克一本正经地给小外孙女弗兰妮传授商业经，解释自己去进货的核心任务就是把批发价压到最低，让凯文和小维转手卖出去时能赚取暴利。"
+  },
+  "perp": {
+    "word": "perp",
+    "phonetic": "/pɜːrp/",
+    "cn": "n. 犯罪分子，嫌疑人（俚语，警匪常用）",
+    "explanation": "perpetrator（作案者、行凶者）的缩略词，几乎每一部美国警匪剧都会反复出现，警察日常口头称呼嫌犯都直接说 the perp。本集原句：\"Listen, you got a perp with an axe coming towards you at the end of a long day...\"",
+    "situation": "詹姆斯警司边从商店顺走能量饮料和火鸡肉干，边给新搭档卡尔洗脑保持头脑清醒的重要性，举例子说万一有个拿斧头的嫌犯冲过来，你可不能忘了枪拔哪边。"
+  },
+  "in the crapper": {
+    "word": "in the crapper",
+    "phonetic": "/ɪn ðə ˈkræpər/",
+    "cn": "idiom. 陷入低谷，完蛋了，一败涂地（俚语）",
+    "explanation": "crapper 在俚语中指马桶，掉进马桶里（同义于 down the toilet / in the toilet）用来形象地表示生意、计划或状况糟糕透顶、彻底完蛋。本集原句：\"Dad is trying to pull together some cash, but his business is in the crapper since the COVID shutdown...\"",
+    "situation": "利普（Lip）询问塔米娘家能凑多少钱救外甥，塔米无奈表示她爸的生意在新冠停摆后一直惨淡得不行，实在拿不出多少现金。"
+  },
+  "tanked": {
+    "word": "tanked",
+    "phonetic": "/tæŋkt/",
+    "cn": "adj. 喝得酩酊大醉的，醉醺醺的（俚语）",
+    "explanation": "由 tank（大酒罐/油箱）引申而来，指像灌满一整个大桶一样喝了大量酒精，彻头彻尾醉倒了，常说 get tanked。本集原句：\"It's lunchtime, so Frank's probably tanked at the Alibi already.\"",
+    "situation": "黛比得知家里人竟然把弗兰妮交给了弗兰克，气得咬牙切齿，凭着对老爹的了解推断现在午饭时间他肯定早就泡在艾莱柏酒吧喝得烂醉了。"
+  },
+  "lookie-loo": {
+    "word": "lookie-loo",
+    "phonetic": "/ˈlʊki luː/",
+    "cn": "n. 爱看热闹的围观群众，好事旁观者（俚语）",
+    "explanation": "带有轻蔑或调侃意味的美式俚语（也可拼作 looky-loo），专指在事故、逮捕现场或别人倒霉时伸长脖子瞎看热闹的人，复数为 lookie-loos。本集原句：\"Old lady screaming into her phone, couple lookie-loos.\"",
+    "situation": "詹姆斯警司在巡逻时考核卡尔的观察力，让卡尔报告街边抓人现场有什么人，卡尔老实地数出了大吼的老太太和几个在旁边凑热闹的围观者。",
+    "matches": ["lookie-loo", "lookie-loos"]
+  },
+  "racial profiling": {
+    "word": "racial profiling",
+    "phonetic": "/ˈreɪʃl ˈproʊfaɪlɪŋ/",
+    "cn": "n. 种族定性，基于种族的执法偏见/歧视性盘查",
+    "explanation": "美国社会与执法新闻中最具争议性的高频词之一，指警察或安保人员仅凭一个人的肤色或族裔背景就预设其有犯罪嫌疑并加以盘查。本集原句：\"- Ain't that racial profiling? - Black is as Black does.\"",
+    "situation": "黑人女警司詹姆斯仅凭现场抓了个黑人、旁边站着个白人小伙，就一口咬定黑人是毒贩、白人是买家，连还是菜鸟的卡尔都忍不住质疑这算不算种族定性。"
+  },
+  "under the radar": {
+    "word": "under the radar",
+    "phonetic": "/ˈʌndər ðə ˈreɪdɑːr/",
+    "cn": "idiom. 保持低调，不引人注目，暗中行事",
+    "explanation": "原指飞机低空飞行避开雷达探测，现为日常和职场极高频习语，搭配 fly / stay / go under the radar，意为悄悄做事、不招摇过市。本集原句：\"You need to go way under the radar here.\"",
+    "situation": "凯文因为高调穿潮服炫耀装满扬声器的卡车而被当街抢劫，米奇趁机教育凯文和小维在南区挣了钱千万别显摆，必须彻彻底底保持低调。"
+  },
+  "non-starter": {
+    "word": "non-starter",
+    "phonetic": "/ˌnɑːn ˈstɑːrtər/",
+    "cn": "n. 注定行不通的方案，根本无法开始的事",
+    "explanation": "原指赛马中临阵未能起跑的马，在美式口语与商务讨论中广泛用来形容某个主意毫无可行性、一听就可以直接毙掉。本集原句：\"I would say do it yourselves, but clearly that's a bit of a non-starter...\"",
+    "situation": "米奇向凯文和小维推销自己的武装押运服务，顺带嘲讽凯文连门都出不明白就被抢了个精光，所以指望他俩自己去洗钱存钱显然是行不通的。"
+  },
+  "underwater": {
+    "word": "underwater",
+    "phonetic": "/ˌʌndərˈwɔːtər/",
+    "cn": "adj. 财务吃紧的，资不抵债的，深陷困境的",
+    "explanation": "在个人理财与经济报道中很常用，原指房产抵押贷款高于房屋现值（溺水房贷），口语中也泛指因为债务或衰退搞得手头极紧、入不敷出。本集原句：\"...everybody's still pretty underwater from the recession and all.\"",
+    "situation": "布拉德跟利普苦笑自己找了一圈人借钱，但因为经济衰退大家的日子都还在水深火热里挣扎，根本凑不出手术费。"
+  },
+  "a pop": {
+    "word": "a pop",
+    "phonetic": "/ə pɑːp/",
+    "cn": "phr. 每个，每份，每次（用于计价）",
+    "explanation": "美式口语极高频的单价表达，接在价格后面表示“多少钱一个/份”，相当于 each 或 apiece，比如 5 bucks a pop（5美元一个）。本集原句：\"...sold 'em for, like, 70 bucks a pop?\" 以及 \"Sell that for seven a pop.\"",
+    "situation": "布拉德吐槽疫情囤洗手液转手70块一瓶倒卖的奸商；后面弗兰克研制出新配方大麻烟后，也霸气地给凯文和小维定价一份卖7美元。"
+  },
+  "make bank": {
+    "word": "make bank",
+    "phonetic": "/meɪk bæŋk/",
+    "cn": "phr. 赚大钱，发大财（俚语）",
+    "explanation": "美式街头和年轻人口语非常爱用的表达，意思和 make a lot of money / rake in cash 相同，强调来钱很快、进账丰厚。本集原句：\"And all of a sudden, he's making bank doing all sorts...\"",
+    "situation": "伊恩在艾莱柏酒吧里当着小维的面数落米奇，说米奇之前把婚礼礼金都挥霍光了，现在倒好，靠各种歪门邪道突然暴富赚起大钱了。",
+    "matches": ["making bank"]
+  },
+  "keep score": {
+    "word": "keep score",
+    "phonetic": "/kiːp skɔːr/",
+    "cn": "idiom. 斤斤计较，暗中记账算计谁付出更多",
+    "explanation": "原本指比赛时记录比分，在人际关系和婚姻情感语境中极常用作“互相算计付出了多少、谁欠谁多”，常用否定劝诫。本集原句：\"And you're fucking yourselves if you think keeping score is a good idea.\"",
+    "situation": "小维忍无可忍地打断正在酒吧里为谁赚得多、谁是攻谁是受而大吵的伊恩和米奇，厉声警告他俩在婚姻里互相攀比记账纯属自找苦吃。",
+    "matches": ["keeping score"]
+  },
+  "in a heartbeat": {
+    "word": "in a heartbeat",
+    "phonetic": "/ɪn ə ˈhɑːrtbiːt/",
+    "cn": "idiom. 毫不犹豫地，瞬间，一眨眼工夫",
+    "explanation": "一记心跳的时间，用来形容决定或反应极快、没有一丝迟疑。常见搭配 I'd do it in a heartbeat（我二话不说就会答应）。本集原句：\"I gotta choose between my business and them, it's them in a heartbeat.\"",
+    "situation": "利普心疼布拉德为了筹手术费不得不卖掉倾注了全部心血的摩托车店 BornFree，布拉德平静却无比坚定地说，在生意和妻儿之间做选择，他会毫不犹豫选家人。"
+  },
+  "play the long game": {
+    "word": "play the long game",
+    "phonetic": "/pleɪ ðə lɔːŋ ɡeɪm/",
+    "cn": "idiom. 放长线钓大鱼，从长远利益考量，谋划长局",
+    "explanation": "原指棋牌或体育比赛中着眼全局而非一城一池的打法，口语中常指为了将来获得更大好处而甘愿眼前先做妥协或耐心铺垫。本集原句：\"It's called playing the long game.\"",
+    "situation": "弗兰克劝不想穿裙子的弗兰妮偶尔也顺着妈妈黛比的心意一次，传授他的“无耻哲学”：今天穿一次裙子让妈高兴，以后闯祸被抓时妈就会念在旧情上轻罚你。",
+    "matches": ["playing the long game"]
+  },
+  "slap on the wrist": {
+    "word": "slap on the wrist",
+    "phonetic": "/slæp ɑːn ðə rɪst/",
+    "cn": "idiom. 从轻发落，象征性的轻微惩罚",
+    "explanation": "字面是在手腕上轻轻拍一下，在法律、职场和家庭语境中非常高频，比喻犯了大错却只受到不痛不痒的小惩戒，常与 get off with 搭配。本集原句：\"...and you'll get off with a slap on the wrist 'cause your mom will remember that you put on a dress for her once.\"",
+    "situation": "弗兰克给小外孙女画大饼，说只要她现在肯配合拍张裙子照，未来就算吸毒或睡了远房亲戚被抓包，黛比也会网开一面、只给个象征性的轻罚。"
+  },
+  "press charges": {
+    "word": "press charges",
+    "phonetic": "/pres ˈtʃɑːrdʒɪz/",
+    "cn": "phr. 提起公诉，正式报案起诉某人",
+    "explanation": "美剧警匪与生活场景必背高频搭配！受害者决定追究对方刑事责任、让警方正式立案件起诉就叫 press charges。本集原句：\"I'm not gonna press charges because, clearly, you are so white trash that you need to take food for your family.\"",
+    "situation": "客户丽兹在监控里看到黛比偷拿她储藏室的食物并从窗户翻出去，她虽然叫了警察却表示不打算正式起诉，而是用极具羞辱性的施舍态度把黛比拉黑并差评。"
+  },
+  "white trash": {
+    "word": "white trash",
+    "phonetic": "/waɪt træʃ/",
+    "cn": "n./adj. 白人垃圾（贬义，指贫穷、粗俗没教养的底层白人）",
+    "explanation": "美国社会阶层与文化语境中极具冒犯性的贬义词（慎用），中产及以上阶层常用来鄙视穷困潦倒、偷鸡摸狗或举止粗鄙的白人群体。本集原句：\"...you are so white trash that you need to take food for your family.\"",
+    "situation": "丽兹居高临下地看着偷自己零食的黛比，讽刺她穷酸下作到需要从客户家偷食物喂家人，这句精准戳中了黛比最敏感的自尊心，令她当场炸毛反驳。"
+  },
+  "prenup": {
+    "word": "prenup",
+    "phonetic": "/ˈpriːnʌp/",
+    "cn": "n. 婚前协议（prenuptial agreement 的缩写）",
+    "explanation": "美国社会婚姻文化高频口语词，指夫妻结婚前签订的财产归属协议，防止日后离婚时财产被分走。本集原句：\"Well, I'd divorce you, but you never signed a prenup.\"",
+    "situation": "弗兰克把弗兰妮带去纹身还弄丢了整整六小时，黛比气急败坏质问老爹怎么变成这样，弗兰克居然拿老夫老妻离婚没签婚前协议来插科打诨、装疯卖傻。"
+  },
+  "hold down a job": {
+    "word": "hold down a job",
+    "phonetic": "/hoʊld daʊn ə dʒɑːb/",
+    "cn": "idiom. 保住一份工作，稳定胜任工作",
+    "explanation": "比普通的 have a job 更强调在生活重压或自身困难下“稳稳保住一份生计、没被炒也没丢掉饭碗”。本集原句：\"I am running this entire house, I'm holding down a job, and I have to take care of a kid...\"",
+    "situation": "黛比因为找不到女儿差点崩溃，结果哥哥弟弟不仅没愧疚还指责她自己没交待清楚，黛比委屈爆发，细数自己一边支撑全家一边稳住工作还要带娃的辛苦。",
+    "matches": ["holding down a job"]
+  },
+  "condemned": {
+    "word": "condemned",
+    "phonetic": "/kənˈdemd/",
+    "cn": "adj. （房屋等）被判定为危房而查封/禁止居住的；被判处死刑的",
+    "explanation": "在城市建筑与房地产语境中，condemned house/building 指被政府认定结构危险、不宜居住并准备拆除或查封的废弃房屋。本集原句：\"I picked up most of this stuff for free at condemned houses and work sites.\"",
+    "situation": "小舅子米尔顿赞叹利普把家里装修得这么棒，利普老实承认其实没花什么钱，大部分瓷砖建材都是自己从废弃危房和工地免费淘来的旧料。"
+  }
+}
