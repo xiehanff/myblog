@@ -1,0 +1,381 @@
+{
+  "social distancing": {
+    "word": "social distancing",
+    "phonetic": "/ˌsoʊʃəl ˈdɪstənsɪŋ/",
+    "cn": "n. 保持社交距离（防疫措施）",
+    "explanation": "新冠疫情期间成为高频核心词汇，指在公共场所与他人保持安全物理距离以减少病毒传播。本集开头台词为“At home, sitting on your asses, practicing social distancing?”，注意动词常搭配 practice（实施/遵守社交距离），形容词形式为 socially distant / socially distanced（如后文提到的 socially distant wedding）。",
+    "situation": "本集开场“前情回顾”打破第四面墙时，用挑衅讽刺的语气嘲笑疫情期间乖乖宅在家里保持社交距离、囤厕纸和面粉的观众。",
+    "matches": [
+      "social distancing"
+    ]
+  },
+  "essential worker": {
+    "word": "essential worker",
+    "phonetic": "/ɪˈsenʃəl ˈwɜːrkər/",
+    "cn": "n. 必要岗位工作人员，关键岗位工人",
+    "explanation": "指疫情封控期间仍需外出维持社会基本运转的从业者（如医护、环卫、超市店员、快递员等）。本集原句为“while us essential workers risked our lives making sure you have enough toilet paper”，口语中常以复数 essential workers 出现，反映出美国底层劳工在疫情中的高风险处境。",
+    "situation": "片头独白继续吐槽观众在家躲避疫情，而加拉格家族这种必须出门干活的“必要岗位工人”却要冒着生命危险保障社会物资供应，语气既嚣张又带着底层自嘲。",
+    "matches": [
+      "essential workers"
+    ]
+  },
+  "in bed with": {
+    "word": "in bed with",
+    "phonetic": "/ɪn bed wɪð/",
+    "cn": "phr. 与……暗中勾结，利益串通",
+    "explanation": "字面意思是“与……同床”，在新闻、政治和职场语境中引申为“与某人或某机构暗中勾结、同流合污”，常带贬义。本集原句为“Sanitation Department is in bed with the real estate developers.”，常见搭配为 be in bed with sb./sth.。",
+    "situation": "前情回顾中，卡尔在垃圾清运部门卧底调查后向上级汇报情报，严肃地揭露环卫部门和房地产开发商之间的腐败交易。",
+    "matches": [
+      "in bed"
+    ]
+  },
+  "bust into": {
+    "word": "bust into",
+    "phonetic": "/bʌst ˈɪntuː/",
+    "cn": "v. 闯入，破门而入",
+    "explanation": "美式口语中极具画面感的动词短语，相当于 break into，但语气更粗犷急促。本集原句为“Otis wants you to bust into that house and take a shit in the living room.”。此外，bust 在警匪语境中也常作及物动词，意为“逮捕、抓获”（如本集后文 the cops could bust you）。",
+    "situation": "前情回顾里，卡尔回忆自己为了配合涉案人员奥蒂斯的指令，强行闯入别人家中客厅拉屎的荒唐卧底经历，语气一本正经却十分搞笑。"
+  },
+  "statutory rape": {
+    "word": "statutory rape",
+    "phonetic": "/ˌstætʃətɔːri ˈreɪp/",
+    "cn": "n. 法定强奸罪（与未达法定同意年龄者发生性关系）",
+    "explanation": "美国刑法重要概念，指即使双方自愿，但因其中一方未达到法律规定的性同意年龄（age of consent）而构成的强奸罪。本集原句为“We have an arrest warrant for Deborah Gallagher. Statutory rape of a minor, Julia Nicolo.”。口语中罪犯之间常简称为 statutory。",
+    "situation": "前情回顾先交代警方拿着逮捕令抓捕黛比；正片中黛比送女儿上学时，也用这个词向同样有案底的家长巴里报出自己的轻罪罪名，语气颇感冤屈。"
+  },
+  "make a bundle": {
+    "word": "make a bundle",
+    "phonetic": "/meɪk ə ˈbʌndəl/",
+    "cn": "phr. 赚大钱，发一笔横财",
+    "explanation": "bundle 原意是“一捆、一束（钞票）”，引申为“一大笔钱”。本集原句为“Set the whole thing up. Made a bundle.”，口语中也常说 cost a bundle（花一大笔钱）。",
+    "situation": "弗兰克带着研究生艾伦逛芝加哥南区时吹嘘家族黑历史，声称1919年白袜队打假球丑闻就是他家赌徒亲戚一手策划并狠赚了一大笔钱，神情得意洋洋。",
+    "matches": [
+      "made a bundle"
+    ]
+  },
+  "hipster": {
+    "word": "hipster",
+    "phonetic": "/ˈhɪpstər/",
+    "cn": "n./adj. 文艺潮人；潮人风格的，小资做派的",
+    "explanation": "指追求非主流独立文化、讲究手工精品咖啡、有机食品、复古穿搭的都市年轻中产群体，在老派工人阶级口中常带调侃或反感意味。本集原句为“Now we got three hipster coffee shops.”，修饰咖啡店指价格偏贵、面向新搬入中产阶级的网红精品咖啡馆。",
+    "situation": "弗兰克站在阿什兰大街上感叹昔日20家加拉格家族经营的酒吧如今变成了文艺精品咖啡馆，以此吐槽社区变迁，语气充满鄙夷。"
+  },
+  "teething": {
+    "word": "teething",
+    "phonetic": "/ˈtiːðɪŋ/",
+    "cn": "v./n. （婴儿）长牙，出牙期",
+    "explanation": "动词 teeth（注意发音为 /tiːð/，与名词复数 teeth /tiːθ/ 不同）的现在分词，专指婴儿长乳牙。本集原句为“Let him cry. He's teething.”。由它引申的常用词组 teething problems/troubles 指新项目初期遇到的“磨合期问题/初期困难”。",
+    "situation": "利普和塔米被小儿子弗莱德半夜哭闹折腾得精疲力竭，两人讨论孩子正在长牙怎么哄睡，语气疲惫又无奈。"
+  },
+  "eviction": {
+    "word": "eviction",
+    "phonetic": "/ɪˈvɪkʃən/",
+    "cn": "n. 驱逐（房客），强行收回房产",
+    "explanation": "美国租房与社会新闻高频词，动词为 evict（驱逐欠租或违约的租客）。本集原句为“I bought us a French press at an eviction yard sale.”，指房客被房东赶走前仓促甩卖旧家当的活动（yard sale 为庭院旧货甩卖），折射疫情期间大量底层民众失业交不起房租的现实。",
+    "situation": "塔米找不到咖啡机时，利普顺口解释自己在附近美容店打工的女孩阿奈娅被驱逐清退的甩卖会上买了个法压壶，语气平静却透出南区疫情下的生活窘迫。"
+  },
+  "trade off": {
+    "word": "trade off",
+    "phonetic": "/treɪd ɔːf/",
+    "cn": "v. 轮流，交替；权衡取舍",
+    "explanation": "在生活口语中常指两人“轮班、换着干”（take turns），对应本集前一句说的“one night on, one night off”。原句为“We could, uh, trade off, you know?”。作名词连写为 trade-off，则多指商业或决策中的“权衡、折中”。",
+    "situation": "因为孩子半夜闹腾导致两人都严重缺觉，利普试探性地向塔米提议一人值一晚夜班、轮流去别处睡个好觉，语气小心翼翼。"
+  },
+  "dibs": {
+    "word": "dibs",
+    "phonetic": "/dɪbz/",
+    "cn": "n./excl. 先占权；归我了，我先预定",
+    "explanation": "极其地道的美式口语，常用于抢占好东西或优先权，完整表达为 I call dibs (on sth.)，也可像本集这样直接甩出一句“Dibs first night.”表示“第一晚归我先占了”。注意 dibs 总是以复数形式出现。",
+    "situation": "利普刚说完两人可以轮流睡整觉的提议，塔米一秒不带犹豫直接抢先声明第一晚休息归她，语气果断又带着一点占便宜的俏皮。"
+  },
+  "belly up": {
+    "word": "belly up",
+    "phonetic": "/ˈbeli ʌp/",
+    "cn": "phr. （公司、店铺）倒闭，破产",
+    "explanation": "形象的美国俚语，源自鱼死后肚子（belly）朝上浮在水面的样子，故引申为“彻底垮掉、破产关门”。本集原句为“Is that the one that, uh, bellied up?”，正式写法也可作 go belly-up（形容词或副词短语）。",
+    "situation": "利普提起被驱逐的女孩阿奈娅曾在阿什兰大街的美容用品店工作，塔米立刻追问是不是那家疫情期间倒闭了的店，带着对经济萧条的唏嘘。",
+    "matches": [
+      "bellied up"
+    ]
+  },
+  "run errands": {
+    "word": "run errands",
+    "phonetic": "/rʌn ˈerəndz/",
+    "cn": "phr. 跑腿，出门办杂事",
+    "explanation": "日常使用频率极高的固定搭配，专指外出买菜、寄快递、取东西等琐碎杂务，errand 多用复数。本集原句为“I need you to run some errands for me today-- grocery, paint store.”，也可以说 run an errand（去办一件事）。",
+    "situation": "塔米一大早忙着去美发店应付十位客人，嘱咐留在家带娃的利普今天顺便去杂货店和油漆店跑腿采购，口吻像妻子给丈夫派活一样自然。",
+    "matches": [
+      "run some errands"
+    ]
+  },
+  "pull one's own weight": {
+    "word": "pull one's own weight",
+    "phonetic": "/pʊl wʌnz oʊn weɪt/",
+    "cn": "phr. 尽自己的一份力，做好分内之事",
+    "explanation": "源自划船比赛，每个船员都要划动与自己体重相称的力气才不拖全队后腿。本集原句为“Well, we're a family business now. We all need to pull our own weight.”，常用于团队合作或家庭分工，暗含“不能白吃白喝/人人有责”的意思。",
+    "situation": "小维抓包小凯竟然让五岁的双胞胎女儿在家里帮忙卷大麻烟卷，小凯狡辩说既然是家族生意，全家人就都得出一份力，语气既荒唐又理直气壮。",
+    "matches": [
+      "pull our own weight"
+    ]
+  },
+  "call in sick": {
+    "word": "call in sick",
+    "phonetic": "/kɔːl ɪn sɪk/",
+    "cn": "phr. 打电话请病假",
+    "explanation": "职场地道高频短语，call in 表示“打电话向公司报告情况”。本集原句为“Call in sick.”，与之结构类似的还有 call in late（打电话报备迟到）或 call off（请假/取消）。",
+    "situation": "米奇和伊恩新婚燕尔、激情缠绵了一整晚后，伊恩起床准备去仓库上班，懒洋洋躺在床上的米奇诱惑他直接请病假别去干活了。"
+  },
+  "paystub": {
+    "word": "paystub",
+    "phonetic": "/ˈpeɪstʌb/",
+    "cn": "n. 工资单，薪资存根",
+    "explanation": "北美职场、租房、办贷款和司法假释审核时的常用凭证，也常分开写作 pay stub。本集原句为“I'm sure he'd write you fake paystubs to give to your parole officer if I asked him.”，指员工领薪水时附带的收入明细单。",
+    "situation": "米奇声称自己在洗衣店有工作，伊恩毫不客气地戳穿：那个老板只是怕米奇再把他塞进烘干机，要是伊恩开口，老板甚至敢帮米奇开假工资单应付假释官，语气充满吐槽。",
+    "matches": [
+      "paystubs"
+    ]
+  },
+  "pile up": {
+    "word": "pile up",
+    "phonetic": "/paɪl ʌp/",
+    "cn": "v. （账单、工作、问题等）越积越多，堆积如山",
+    "explanation": "高频实用动词短语，既可作不及物动词（账单自己越堆越多），也可作及物动词。本集伊恩先后两次说出“And the bills are piling up.”与“The bills are piling up.”，生动表现经济压力不断加重的状态。",
+    "situation": "伊恩先是在卧室里冲不务正业的米奇发火，抱怨家里的账单越积越多、只有自己一份最低工资支撑；随后在和同事特瑞倾诉婚姻危机时又重复了这句无奈的感慨。",
+    "matches": [
+      "piling up"
+    ]
+  },
+  "ankle bracelet": {
+    "word": "ankle bracelet",
+    "phonetic": "/ˈæŋkəl ˈbreɪslət/",
+    "cn": "n. （司法监控用的）电子脚镣",
+    "explanation": "字面意思是“脚踝手链”，但在美国司法语境中通常幽默或委婉地指缓刑/假释犯佩戴的 GPS 电子追踪脚环（正式名称为 ankle monitor）。本集原句为“Why do I have to plead guilty and wear this fuckin' ankle bracelet”。",
+    "situation": "黛比在家向桑迪和利亚姆大倒苦水，抱怨自己明明只比朱莉娅大十个月却被迫认罪、戴上该死的电子脚镣，而当年同样睡过朱莉娅的卡尔却安然无恙。"
+  },
+  "handyman": {
+    "word": "handyman",
+    "phonetic": "/ˈhændimæn/",
+    "cn": "n. 杂务工，万金油维修工",
+    "explanation": "指擅长水电维修、木工、粉刷等各种家庭日常修缮活计的人（女性有时也用 handywoman，但口语仍常泛称 handyman）。本集原句为“Look at my truck. That doesn't tell you that I'm a handyman?”。",
+    "situation": "黛比兴奋地给卡车贴上“Debbie Does Everything”的广告标语，结果利亚姆提醒她这像色情片名，黛比不服气地反驳说卡车一看就知道自己是做维修杂活的工人。"
+  },
+  "hoax": {
+    "word": "hoax",
+    "phonetic": "/hoʊks/",
+    "cn": "n. 骗局，恶作剧，假新闻",
+    "explanation": "常见于新闻和社交媒体，指蓄意捏造以欺骗公众的谎言或阴谋。本集原句为“taking advantage of the folks who lost their jobs in the Corona hoax.”，反映疫情期间美国部分人群把新冠疫情视作政治或媒体“骗局”的社会撕裂现象。",
+    "situation": "弗兰克一边领着研究生参观南区待售老宅，一边按一贯的反智阴谋论腔调，指责开普锐斯的中产阶级趁着“新冠骗局”夺走底层工作机会来低价抄底。"
+  },
+  "over the line": {
+    "word": "over the line",
+    "phonetic": "/ˈoʊvər ðə laɪn/",
+    "cn": "phr. 越界了，过线了，言行出格",
+    "explanation": "一语双关的地道表达：字面指跨过了物理界线，日常口语中也极常用来警告别人“你做得太过分了/越界了”（相当于 cross the line）。本集原句为“Barry, you're over the line, man.”，此处字面指性犯罪前科者不得靠近学校入口500英尺的法定红线。",
+    "situation": "送孩子上学的校门口，黛比发现刚出狱的巴里一激动踩过了人行道上距离学校500英尺的警戒线，好心提醒他再往前警察就能直接抓人。"
+  },
+  "misdemeanor": {
+    "word": "misdemeanor",
+    "phonetic": "/ˌmɪsdɪˈmiːnər/",
+    "cn": "n. 轻罪（较重罪 felony 轻一级的罪行）",
+    "explanation": "美国刑法将犯罪分为重罪（felony）和轻罪（misdemeanor）。轻罪通常判处一年以下监禁、罚款或社区服务。本集原句为“Debbie, misdemeanor-- statutory rape.”，紧接着巴里回应“Barry, statutory, too, with felony.”，刚好把这两个核心法律词汇形成对照。",
+    "situation": "在校门口的警戒线外，两个刚被列入性犯罪登记名单的家长像病友互助会一样互相报家门，黛比颇有点自欺欺人地强调自己只是“轻罪”。"
+  },
+  "iou": {
+    "word": "iou",
+    "phonetic": "/ˌaɪ oʊ ˈjuː/",
+    "cn": "n. 欠条，借据（I owe you 的谐音缩写）",
+    "explanation": "极实用且贴近美国日常生活的缩写词，把“I owe you（我欠你）”直接读成三个字母 I-O-U。本集原句为“IOUs? What the fuck is this?”以及“all I find is IOUs.”，复数写作 IOUs，指手写的“先欠着以后还”的纸条。",
+    "situation": "伊恩打开原本存放婚礼礼金、准备用来交水电费和攒钱买房的盒子，结果发现现金被花得一干二净，里面全塞着米奇写的欠条，当场气炸。",
+    "matches": [
+      "IOUs"
+    ]
+  },
+  "good for it": {
+    "word": "good for it",
+    "phonetic": "/ɡʊd fɔːr ɪt/",
+    "cn": "phr. 还得起，信用可靠（不会赖账）",
+    "explanation": "极易望文生义的美式口语！并非“对它有好处”，在借钱或赊账语境下表示“我有偿还能力、肯定会还你钱”。本集原句为“Relax, you know I'm good for it.”，反义则是 no good for it。",
+    "situation": "面对发现礼金盒被掏空而暴怒的伊恩，米奇毫无愧疚感地摊手敷衍，让他放轻松，打包票说自己以后肯定会把钱补上。"
+  },
+  "caught up with": {
+    "word": "caught up with",
+    "phonetic": "/kɔːt ʌp wɪð/",
+    "cn": "phr. 被某事缠住，忙于某事而脱不开身",
+    "explanation": "常见口语用法 be/get caught up with sth.（或 in sth.），表示一门心思陷在某件事里，结果耽误了别的事。本集原句为“Yeah, no. I got caught up with this.”。注意另一种常见义 catch up with sb. 则指“追上某人”或“找某人叙旧”。",
+    "situation": "塔米质问利普为什么昨天没把婴儿车轮修好，利普指着自己刚入手折腾的1947年古董摩托车支吾解释说，自己忙着修这台车忘了时间。"
+  },
+  "swing by": {
+    "word": "swing by",
+    "phonetic": "/swɪŋ baɪ/",
+    "cn": "v. 顺路去，顺便拜访",
+    "explanation": "地道美式日常口语，语气比 visit 轻松得多，指在去别处的路上“顺道绕过去一下”，后接地点或人。本集原句为“And then can you swing by Voodoo Java and get me a skinny grande latte with extra foam”。",
+    "situation": "塔米一口气给利普安排完修婴儿车和买油漆的差事，又顺嘴让他在路上顺便绕去巫毒咖啡店给她买一杯咖啡送到美发店，态度理所当然。"
+  },
+  "skinny": {
+    "word": "skinny",
+    "phonetic": "/ˈskɪni/",
+    "cn": "adj. （咖啡等饮品）脱脂的，低脂的；瘦骨嶙峋的",
+    "explanation": "在星巴克等北美咖啡店点单时，skinny 不是“瘦”，而是指用脱脂牛奶（skim/nonfat milk）制作，不加奶油，如本集原句“get me a skinny grande latte with extra foam”（多加奶泡的大杯脱脂拿铁）。其中 grande 为中大杯（16盎司）。",
+    "situation": "塔米向利普详细报出自己精准又讲究的咖啡订单，即便嘴上刚抱怨手头紧，还是戒不掉这杯要价5.49美元的精致拿铁。"
+  },
+  "grand": {
+    "word": "grand",
+    "phonetic": "/ɡrænd/",
+    "cn": "n. 一千美元（俚语，单复数同形）",
+    "explanation": "美国口语中表示“一千块”最常用的说法之一（相当于 thousand），后面不加 s，如 3 grand 就是三千美元，12 grand 是一万二。本集原句为“3 grand.”，前文同一集还出现了另一种“一百块”的俚语 hundie（a little over a hundie）。",
+    "situation": "塔米追问那辆破旧的47年酋长摩托车花了多少钱，利普小声报出“三千块”，塔米顿时无语，但利普紧接着画饼说修好后能卖一万二。"
+  },
+  "cut back": {
+    "word": "cut back",
+    "phonetic": "/kʌt bæk/",
+    "cn": "v. 削减，缩减（工时、开支、产量等）",
+    "explanation": "商业和职场高频短语，常用于描述经济不景气时企业减少员工工时或预算，如本集原句“the salon was closed for a long time, your hours being cut back at the shop, so--”。作名词连写为 cutback（削减）。",
+    "situation": "听到利普花三千块买破摩托车，塔米忍不住提醒他疫情期间美发店停业太久，他在修车行的工时也被砍了，家里现在手头很紧。"
+  },
+  "margin call": {
+    "word": "margin call",
+    "phonetic": "/ˈmɑːrdʒɪn kɔːl/",
+    "cn": "n. 追加保证金通知（金融/加密货币术语）",
+    "explanation": "指投资者使用杠杆（leverage）炒股或炒币时，因价格暴跌导致账户净值低于维持保证金要求，平台发出的“补仓/追缴保证金”通知，不补就会被强制平仓（爆仓）。本集原句为“I'll have to cover a margin call.”，搭配动词 cover 表示“补足/应付追缴”。",
+    "situation": "在小凯的户外“酒桶健身”课上，高学历中产学员达希突然崩溃倒地，哭诉比特币暴跌30%，自己加杠杆买的以太币和泰达币再跌两个点就要被追缴保证金了。"
+  },
+  "have a kick": {
+    "word": "have a kick",
+    "phonetic": "/hæv ə kɪk/",
+    "cn": "phr. （酒、辣味、大麻等）后劲足，很上头",
+    "explanation": "极地道且易理解偏差的口语表达，这里的 kick 指摄入酒精、辛辣食物或大麻后带来的“强烈冲击感/后劲”。本集原句为“They have a kick.”，也可说 pack a punch / pack a kick。",
+    "situation": "小凯把自称在大学抽过大麻的达希带到酒吧后门卖大麻烘焙品，故意提醒这个“俄亥俄菜鸟”：小维亲手烤的大麻布朗尼后劲极大，吃之前最好先找好安全地方坐着。"
+  },
+  "knock back": {
+    "word": "knock back",
+    "phonetic": "/nɑːk bæk/",
+    "cn": "v. 猛灌，一饮而尽（烈酒等）",
+    "explanation": "形象描绘把杯子往后仰一口干掉的动作，专指豪饮烈酒或大量喝酒。本集先后出现两次：汤米吹嘘“I knocked back 15 tequila shots”，以及之后别人嘲笑汤米每天坐在酒吧凳上“knocking back boilermakers”（喝深水炸弹）。",
+    "situation": "老酒鬼汤米在酒吧里贬低吸大麻的人都是怂货，炫耀自己上周在侄子疫情婚礼上连干了15杯龙舌兰还能开车回家，语气十分狂妄。",
+    "matches": [
+      "knocked back",
+      "knocking back"
+    ]
+  },
+  "gentrification": {
+    "word": "gentrification",
+    "phonetic": "/ˌdʒentrɪfɪˈkeɪʃən/",
+    "cn": "n. 绅士化，中产阶级化（城市社区改造现象）",
+    "explanation": "美国城市社会学核心词，指原本破败的蓝领或少数族裔老社区吸引富裕中产（gentrifiers）涌入后，咖啡馆和精品店林立、房价房租飙升，最终把原住民挤走的现象。本集原句为“Gentrification, my friends.”，同源动词 gentrify（使中产阶级化）也在后文反复出现。",
+    "situation": "弗兰克在酒吧里借着酒劲向老伙计和研究生高谈阔论，把南区在疫情期间的变化归结为贪婪的中产阶级对底层工人社区的“绅士化”蚕食。",
+    "matches": [
+      "gentrified",
+      "gentrifiers"
+    ]
+  },
+  "down and out": {
+    "word": "down and out",
+    "phonetic": "/daʊn ənd aʊt/",
+    "cn": "adj./phr. 穷困潦倒的，走投无路的",
+    "explanation": "源自拳击赛被击倒（down）且十秒内起不来被判出局（out），引申为人生跌入谷底、身无分文、一蹶不振。本集原句为“The ten percenters gobbling up what's left of the working man's dreams when he's down and out.”。",
+    "situation": "弗兰克继续在酒吧发表煽动性演讲，痛批那10%的有钱人趁着底层工人走投无路时吞并他们仅剩的梦想，情绪慷慨激昂。"
+  },
+  "tie the knot": {
+    "word": "tie the knot",
+    "phonetic": "/taɪ ðə nɑːt/",
+    "cn": "phr. 结婚，喜结连理",
+    "explanation": "西方最常见的“结婚”习语之一，源自古代婚礼中将新人的手或衣物绑在一起结成绳结（knot）的仪式。本集原句为“You should've worked that shit out before you tied the knot.”，语气比 get married 更生动口语化。",
+    "situation": "同事特瑞听完伊恩抱怨米奇乱花婚礼礼金、游手好闲后，一针见血地指出两人早该在结婚前把经济和分工问题谈拢，劝告中透着过来人的无奈。",
+    "matches": [
+      "tied the knot"
+    ]
+  },
+  "quid pro quo": {
+    "word": "quid pro quo",
+    "phonetic": "/ˌkwɪd proʊ ˈkwoʊ/",
+    "cn": "n. 交换条件，利益互换（一报还一报）",
+    "explanation": "源自拉丁语的英语法律与政治高频词，原意为“用某物换另一物”，指双方暗中达成“你帮我做这件事、我给你那个好处”的交易。本集原句为“So no quid pro quo.”，文化程度不高的卡尔当庭听懵，闹出了问出“Squid pro what?”的笑话。",
+    "situation": "法庭上，被告辩护律师温斯顿犀利盘问年仅19岁的卡尔，质疑他是不是为了提前两年进入警校才配合指证被告，气场咄咄逼人。"
+  },
+  "for good": {
+    "word": "for good",
+    "phonetic": "/fɔːr ɡʊd/",
+    "cn": "phr. 永久地，永远地，彻底地",
+    "explanation": "极易望文生义的高频短语！它和“为了好”毫无关系，而是“永久不变、再也不回头”的意思（相当于 permanently）。本集原句为“Yeah, yeah, Rowdy's closed for good, man.”，常见搭配如 leave for good（永远离开）、close for good（永久停业）。",
+    "situation": "利普在油漆店偶遇熟人弗拉维奥，惊讶他怎么换了工作，弗拉维奥无奈解释原来那家炸鸡店挺过了第一波封锁，却在第二波关店潮中彻底倒闭了。"
+  },
+  "eat up": {
+    "word": "eat up",
+    "phonetic": "/iːt ʌp/",
+    "cn": "v. 欣然接受，信以为真，非常吃这一套（俚语）",
+    "explanation": "除了字面“吃光”，在口语中 eat sth. up 常比喻人们对某个噱头、吹捧或营销故事“全盘买账、乐此不疲”。本集原句为“Yeah, it's probably bullshit, but the PBR crowd eats it up.”，其中 PBR 指蓝带啤酒（Pabst Blue Ribbon），常代指追捧复古潮流的文艺青年。",
+    "situation": "利普询问一款号称是托马斯·杰弗逊总统亲自配色的昂贵油漆，店员弗拉维奥压低声音拆穿这大概是营销瞎扯，但那群装模作样的文艺客偏偏很吃这套。",
+    "matches": [
+      "eats it up"
+    ]
+  },
+  "set someone back": {
+    "word": "set someone back",
+    "phonetic": "/set ˈsʌmwʌn bæk/",
+    "cn": "phr. 花费（某人多少钱），使某人破费",
+    "explanation": "又一个极易望文生义的地道口语！在购物消费语境中，sth. sets you back $100 意为“这东西花掉你100美元”（相当于 cost you）。本集原句为“Set you back a little over a hundie with tax.”，日常问价也常说 How much did that set you back?",
+    "situation": "油漆店店员弗拉维奥提醒利普这款高端颜色很贵，四加仑算上税要破费他一百多美元，暗示没钱的话可以另想办法。",
+    "matches": [
+      "Set you back"
+    ]
+  },
+  "mugshot": {
+    "word": "mugshot",
+    "phonetic": "/ˈmʌɡʃɑːt/",
+    "cn": "n. 嫌疑犯入案档案照（大头照）",
+    "explanation": "美国警匪剧和新闻里高频词，由俚语 mug（脸）和 shot（拍照）合成，指嫌犯被捕入狱登记时拍的正侧面头像照（也可分开写作 mug shot）。本集原句为“Can you at least take the mugshot with my cleavage off the site”。",
+    "situation": "黛比因为性犯罪登记网站把朱莉娅的年龄错写成7岁而差点被邻居追杀，急得打电话请求网站工作人员至少把她那张露着乳沟的入案照撤下来。"
+  },
+  "on probation": {
+    "word": "on probation",
+    "phonetic": "/ɑːn proʊˈbeɪʃən/",
+    "cn": "phr. 在缓刑期；在试用期/察看期",
+    "explanation": "probation 兼具“司法缓刑”和“职场/学业试用期、留校察看”两重重要含义。本集原句为“I'm on probation-- would I be on probation if she'd been seven?”，此处指黛比在法院认罪后处于缓刑监管期（注：剧中字幕误译为“保释期”，实际上保释是 on bail，缓刑监管才是 on probation）。",
+    "situation": "黛比在电话里据理力争，反问网站客服：如果受害者真的只有7岁，自己怎么可能只被判缓刑放出来，语气焦急又崩溃。"
+  },
+  "blow up": {
+    "word": "blow up",
+    "phonetic": "/bloʊ ʌp/",
+    "cn": "v. （在网络上）爆火，迅速走红；发火；爆炸",
+    "explanation": "社交媒体时代最常见的词义之一，指视频、帖子或账号一夜之间流量暴涨、疯传走红（相当于 go viral）。本集原句为“It's blowing up. Everybody wants to hire you.”。",
+    "situation": "桑迪私自用黛比那张性感入案照注册了名为“火辣拉拉罪犯”的 Instagram 账号并帮她维权喊冤，没想到账号瞬间爆火，引来大量雇主下单找黛比干活。",
+    "matches": [
+      "blowing up"
+    ]
+  },
+  "hit the head": {
+    "word": "hit the head",
+    "phonetic": "/hɪt ðə hed/",
+    "cn": "phr. 去上厕所（美式俚语）",
+    "explanation": "源自美国海军传统，过去帆船上的水手厕所设在船头（head），因此“去船头”就演变成了“去卫生间”。本集原句为“I just gotta hit the head.”，与 hit the john / hit the restroom 同义，多用于较随意的男性口语。",
+    "situation": "汤米和科密特不知深浅地吃光了整盘高浓度大麻布朗尼和软糖，药劲刚要上头时还强装镇定，说自己没事只是得去趟厕所。"
+  },
+  "monogamy": {
+    "word": "monogamy",
+    "phonetic": "/məˈnɑːɡəmi/",
+    "cn": "n. 一夫一妻制，单偶制（伴侣间保持专一）",
+    "explanation": "由词根 mono-（单一）和 -gamy（婚姻）构成，在现代欧美情感语境中不仅指法律上的一夫一妻，也指情侣或夫妻之间“只跟彼此发生关系、不搞开放式关系”。本集原句为“Like, how we spend money together, joint purchases, monogamy.”，伊恩直白地给米奇解释它就是“Not fucking other people.”。",
+    "situation": "伊恩决定和米奇认真坐下来制定婚姻规则，提到“对彼此忠贞”时，没读过多少书的米奇完全听不懂这个词，最后在纸条上甚至把单词都拼错了。"
+  },
+  "gateway drug": {
+    "word": "gateway drug",
+    "phonetic": "/ˈɡeɪtweɪ drʌɡ/",
+    "cn": "n. 诱导性毒品，入门级成瘾物",
+    "explanation": "美国禁毒讨论中的经典概念，指抽大麻或吸烟等较轻度的成瘾行为，可能会像一扇“大门（gateway）”一样诱使人日后尝试海洛因等更危险的硬性毒品。本集原句为“That shit's a gateway drug.”。",
+    "situation": "在大麻刚刚在芝加哥合法化后，老派保守的汤米在酒吧里坚决拒绝品尝布朗尼，一本正经地指责大麻是诱导性毒品，讽刺的是几分钟后他就一口气炫了四块。"
+  },
+  "get on the same page": {
+    "word": "get on the same page",
+    "phonetic": "/ɡet ɑːn ðə seɪm peɪdʒ/",
+    "cn": "phr. 达成共识，想法一致，步调统一",
+    "explanation": "源自大家一起翻书开会时“翻到同一页”，是美剧、职场和亲密关系沟通中出现率极高的习语。本集原句为“Okay, so, gotta get on the same page about how this marriage thing is supposed to work.”，状态稳定后则说 be on the same page。",
+    "situation": "在屋里修摩托车时，利普听完伊恩关于婚姻金钱观矛盾的倾诉后，像个情感导师一样劝他：既然已经结婚了，就必须和米奇把话说开、达成一致。"
+  },
+  "rap sheet": {
+    "word": "rap sheet",
+    "phonetic": "/ˈræp ʃiːt/",
+    "cn": "n. 犯罪前科记录，案底",
+    "explanation": "美国警匪文化常用俚语（源自警方记录逮捕和控罪的 RAP — Record of Arrests and Prosecutions），相当于正式表达 criminal record。本集原句为“Debbie's got a kid and a rap sheet.”。",
+    "situation": "全集末尾，加拉格一家聚在利普和塔米的新家刷墙吃炸鸡，弗兰克在画外音里带着老父亲式的复杂骄傲，逐一点评孩子们如今各自在南区的生存现状。"
+  }
+}

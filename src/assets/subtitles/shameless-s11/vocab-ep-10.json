@@ -1,0 +1,374 @@
+{
+  "dementia": {
+    "word": "dementia",
+    "phonetic": "/dɪˈmenʃə/",
+    "cn": "n. 痴呆症，失智症",
+    "explanation": "医学名词，指因大脑病变引起的记忆力、思维与日常认知能力持续衰退。剧中医生提到 \"arrived at a diagnosis of alcoholic dementia\"（得出的诊断结果是酒精性痴呆），利亚姆也对弗兰克直言 \"You have dementia.\"（你得了痴呆）。常见搭配：senile dementia（老年痴呆）。",
+    "situation": "贯穿全集的医疗主线：开篇回忆中医生明确给出弗兰克的诊断，后续卡尔痛斥警察不抓富豪却抓痴呆老人，利亚姆也在照料弗兰克时直面这一残酷现实。"
+  },
+  "eviction": {
+    "word": "eviction",
+    "phonetic": "/ɪˈvɪkʃən/",
+    "cn": "n. 驱逐，强行迁出",
+    "explanation": "指房东通过法律或警方强制要求租客搬离住所，动词为 evict。剧中既有 \"I have reassigned you to the eviction unit.\"（我把你重新分配到驱逐小队了），也有抗议者高喊的口号 \"Solution, not eviction!\"（给对策，别驱逐！）。常见搭配：eviction notice（驱逐通知）。",
+    "situation": "卡尔被调去驱逐小队后，与老搭档蒂平警官到场处理老人抗议强拆强迁的现场，由此引出他逮捕违停奔驰车主的冲突。"
+  },
+  "heist": {
+    "word": "heist",
+    "phonetic": "/haɪst/",
+    "cn": "n. 抢劫案，大劫案",
+    "explanation": "常指目标明确、经过周密策划的银行、博物馆或珠宝抢劫。剧中弗兰克吹嘘 \"I planned the perfect heist.\"（我策划了一次完美的抢劫），蒂平警官也分析 \"A heist like that takes finesse, planning.\"（这种大案需要手腕和计划）。常见搭配：pull off a heist（成功实施劫案）。",
+    "situation": "前情回顾里弗兰克把偷走芝加哥艺术博物馆名画称为“完美劫案”；次日全城搜画时，蒂平警官也赞叹作案手法之高超，殊不知就在同事身边的老爹所为。"
+  },
+  "state-of-the-art": {
+    "word": "state-of-the-art",
+    "phonetic": "/ˌsteɪt əv ði ˈɑːrt/",
+    "cn": "adj. 最先进的，顶尖水平的",
+    "explanation": "复合形容词，指某一领域当前达到的最高技术水准，注意作前置定语时通常带连字符。剧中新闻播报 \"Despite the museum's state-of-the-art security system, the thief left no trace.\"（尽管博物馆拥有最先进的安保系统，盗贼却没留下任何踪迹）。",
+    "situation": "早间新闻播报《夜游者》失窃案时用来衬托盗窃之离奇，与随后画面里名画就随意摆在加拉格家里的荒诞感形成强烈反差。"
+  },
+  "rudimentary": {
+    "word": "rudimentary",
+    "phonetic": "/ˌruːdɪˈmentəri/",
+    "cn": "adj. 初级的，基本的；简陋的",
+    "explanation": "正式用词，既可指基础入门的（rudimentary skills），也可带贬义指构图或做法过于简单粗浅。剧中利亚姆看着名画评价 \"I think it's rudimentary.\"（我觉得这画很小儿科/很简陋）。",
+    "situation": "一家人围观从博物馆偷来的名画《夜游者》时，利亚姆不以为然，觉得不过是餐馆里的三个人，给自己几张纸也能画出来。"
+  },
+  "mediocre": {
+    "word": "mediocre",
+    "phonetic": "/ˌmiːdiˈoʊkər/",
+    "cn": "adj. 平庸的，二流的",
+    "explanation": "指质量或水平一般、毫无过人之处，带有明显的轻蔑评价色彩。剧中利亚姆吐槽 \"It's just another mediocre artist who's only famous because he's white.\"（又是个平庸的画家，出名全靠他是白人）。名词为 mediocrity（平庸）。",
+    "situation": "利亚姆嘴毒点评艺术史名作《夜游者》，既带着少年的叛逆口吻，也顺带讽刺了一把美国艺术界的种族话语权。"
+  },
+  "do time": {
+    "word": "do time",
+    "matches": [
+      "doin' time"
+    ],
+    "phonetic": "/duː taɪm/",
+    "cn": "（俚语）坐牢，服刑",
+    "explanation": "美式口语高频表达，time 指刑期，do time 即在监狱服刑；口语中常把 doing 略读为 doin'。剧中伊恩警告大家 \"if the cops find it here, we're all doin' time.\"（要是警察在这找到画，我们全得去坐牢）。同义表达：serve time。",
+    "situation": "眼看家里莫名多出全城通缉的博物馆名画，伊恩急着让众人赶紧处理掉，语气焦急，点明私藏赃物的严重后果。"
+  },
+  "settle in": {
+    "word": "settle in",
+    "phonetic": "/ˈsetl ɪn/",
+    "cn": "安顿下来，适应新环境",
+    "explanation": "短语动词，指搬进新家、进入新学校或新工作后逐步收拾妥当并适应下来。剧中伊恩解释 \"Kev and V are in Louisville helping V's mom settle in,\"（凯文和小维去路易维尔帮小维妈妈安顿新家了）。",
+    "situation": "早上黛比问谁去开酒吧，伊恩说明凯文和小维不在芝加哥的原因，顺带交代两人不在时由自己和米奇顶班开店。"
+  },
+  "fence": {
+    "word": "fence",
+    "phonetic": "/fens/",
+    "cn": "n. 销赃人，收赃者",
+    "explanation": "除“栅栏、围栏”外，在美式犯罪题材和口语中常指专门收购并转卖盗窃赃物的中间人。剧中利普否决找买家时说 \"there's not a fence in the world that can move this.\"（这世上没有哪个销赃人能转手这幅画）。也可作动词表示“销赃”。",
+    "situation": "米奇提议找曾经倒卖过博物馆恐龙骨头的熟人帮忙卖画，利普立刻泼冷水，指出《夜游者》相当于《蒙娜丽莎》，根本没人敢接手。"
+  },
+  "call in a tip": {
+    "word": "call in a tip",
+    "phonetic": "/kɔːl ɪn ə tɪp/",
+    "cn": "打电话举报，提供线报",
+    "explanation": "tip 在警匪与新闻语境中指“内幕消息、线报”；call in a tip 即致电警方或热线匿名提供线索。剧中利普提议 \"Let's just put it in an alley by the Art Institute, call in a tip.\"（把它放回艺术馆旁边的巷子里，再打电话报警通风）。",
+    "situation": "利普想用最省事的匿名归还方式甩掉烫手山芋，但马上又想到画布上全是弗兰克的指纹，计划一时卡壳。"
+  },
+  "scope out": {
+    "word": "scope out",
+    "matches": [
+      "scope things out"
+    ],
+    "phonetic": "/skoʊp aʊt/",
+    "cn": "打探，踩点，摸清情况",
+    "explanation": "美式口语高频短语动词，指事先去观察、了解某地或某事的动静，中间常可插入宾语 things/the place。剧中卡尔说 \"Just give me the day. I'll scope things out.\"（给我一天时间，我去打探一下情况）。",
+    "situation": "大家都怕把名画交给警察会连累卡尔被开除、全家进局子，身为小警察的卡尔主动揽下先去警局探探风声的任务。"
+  },
+  "po-po": {
+    "word": "po-po",
+    "phonetic": "/ˈpoʊpoʊ/",
+    "cn": "n. （俚语）警察，条子",
+    "explanation": "源自加州一带街头黑话的叠词俚语（取 police 前音节重复），指代警察，带有强烈的江湖气、调侃或排斥意味，不可用于正式场合。剧中米奇说 \"He's gonna say we should hand it over to the po-po.\"（他肯定会说我们该交给条子）。",
+    "situation": "卡尔刚走进来，米奇就先入为主地拿他的警察身份打趣，结果卡尔自己也不敢惊动警队，生怕被踢出警局。"
+  },
+  "run an errand": {
+    "word": "run an errand",
+    "phonetic": "/rʌn ən ˈerənd/",
+    "cn": "跑腿，出去办件事",
+    "explanation": "极地道的高频日常搭配，errand 指临时出门办理的小差事（取快递、买东西、办事等），常用复数 run errands。剧中利亚姆问 \"Frank, you want to run an errand?\"（弗兰克，你想跟我去办件事吗？）。",
+    "situation": "家里人手紧张谁也腾不出空看住患痴呆的弗兰克，恰巧利亚姆也有事要找人帮忙，于是顺势以“去办事”把弗兰克带走。"
+  },
+  "al fresco": {
+    "word": "al fresco",
+    "phonetic": "/æl ˈfreskoʊ/",
+    "cn": "adv./adj. 在露天的，户外的",
+    "explanation": "借自意大利语的常见英文表达，常用于形容在室外用餐、喝咖啡或举办派对，带有一点惬意精致的生活情调。剧中卡罗畅想 \"I'll have my morning coffee right there, al fresco.\"（我要就在那儿喝清晨咖啡，露天的）。",
+    "situation": "小维的妈妈刚搬进路易维尔的新家，站在后院兴致勃勃地规划自己以后早喝咖啡、晚喝波旁威士忌的悠闲退休生活。"
+  },
+  "mason-dixon line": {
+    "word": "mason-dixon line",
+    "matches": [
+      "Mason-Dixon Line"
+    ],
+    "phonetic": "/ˌmeɪsən ˈdɪksən laɪn/",
+    "cn": "n. 梅森-狄克森线（美国南北分界线）",
+    "explanation": "美国历史与文化核心专有名词，原为 18 世纪勘定的宾夕法尼亚与马里兰等州边界，后来成为美国北方自由州与南方蓄奴州的文化与地理分界象征。剧中卡罗说 \"everybody's movin' back below the Mason-Dixon Line.\"（大家都搬回梅森-狄克森线以南了）。",
+    "situation": "卡罗试图说服小维搬离芝加哥来南方定居，甚至把这股回流比作“逆向大迁徙”（Great Migration in reverse），凸显南北文化与生活成本差异。"
+  },
+  "cul-de-sac": {
+    "word": "cul-de-sac",
+    "phonetic": "/ˈkʌl də sæk/",
+    "cn": "n. 死胡同，尽头路",
+    "explanation": "源自法语的常用住宅词汇，特指一端封闭、末端呈圆形以便车辆掉头的安静社区街道，是美式郊区常见居住环境词。剧中卡罗指路说 \"there's a two-bedroom town house on the other side of that cul-de-sac.\"（就在那条尽头路对面有套两居室联排房）。",
+    "situation": "卡罗极力向小维推销家附近的房子和优质公立学校，想把女儿一家和外孙女都拉到身边做邻居。"
+  },
+  "housewarming": {
+    "word": "housewarming",
+    "phonetic": "/ˈhaʊswɔːrmɪŋ/",
+    "cn": "n./adj. 乔迁庆贺（的），暖房（的）",
+    "explanation": "源自过去搬新家时宾客带柴火来“暖屋”的传统，现指乔迁派对或送给新居主人的礼物。剧中凯文主动表示 \"Well, let us get it for you as a housewarming gift.\"（让我们买来送你当乔迁贺礼吧）。常见搭配：housewarming party（乔迁派对）。",
+    "situation": "岳母卡罗想在后院装一张吊床，凯文爽快揽下这份乔迁礼物，结果下一秒就发现小维说的“我们”其实是指使他去跑腿。"
+  },
+  "finesse": {
+    "word": "finesse",
+    "phonetic": "/fɪˈnes/",
+    "cn": "n. 技巧，精细手段",
+    "explanation": "指处理棘手事务时展现出的高超技巧、老练与精准分寸感。剧中蒂平警官分析盗画案时说 \"A heist like that takes finesse, planning.\"（那种级别的抢劫需要精细手段和周密计划）。也可作动词表示“巧妙处理”。",
+    "situation": "巡逻车上蒂平与卡尔闲聊博物馆失窃案，卡尔猜测只是老头瞎逛顺手拿走，蒂平还老练地反驳，殊不知真凶正是卡尔他爹。"
+  },
+  "screw with": {
+    "word": "screw with",
+    "phonetic": "/skruː wɪð/",
+    "cn": "戏弄，捉弄，搞乱",
+    "explanation": "美式口语非常高频的略带粗俗的短语，意为故意戏耍、折腾或干扰某人/某事（同义于 mess with，比 fuck with 稍温和）。剧中卡尔问 \"just to screw with us?\"（俄罗斯人偷画挂起来就为了耍我们一把？）。",
+    "situation": "卡尔一边猜测是不是俄罗斯人偷走了《夜游者》，一边用轻松吐槽的口吻和老警官插科打诨。"
+  },
+  "time served": {
+    "word": "time served",
+    "phonetic": "/taɪm sɜːrvd/",
+    "cn": "（法律）已服刑期",
+    "explanation": "美国司法常见术语，指宣判时把被告在审前羁押期间关押的天数折抵全部刑期，使其当庭获释而无需再入狱。剧中蒂平讽刺道 \"If he's rich, he'll buy himself a fancy lawyer and get off with time served.\"（如果他有钱，就会请个大牌律师，靠已羁押时间抵扣脱身）。",
+    "situation": "卡尔问起偷画者自首会怎么判，蒂平警官道出美国司法对贫富、种族差异的赤裸现实：富人免罚，穷人遭殃。"
+  },
+  "leverage": {
+    "word": "leverage",
+    "phonetic": "/ˈlevərɪdʒ/",
+    "cn": "n. 筹码，优势，影响力",
+    "explanation": "原意为物理学中的“杠杆作用”，在谈判、职场与日常口语中极高频地引申为“拿捏对方的筹码或优势”。剧中弗兰克问利亚姆 \"What's your leverage?\"（你有什么筹码？）。常见搭配：have leverage over sb。",
+    "situation": "利亚姆想逼班上第一名钟文故意考砸数学好让自己补位进理工特许学校，弗兰克立马进入“军师”状态，先摸清手头能打的牌。"
+  },
+  "smug": {
+    "word": "smug",
+    "phonetic": "/smʌɡ/",
+    "cn": "adj. 沾沾自喜的，自鸣得意的",
+    "explanation": "带明显贬义的形容词，形容人因为自以为正确或占了上风而露出得意洋洋、讨厌的神态。剧中塔米回怼利普 \"Okay, don't be a smug asshole.\"（行了，别一副得意洋洋的混蛋样）。常见搭配：a smug smile（得意的笑）。",
+    "situation": "塔米吐槽昨晚在父亲家睡不好，利普趁机反问她“还后悔当初我没答应搬去你爸那儿吗”，惹得塔米没好气地顶了回去。"
+  },
+  "follow up": {
+    "word": "follow up",
+    "phonetic": "/ˈfɑːloʊ ʌp/",
+    "cn": "跟进，后续联系",
+    "explanation": "职场与生活高频短语，指在投递简历、发邮件或沟通之后主动追问进展；后接具体事项时常加介词 on。剧中利普敷衍说 \"Uh, I got to follow up.\"（呃，我得跟进一下），塔米催促 \"you could follow up on the applications\"（你可以跟进一下工作申请）。",
+    "situation": "塔米急着知道利普找机修工工作的进展，利普却一心指望靠卖老宅赚快钱，只能打马虎眼敷衍过去。"
+  },
+  "stash": {
+    "word": "stash",
+    "phonetic": "/stæʃ/",
+    "cn": "v. 藏匿，秘密存放",
+    "explanation": "美式口语常用词，指把贵重物品、现金或见不得光的东西悄悄藏在安全处；也可作名词表示“藏匿物、私房钱”。剧中有人提议 \"What do you say we stash this underground, huh?\"（你说我们把这玩意藏在地下怎么样？）。",
+    "situation": "众人一时没法把《夜游者》脱手又怕警察搜查，讨论着先找个隐蔽地方把名画藏起来。"
+  },
+  "give or take": {
+    "word": "give or take",
+    "phonetic": "/ɡɪv ɔːr teɪk/",
+    "cn": "大约，上下浮动",
+    "explanation": "极具口语感的插入语，放在数字或金额前后，表示“多一点或少一点都差不多”，相当于 approximately。剧中米奇盘算卖画 \"We can make, like, a mil, give or take.\"（我们差不多能赚一百万美元，上下差不了多少）。",
+    "situation": "米奇在艾莱柏酒吧里跟汤米和科密特画大饼，畅想一旦卖掉画拿到一百万，就去墨西哥湾买地过皇帝般的日子。"
+  },
+  "open house": {
+    "word": "open house",
+    "phonetic": "/ˈoʊpən haʊs/",
+    "cn": "n. 开放看房日，公开参观活动",
+    "explanation": "北美租房买房文化高频词，指房东或中介在固定时段敞开大门让潜在租客或买家自由参观房屋；也指学校开放日。剧中黛比带着女儿走进屋子招呼 \"We're here for the open house?\"（我们是来看开放看房的）。",
+    "situation": "房子即将被利普卖掉，无处可去的黛比只好带着弗兰妮四处找新住处，推开空公寓的门以为是开放看房现场。"
+  },
+  "dime a dozen": {
+    "word": "dime a dozen",
+    "matches": [
+      "Dime a dozen"
+    ],
+    "phonetic": "/daɪm ə ˈdʌzən/",
+    "cn": "多如牛毛，一抓一大把",
+    "explanation": "经典美式习语，字面意思是“十美分就能买一打”，形容某种人或事物非常普遍、毫不稀罕。剧中弗兰克胡说 \"Asians? Dime a dozen.\"（亚裔工程师？多如牛毛）。常作表语，如 a dime a dozen。",
+    "situation": "弗兰克站在钟文家外满嘴种族偏见地给利亚姆灌输歪理，甚至把亚裔学生优秀说成是外部“抢占机会”。"
+  },
+  "affirmative action": {
+    "word": "affirmative action",
+    "matches": [
+      "Affirmative Action"
+    ],
+    "phonetic": "/əˌfɜːrmətɪv ˈækʃən/",
+    "cn": "n. 平权行动，《平权法案》",
+    "explanation": "美国极具争议性的社会与教育政策术语，指在高校录取和就业中为弥补历史歧视而对少数族裔或弱势群体予以适当倾斜的措施。剧中弗兰克胡诌 \"The communists have a monopoly on Affirmative Action.\"（共产党人垄断了平权政策）。",
+    "situation": "编剧借老糊涂又满口阴谋论的弗兰克之口，荒唐地把美国教育竞争与《平权法案》混在一起吐槽，制造黑色幽默。"
+  },
+  "surefire": {
+    "word": "surefire",
+    "phonetic": "/ˈʃʊrfaɪər/",
+    "cn": "adj. 万无一失的，必定成功的",
+    "explanation": "美式口语高频形容词，原指枪械一扣扳机必响，现形容方法、点子绝对奏效、毫无失手可能。剧中弗兰克鼓动 \"That's a surefire way of gettin' what you want without spilling blood,\"（那是不用见血就能如愿以偿的万全之策）。",
+    "situation": "利亚姆只想跟钟文谈条件，弗兰克却极力怂恿采用经典的“绑架加恐吓”套路，把歪门邪道说得像稳赢兵法。"
+  },
+  "pull off": {
+    "word": "pull off",
+    "phonetic": "/pʊl ɔːf/",
+    "cn": "成功完成（高难度之事）",
+    "explanation": "口语必学短语动词，指克服困难、出人意料地办成某件原本很难的事（如劫案、逆转、计划）。剧中弗兰克说 \"It's hard to pull off a kidnapping scheme without a van.\"（没有面包车，很难成功实施绑架计划）。",
+    "situation": "弗兰克嘴上说着要“搞定”钟文，转头就把路边凯文以前卖大麻用的送货面包车顺手偷来当行动工具。"
+  },
+  "gentrify": {
+    "word": "gentrify",
+    "matches": [
+      "gentrifyin'",
+      "gentrifyin"
+    ],
+    "phonetic": "/ˈdʒentrɪfaɪ/",
+    "cn": "v. 使中产阶级化，仕绅化",
+    "explanation": "城市社会学与美国影视高频词，指富裕阶层涌入原本低收入的街区翻新房屋、抬高房租，从而挤走原住民。剧中亲戚抱怨 \"bein' pushed out by gentrifyin' white folks.\"（被来仕绅化的白人挤出去了）。名词为 gentrification。",
+    "situation": "小维在路易维尔和女眷们闲聊，亲戚一针见血地指出芝加哥南区黑人越来越少的原因，劝小维早点搬回南方同胞身边。"
+  },
+  "swear by": {
+    "word": "swear by",
+    "matches": [
+      "swears by"
+    ],
+    "phonetic": "/swer baɪ/",
+    "cn": "对……深信不疑，大力推崇",
+    "explanation": "日常口碑推荐极高频的短语动词，意为自己亲测有效并极力向别人推荐（某产品、偏方或做法）。剧中表姐妹打趣 \"your aunt Bev swears by the dick down here.\"（你贝芙姨妈对南方这边的男人可是赞不绝口）。",
+    "situation": "小维的亲戚们围坐喝酒聊天，毫无顾忌地拿刚从感染和离婚话题转过来的私生活开玩笑，气氛热络又豪放。"
+  },
+  "pee hot": {
+    "word": "pee hot",
+    "matches": [
+      "peed hot"
+    ],
+    "phonetic": "/piː hɑːt/",
+    "cn": "（俚语）尿检呈阳性",
+    "explanation": "美式街头与蓝领圈常用黑话，在入职或假释期尿检中被查出吸毒成分叫做 pee hot 或 test hot。剧中摩托店老板对利普说 \"One of my guys peed hot, blew his parole.\"（我手下有个伙计尿检没过，把假释给搞砸了）。",
+    "situation": "利普挨个打电话追问机修工求职结果，接连碰壁后，终于在布巴川崎摩托店碰上一个空缺，然而开价只有时薪 15 美元且无福利。"
+  },
+  "parole": {
+    "word": "parole",
+    "phonetic": "/pəˈroʊl/",
+    "cn": "n. 假释",
+    "explanation": "法律高频词，指服刑人员在刑期未满前因表现良好获准提前有条件释放，需定期接受监督并遵守规定；blow/violate one's parole 即违反假释规定重回监狱。剧中提到 \"blew his parole\"（违反了假释规定）。",
+    "situation": "摩托店老板漫不经心地解释员工空缺原因，顺便反映出芝加哥底层修车行人员的复杂背景。"
+  },
+  "too good to be true": {
+    "word": "too good to be true",
+    "matches": [
+      "Too good to be true"
+    ],
+    "phonetic": "/tuː ɡʊd tə bi truː/",
+    "cn": "好得令人难以置信",
+    "explanation": "高频口语习语，用来提醒自己或别人“天上不会掉馅饼，条件好过头往往有诈”。剧中米奇看到西区带泳池公寓才 900 块时感叹 \"Too good to be true, I guess.\"（果然不会有这么好的事）。",
+    "situation": "伊恩和米奇翻租房信息，刚被恒温泳池和低廉租金吸引，随即发现地段在米奇最排斥的西区，两人瞬间泄气。"
+  },
+  "dog whistle": {
+    "word": "dog whistle",
+    "phonetic": "/ˈdɔːɡ wɪsəl/",
+    "cn": "n. （政治）狗哨，暗语煽动",
+    "explanation": "原指只有狗能听见高频声音的哨子，在美式政治评论中极为高频，指政客用表面平淡的措辞向特定支持者传递煽动性暗号。剧中蒂平警官警告 \"they're one protest song and a presidential dog whistle away from turning into a deadly mob.\"（只差一首抗议歌和一声总统狗哨，她们就会变成暴徒）。",
+    "situation": "面对一群举牌抗议的老太太，蒂平警官草木皆兵地想拿非致命武器上阵，借机讽刺了美国政治极化下的警务过度紧张。"
+  },
+  "knock back": {
+    "word": "knock back",
+    "matches": [
+      "knockin' back"
+    ],
+    "phonetic": "/nɑːk bæk/",
+    "cn": "大口喝下，干掉（酒水）",
+    "explanation": "地道饮酒俚语，指仰头痛快地把酒一口闷下去（尤指喝得快、喝得多）。剧中餐厅经理抱怨 \"Doreen's knockin' back more than she's servin'.\"（多琳自己灌下去的酒比她端给客人的还多）。",
+    "situation": "凯文在路易维尔吃汉堡时等了半天，经理无奈解释酒保病假、顶班服务员还偷喝，这才让凯文自告奋勇接手吧台大显身手。"
+  },
+  "above my pay grade": {
+    "word": "above my pay grade",
+    "phonetic": "/əˈbʌv maɪ ˈpeɪ ɡreɪd/",
+    "cn": "超出我的职责与能力范围",
+    "explanation": "美式职场与日常吐槽万能句，字面指“这事超出我拿的这档工资该操的心”，常用来幽默推脱自己搞不定的麻烦。剧中利亚姆冷淡回应 \"This is way above my pay grade.\"（这可远超我的职权/能力范围了）。",
+    "situation": "弗兰克越说越离谱，提议把钟文扔进河里伪装成意外，11 岁的利亚姆一脸冷静地及时刹住车。"
+  },
+  "patch up": {
+    "word": "patch up",
+    "matches": [
+      "patch 'em up"
+    ],
+    "phonetic": "/pætʃ ʌp/",
+    "cn": "临时修补，凑合修理",
+    "explanation": "常用短语动词，指用补丁或简易办法把破损处先糊弄/修好顶一阵，也可指“修补关系”。剧中利普央求 \"Don't you think you can just, like, patch 'em up somehow,\"（你就不能想办法随便修补一下吗？）。",
+    "situation": "煤气检修员告知管道老化必须花两千美元全换，正急着卖房脱手的利普想偷工减料蒙混过关，结果遭到严词拒绝。"
+  },
+  "play-by-play": {
+    "word": "play-by-play",
+    "phonetic": "/ˈpleɪ baɪ pleɪ/",
+    "cn": "n. 事无巨细的汇报，实况播报",
+    "explanation": "原指体育赛事中解说员对场上每个动作的实时播报，口语中常用来指“把前因后果一五一十地流水账汇报”。剧中维罗妮卡打断凯文 \"I don't need a play-by-play. Just get here.\"（我不需要你逐条汇报详情，快过来就是了）。",
+    "situation": "凯文在店里调酒赚疯了忘了时间，电话里还想慢慢解释自己先帮岳母跑腿又去吃汉堡，被不耐烦的小维直接喝止。"
+  },
+  "double-park": {
+    "word": "double-park",
+    "matches": [
+      "double-parked"
+    ],
+    "phonetic": "/ˌdʌbəl ˈpɑːrk/",
+    "cn": "v. 并排违章停车",
+    "explanation": "美国城市交通高频词，指路边已停有一排车时，直接把车并排停在它们外侧车道上阻塞交通。剧中卡尔拦下房东喊道 \"You're double-parked.\"（你并排违章停车了）。",
+    "situation": "卡尔看不惯开豪车的房东报警驱赶底层老太太，于是故意找碴查他并排违停和开车打电话，硬气地把他拽下车逮捕。"
+  },
+  "ace": {
+    "word": "ace",
+    "matches": [
+      "acing"
+    ],
+    "phonetic": "/eɪs/",
+    "cn": "v. （考试或任务）拿高分，轻松搞定",
+    "explanation": "校园与职场超高频口语动词，源自扑克牌里的“王牌 A”，作动词表示在考试、面试中发挥完美。剧中钟文硬气回绝 \"The deal's off--I'm taking the test on Monday, and I'm acing it.\"（交易取消，我周一要去考试，而且我要考个高分）。",
+    "situation": "本来利亚姆已经差点和钟文谈拢，结果弗兰克冲出来凶巴巴地吓唬人家，直接把钟文彻底激怒并激发出高分斗志。"
+  },
+  "bail bondsman": {
+    "word": "bail bondsman",
+    "matches": [
+      "bail bondsmen"
+    ],
+    "phonetic": "/ˈbeɪl bɑːndzmən/",
+    "cn": "n. 保释担保人",
+    "explanation": "美国刑事司法体系特有的职业，当被捕者付不起全额保释金时，保释担保人收取一定比例手续费后出面担保将其保释；复数为 bail bondsmen。剧中米奇拒绝搬家时说 \"We don't know the escape routes, the bail bondsmen around here--\"（我们不熟这里的逃跑路线，也不认识这儿的保释担保人）。",
+    "situation": "米奇抗拒搬到陌生的西区富人社区，连挑毛病的角度都充满南区黑帮式的“生存习惯”，令伊恩哭笑不得。"
+  },
+  "shady": {
+    "word": "shady",
+    "phonetic": "/ˈʃeɪdi/",
+    "cn": "adj. 可疑的，见不得光的",
+    "explanation": "口语极高频的形容词，本意是“阴凉的”，引申为做人做事鬼祟、违法或不光明磊落。剧中伊恩劝米奇 \"So we stop doing shady shit and grow some tomatoes.\"（那我们就别干那些见不得光的破事了，改种番茄吧）。",
+    "situation": "面对米奇对南区街头生活的执念，伊恩顺势提出远离违法勾当、在带泳池花园的新公寓安稳过日子的设想。"
+  },
+  "chip in": {
+    "word": "chip in",
+    "phonetic": "/tʃɪp ɪn/",
+    "cn": "凑钱，分担费用，出力帮忙",
+    "explanation": "源自打牌时往彩池里丢筹码（chip），日常口语中指几个人一起凑份子钱或分担水电房租、家务劳动。剧中黛比恳求 \"We'll totally chip in with utilities.\"（我们完全可以分担水电费）。",
+    "situation": "黛比实在不想一个人孤零零住车库上面，极力向碧翠丝推销自己能分担水电、做饭带娃，只求能住进热热闹闹的屋子里。"
+  },
+  "make bank": {
+    "word": "make bank",
+    "phonetic": "/meɪk bæŋk/",
+    "cn": "（俚语）大赚一笔，发财",
+    "explanation": "年轻一代常用的美式口语俚语，相当于 earn a ton of money，比单纯说 make money 更有“赚翻了”的兴奋感。剧中凯文激动地说 \"We should sell the Alibi, move down here, and make bank.\"（我们应该卖掉艾莱柏，搬来这儿大赚一笔）。",
+    "situation": "凯文在路易维尔代班调出几轮奥利奥莫吉托就收了大把小费，回家兴奋地向小维提出举家南迁的疯狂主意。"
+  },
+  "check out": {
+    "word": "check out",
+    "phonetic": "/tʃek aʊt/",
+    "cn": "（俚语委婉）撒手人寰，咽气；退房",
+    "explanation": "多义短语动词：除酒店“退房”、超市“结账”外，口语中还常比喻人离开人世（像从生命这家旅店退房一样）。剧中弗兰克在结尾感慨 \"Everybody dies sooner or later. I'm not ready to check out yet.\"（人早晚都得死，但我还没准备好离场呢）。",
+    "situation": "本集最动人的一幕：弗兰克让利亚姆在胸口写上 DNR 后，坦然谈起生死，嘴硬表示自己还没到退场的时候，并自豪一生都按自己的方式活过。"
+  }
+}

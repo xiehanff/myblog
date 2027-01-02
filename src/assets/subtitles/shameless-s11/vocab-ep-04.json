@@ -1,0 +1,360 @@
+{
+  "make good on": {
+    "word": "make good on",
+    "phonetic": "/meɪk ɡʊd ɑːn/",
+    "cn": "phr. 兑现（承诺、威胁）；履行，赔偿",
+    "matches": [
+      "made good on"
+    ],
+    "explanation": "意为兑现诺言或把放出的威胁付诸实际行动，常见搭配为 make good on a promise/threat。本集原句：“I guess the city must've made good on their threat to condemn our old house.”",
+    "situation": "米尔科维奇一家突然搬进麦柯迪太太的房子，利普站在街对面看着这一幕，冷静地向众人推测是市政府兑现了之前的警告，查封了他们的老房子。"
+  },
+  "condemn": {
+    "word": "condemn",
+    "phonetic": "/kənˈdem/",
+    "cn": "v. （官方）判为危房并查封；谴责",
+    "explanation": "在欧美房产与市政语境中，condemn a building/house 特指政府检查部门认定某房屋因年久失修、结构危险而不适合居住，予以查封或强制拆迁。本集原句：“...to condemn our old house.”",
+    "situation": "利普猜测米尔科维奇一家搬家是因为市政当局把他们原本破败的房子判为危房（或者冰毒实验室又失火了），语气带着见怪不怪的调侃。"
+  },
+  "abject poverty": {
+    "word": "abject poverty",
+    "phonetic": "/ˈæbdʒekt ˈpɑːvərti/",
+    "cn": "n. 赤贫，一贫如洗",
+    "explanation": "abject 意为“极度悲惨的、卑微的”，与 poverty 搭配构成固定表达，指极端困苦的赤贫状态。本集原句：“That's the stench of abject poverty, son.”",
+    "situation": "加拉格一家站在街边观察新搬来的米尔科维奇家，大家闻到一阵恶臭，弗兰克一本正经地对利亚姆说那是“赤贫的恶臭”，结果其实是院子里斗鸡散发的味道，充满荒诞讽刺。"
+  },
+  "high horse": {
+    "word": "high horse",
+    "phonetic": "/haɪ hɔːrs/",
+    "cn": "n. 居高临下的姿态，自命清高的架子",
+    "matches": [
+      "high horses"
+    ],
+    "explanation": "常用短语为 get off your high horse，字面意思是“从高马上下来”，引申为“别再摆架子、别假装道德高尚指责别人”。本集原句：“Get off your fucking high horses.”",
+    "situation": "米尔科维奇一家在院子里让小孩拿枪射停车标志、倒废机油，加拉格一家站在对面指指点点，黛比不耐烦地怒怼众人，认为大家半斤八两，谁也没资格装清高。"
+  },
+  "stake out": {
+    "word": "stake out",
+    "phonetic": "/steɪk aʊt/",
+    "cn": "phr. 蹲点监视，暗中侦察",
+    "explanation": "警匪和日常口语高频短语，指在某地点附近隐蔽观察嫌疑人或特定目标的动向（名词形式为 stakeout）。本集原句：“Ooh, maybe we could stake out the First Federal, stop a bank robbery in progress.”",
+    "situation": "刚当上警察不久的卡尔在警车里兴奋得坐不住，向女搭档莉希连珠炮似地提议去第一联邦银行蹲点抓现行抢劫，急于建功立业的冲劲十足。"
+  },
+  "loitering": {
+    "word": "loitering",
+    "phonetic": "/ˈlɔɪtərɪŋ/",
+    "cn": "n. （在公共场所）无故逗留，游荡",
+    "explanation": "在美国法律与警示牌（如 No Loitering）中极常见，指在公共场合或商家门口无所事事地徘徊逗留，警方常以此为由盘查驱离人员。本集原句：“It's loitering.”",
+    "situation": "卡尔听到警情代码 28-05 时满心期待是袭击、人口贩卖或枪击案，结果搭档平静地告诉他只是“街头逗留”，瞬间浇灭了卡尔的热血幻想。"
+  },
+  "perp": {
+    "word": "perp",
+    "phonetic": "/pɜːrp/",
+    "cn": "n. 犯罪嫌疑人，作案者（美式警界俚语）",
+    "explanation": "perpetrator 的口语缩略形式，美国警察和律政剧中的高频词，专门用来指代“嫌犯、罪犯”。本集原句：“Well, that must be our perp.”",
+    "situation": "警车开到本森街奇基塔店前处理“逗留”警情，搭档莉希一眼瞄准路边卖散烟的琼小姐，用老练又带着讽刺的口吻说“那一定就是我们的嫌犯了”。"
+  },
+  "loosie": {
+    "word": "loosie",
+    "phonetic": "/ˈluːsi/",
+    "cn": "n. 散卖的单支香烟（美式俚语）",
+    "explanation": "指从整盒烟里拆出来单支售卖的香烟（源于 loose cigarette）。在美国多地，无证售卖散烟属于常见街头违法行为。本集原句：“The loosie lady?”",
+    "situation": "卡尔认出街头那位熟悉的黑人女摊贩，脱口而出称她为“卖散烟的女士”，侧面反映出南区街头熟人社会的生态。"
+  },
+  "in a month of sundays": {
+    "word": "in a month of sundays",
+    "phonetic": "/ɪn ə mʌnθ əv ˈsʌndeɪz/",
+    "cn": "idiom. 好久好久，很久很久没……",
+    "matches": [
+      "in a month of Sundays"
+    ],
+    "explanation": "地道美式习语，字面意思是“在一个全是星期天的月份里”（约30周即大半年），常用于否定句中表示“好久没见/好久没做某事”。本集原句：“I haven't seen that handsome face in a month of Sundays.”",
+    "situation": "卖散烟的琼小姐得知卡尔是利普的弟弟后，立刻热情攀谈起来，用这句亲切又夸张的俚语感叹自己已经好久没见到从前的老主顾利普了。"
+  },
+  "dead-end": {
+    "word": "dead-end",
+    "phonetic": "/ˈded end/",
+    "cn": "adj. 没有前途的，走入死胡同的",
+    "explanation": "本义指“死胡同”，作定语常搭配 job、career、relationship，表示毫无发展空间、令人看不到希望的。本集原句：“...search for another minimum-wage, dead-end, soul-crushing job to appease my parole officer.”",
+    "situation": "米奇懒洋洋地赖在沙发上不想找工作，自嘲只是为了应付假释官才不得不去寻找又一份最低薪、毫无前途还摧残灵魂的苦差事。"
+  },
+  "parole officer": {
+    "word": "parole officer",
+    "phonetic": "/pəˈroʊl ˈɑːfɪsər/",
+    "cn": "n. 假释官",
+    "explanation": "负责监管假释期间罪犯行为的执法人员，要求假释者遵守规定、定期报到并保持合法工作。本集原句：“...to appease my parole officer.”",
+    "situation": "有前科且刚出狱不久的米奇对伊恩抱怨自己找工作的唯一动力就是敷衍假释官，由此顺理成章被伊恩拉进艾莱柏酒吧的大麻押运“工作”。"
+  },
+  "safety net": {
+    "word": "safety net",
+    "phonetic": "/ˈseɪfti net/",
+    "cn": "n. 社会保障网，救济体系",
+    "matches": [
+      "safety nets"
+    ],
+    "explanation": "原指杂技团的防护网，在社会与政治话题中（public/social safety net）指政府为弱势群体提供的医疗、失业金、食品券等社会保障制度。本集原句：“...drain and defraud our public safety nets...”",
+    "situation": "弗兰克为了鼓动大家赶走米尔科维奇一家，一本正经地套用反移民/排外政客的套话，指控他们会耗尽并骗取公共保障体系，极具黑色幽默。"
+  },
+  "beside the point": {
+    "word": "beside the point",
+    "phonetic": "/bɪˈsaɪd ðə pɔɪnt/",
+    "cn": "phr. 不切题，无关紧要，不是重点",
+    "explanation": "用于反驳对方提出的技术性细节，表示“那不是关键所在、偏离重点了”。本集原句：“That's beside the point.”",
+    "situation": "利亚姆一针见血地指出米尔科维奇家以前住得就离这儿只有五分钟路程，弗兰克被戳穿排外逻辑后强词夺理，直接一句“那不重要”敷衍过去。"
+  },
+  "cut and run": {
+    "word": "cut and run",
+    "phonetic": "/kʌt ənd rʌn/",
+    "cn": "idiom. 遇事溜之大吉，落荒而逃",
+    "explanation": "源于航海术语（危急时砍断锚缆扬帆逃生），现指在遇到麻烦或冲突时仓皇放弃、逃跑退缩。本集原句：“We don't cut and run. That's not the Gallagher way.”",
+    "situation": "面对利亚姆反复提议搬家的理性建议，弗兰克大义凛然地拒绝，把死赖在原地与恶邻斗法拔高成加拉格家族“绝不临阵脱逃”的荣耀传统。"
+  },
+  "lowlife": {
+    "word": "lowlife",
+    "phonetic": "/ˈloʊlaɪf/",
+    "cn": "n. 底层渣滓，卑鄙无赖之徒",
+    "explanation": "美式口语中带强烈贬义的词，指道德败坏、游手好闲或混迹社会底层的流氓无赖。本集原句：“Otherwise, you're a grade-F lowlife like the rest of us.”",
+    "situation": "特里与利普隔街对峙，被激怒后毫不留情地撕下加拉格家的遮羞布，嘲讽利普一家除了比某些少数族裔稍微强点之外，本质上和米尔科维奇家一样都是F级底层混混。"
+  },
+  "dumpster fire": {
+    "word": "dumpster fire",
+    "phonetic": "/ˈdʌmpstər faɪər/",
+    "cn": "n. 彻底的烂摊子，惨不忍睹的灾难",
+    "explanation": "美式高频俚语，字面意思是“大型垃圾箱着火”，用来形容一团糟、完全失控且难看至极的局面或外表。本集原句：“...my kid looks like a... walking, talking dumpster fire?”",
+    "situation": "小弗兰妮把强力胶当发胶抹在头上，黛比急得四处找儿童假发无果，崩溃地向米奇抱怨女儿顶着这头造型在选美评委面前简直像个会走路的垃圾堆大火。"
+  },
+  "suit yourself": {
+    "word": "suit yourself",
+    "phonetic": "/suːt jʊrˈself/",
+    "cn": "phr. 随你便，你开心就好",
+    "explanation": "口语常用表达，当别人不听劝告或执意按自己想法行事时使用，常带有“随你吧，到时别后悔”的冷淡语气。本集原句：“If you're content to fall on the wrong side of history, suit yourself.”",
+    "situation": "伊恩与米奇拒绝加入加拉格对米尔科维奇的“战争”，利亚姆站在道德制高点上失望地丢下这句“随你便”，警告两人以后会遭到历史的严厉审判。"
+  },
+  "convicted felon": {
+    "word": "convicted felon",
+    "phonetic": "/kənˈvɪktɪd ˈfelən/",
+    "cn": "n. 被定罪的重刑犯",
+    "explanation": "在美国法律体系中，felon 指犯有重罪的人；一旦成为 convicted felon，便会丧失持枪权、部分投票权等公民权利。本集原句：“You're a convicted felon. Are you allowed to have a gun at all?”",
+    "situation": "伊恩看到米奇在擦一把没登记的真枪准备去押运现金，惊恐地提醒他作为有重罪前科的人，非法持枪被抓会直接滚回监狱。"
+  },
+  "make the cut": {
+    "word": "make the cut",
+    "phonetic": "/meɪk ðə kʌt/",
+    "cn": "phr. 入围，通过筛选，达到标准",
+    "explanation": "源于体育赛事（如高尔夫晋级线 cut）或选拔试镜，表示成功进入下一轮或符合要求（反义为 miss the cut）。本集原句：“I'm sorry you didn't make the cut for the contest and Gemma did.”",
+    "situation": "双胞胎女儿里只有杰玛入围“南区小美女”决赛，艾米落选后闹脾气不肯去现场，维（V）用现实又坚定的口吻安慰女儿接受竞争结果并去给妹妹加油。"
+  },
+  "silver lining": {
+    "word": "silver lining",
+    "phonetic": "/ˌsɪlvər ˈlaɪnɪŋ/",
+    "cn": "n. 黑暗中的一线光明，不幸中的万幸",
+    "explanation": "出自谚语“Every cloud has a silver lining”，指糟糕境遇中让人感到安慰的积极一面。本集原句：“I mean, there is one silver lining, though.”",
+    "situation": "伊恩安慰为邻居亲戚发愁的米奇，说虽然米尔科维奇家搬来隔壁很糟，但至少“一线慰藉”是两人现在算住在同一条街上当邻居了——结果却被告知米奇早就想搬走。"
+  },
+  "look the part": {
+    "word": "look the part",
+    "phonetic": "/lʊk ðə pɑːrt/",
+    "cn": "phr. 看起来像那么回事，装扮符合身份",
+    "matches": [
+      "looking the part",
+      "Look the part"
+    ],
+    "explanation": "指一个人的衣着、气场或外貌非常契合他所扮演的角色或从事的职业。本集原句：“All you need is your reputation as a Milkovich and a little help looking the part...” / “Look the part.”",
+    "situation": "伊恩不准米奇带真枪去押运大麻现金，硬塞给他一套夸张的特战战术背心装备，认为只要外形够唬人，别人就会以为他是特种部队狠角色而不敢招惹。"
+  },
+  "sky's the limit": {
+    "word": "sky's the limit",
+    "phonetic": "/skaɪz ðə ˈlɪmɪt/",
+    "cn": "idiom. 前途无量，没有上限，一切皆有可能",
+    "matches": [
+      "Sky's the limit"
+    ],
+    "explanation": "常见美式乐观习语，全句为 The sky's the limit，用来形容发展潜力、收入或机会无穷无尽。本集原句：“I get to transport drugs and money legally. Sky's the limit, bitch.”",
+    "situation": "米奇兴奋地畅想这份合法押运大麻与现金的差事能让自己赚大钱，自信满满地觉得前景不可限量，殊不知待会儿拿到手的现金才一千多块。"
+  },
+  "have a thing for": {
+    "word": "have a thing for",
+    "phonetic": "/hæv ə θɪŋ fɔːr/",
+    "cn": "phr. 对……有好感，迷恋，暗恋",
+    "matches": [
+      "has a thing for"
+    ],
+    "explanation": "地道美式口语，表示对某人产生爱慕或对某事物有特别偏好，语气比 love 更轻松随意。本集原句：“I think he definitely has a thing for you, right?”",
+    "situation": "马科斯去洗手间后，利普一眼看出这位老老师看塔米的眼神不对劲，怀疑他还暗恋着塔米，而塔米却故意装作没察觉，埋下后续两人爆发争吵的伏笔。"
+  },
+  "plant evidence": {
+    "word": "plant evidence",
+    "phonetic": "/plænt ˈevɪdəns/",
+    "cn": "phr. 栽赃陷害，伪造物证",
+    "matches": [
+      "Planting evidence"
+    ],
+    "explanation": "plant 在警匪语境中作动词表示“秘密安放、栽赃（毒品、武器等证据）”。本集原句：“What are you doing?” — “Planting evidence.”",
+    "situation": "突袭制毒窝点后，莉希把药片分别摆到几个压根没参与分拣的人面前以凑够重罪逮捕人数，面对新人卡尔的质疑，她毫无心理负担地直认自己在“栽赃”。"
+  },
+  "snitch": {
+    "word": "snitch",
+    "phonetic": "/snɪtʃ/",
+    "cn": "n./v. 告密者，线人；打小报告",
+    "explanation": "街头与口语高频俚语，既可作名词指“叛徒、告密鬼”，也可作动词（snitch on sb）表示“向警察或上级告密”。本集原句：“Well, think he's a snitch?”",
+    "situation": "毒贩索罗让卡尔抓话多的小弟特威斯特去顶罪，卡尔一听“话太多”就警觉地追问他是不是警察线人，结果索罗只是嫌特威斯特整天唠叨英剧太烦人。"
+  },
+  "spitball": {
+    "word": "spitball",
+    "phonetic": "/ˈspɪtbɔːl/",
+    "cn": "v. 随口提点子，快速头脑风暴",
+    "explanation": "原指把纸嚼湿团成纸球乱扔，在美式职场与口语中引申为“不管成熟与否，先随便抛出想法集思广益”。本集原句：“Let's spitball. Rapid fire. What do you got? No wrong answers.”",
+    "situation": "弗兰克主持“驱逐米尔科维奇作战会议”，鼓励凯夫和利亚姆大胆献策，结果利亚姆又提出“搬家”，立刻被弗兰克打破原则判为“错误答案”。"
+  },
+  "cut out the middleman": {
+    "word": "cut out the middleman",
+    "phonetic": "/kʌt aʊt ðə ˈmɪdlmæn/",
+    "cn": "idiom. 省去中间商，跳过中间环节",
+    "explanation": "原用于商业交易，口语中常用来调侃“不如直接自己动手一步到位”。本集原句：“Might as well just set ourselves on fire and cut out the middleman.”",
+    "situation": "凯夫提议雇人纵火烧掉米尔科维奇家房子，弗兰克嫌两家距离太近必然殃及池鱼，讽刺说那样还不如直接点着自己家房子，省得找中间人了。"
+  },
+  "stand a chance": {
+    "word": "stand a chance",
+    "phonetic": "/stænd ə tʃæns/",
+    "cn": "phr. 有希望，有胜算，有可能成功",
+    "explanation": "常用于否定或疑问句（not stand a chance），表示面对强大对手或困难时“还有没有机会胜出”。本集原句：“We won't stand a chance.” / “...how am I gonna stand a chance with the judges...”",
+    "situation": "先是黛比愁弗兰妮的造型在评委那儿毫无胜算；后来弗兰克一本正经地胡说臭虫和虱子在米尔科维奇家特训进化后反扑过来，加拉格家将毫无还手之力。"
+  },
+  "fixer-upper": {
+    "word": "fixer-upper",
+    "phonetic": "/ˌfɪksər ˈʌpər/",
+    "cn": "n. 急需修缮翻新的老旧房屋",
+    "explanation": "美式房地产口语高频词，指结构尚可但外表或内部破旧、买来后需要自己花功夫装修升值的房子。本集原句：“...I bet Tam-Tam remembers that first house I owned, that two-bedroom fixer-upper?”",
+    "situation": "早午餐席间，马科斯故意当着利普的面回忆当年塔米常去他那栋需要修缮的两居室，瞬间让利普察觉出两人过去超越普通师生的暧昧关系。"
+  },
+  "uptight": {
+    "word": "uptight",
+    "phonetic": "/ˌʌpˈtaɪt/",
+    "cn": "adj. 神经紧绷的，刻板较真的，古板的",
+    "explanation": "形容一个人容易焦虑紧张，或者在道德、规矩上过于严苛死板、放不开。本集原句：“People weren't so uptight back then.”",
+    "situation": "面对利普对高中女生频繁去老师家的质疑，马科斯轻描淡写地辩解“那个年代大家没那么神经敏感”，结果塔米一句“不过就是2010年”直接让现场气氛更加微妙。"
+  },
+  "on the same page": {
+    "word": "on the same page",
+    "phonetic": "/ɑːn ðə seɪm peɪdʒ/",
+    "cn": "phr. 想法一致，达成共识，步调统一",
+    "explanation": "美式商务与日常高频短语，源于大家翻看同一页书，表示各方在理解、目标或行动方案上完全一致。本集原句：“I'm glad we're on the same page.”",
+    "situation": "弗兰克跑去伊斯兰民族组织找黑人兄弟帮忙赶走“种族歧视者”，对方半开玩笑反问是不是要武力驱逐，弗兰克居然顺杆爬欢呼“很高兴我们达成共识”。"
+  },
+  "evict": {
+    "word": "evict",
+    "phonetic": "/ɪˈvɪkt/",
+    "cn": "v. （房东或法律强制）驱逐，赶走（房客）",
+    "matches": [
+      "evictin'"
+    ],
+    "explanation": "正式及日常租房语境常见词，指房东依法解除租约并把不交租或惹麻烦的住户赶出门（名词为 eviction）。本集原句：“...try to convince her to evict them.”",
+    "situation": "伊斯兰民族组织一听名字是米尔科维奇立马溜走后，弗兰克和利亚姆只好改弦更张，打算溜进屋内收集虐待老人的证据，劝说房东麦柯迪太太把他们赶出去。"
+  },
+  "do the trick": {
+    "word": "do the trick",
+    "phonetic": "/duː ðə trɪk/",
+    "cn": "idiom. 奏效，管用，达到预期效果",
+    "explanation": "非常地道的口语表达，指某件物品、方法或行动刚好能解决当前问题并产生想要的效果。本集原句：“I think I know what might do the trick.”",
+    "situation": "弗兰克和利亚姆琢磨用什么能把米尔科维奇一家全引到前院好让利亚姆从后门溜进去，弗兰克灵机一动去换跑鞋，准备拿烧传单当诱饵。"
+  },
+  "heads-up": {
+    "word": "heads-up",
+    "phonetic": "/ˌhedz ˈʌp/",
+    "cn": "n. 提前通知，事先提醒，预警",
+    "explanation": "常见搭配为 give someone a heads-up，指在重要或尴尬的事情发生前，先给对方透个底打个招呼。本集原句：“You couldn't have given me a heads-up before brunch?”",
+    "situation": "早午餐结束后利普一路沉默，回家后终于爆发，质问塔米既然高中时跟老师谈过恋爱睡过觉，为什么见面前不先给自己提个醒，害自己在餐桌上像个傻瓜。"
+  },
+  "sabotage": {
+    "word": "sabotage",
+    "phonetic": "/ˈsæbətɑːʒ/",
+    "cn": "v./n. 暗中破坏，蓄意拆台，搞垮",
+    "explanation": "原指战时或工业上的蓄意破坏，现广泛用于日常口语，指暗地里使绊子毁掉别人的机会、计划或成功。本集原句：“It feels like you're trying to sabotage Franny.”",
+    "situation": "在选美台下，维（V）突然起身提醒评委弗兰妮的才艺时间早已超时98秒，导致她被叫停，黛比当场愤怒质问维是不是故意想毁掉弗兰妮的比赛。"
+  },
+  "going rate": {
+    "word": "going rate",
+    "phonetic": "/ˈɡoʊɪŋ reɪt/",
+    "cn": "n. 市价，行价，通行标准报酬",
+    "matches": [
+      "Going rate"
+    ],
+    "explanation": "指当前市场上对某项服务、商品或人工普遍认可的标准价格。本集原句：“Going rate is a grand a day.”",
+    "situation": "大麻种植屋的老板误以为身穿全套战术装备的伊恩和米奇是前海豹突击队退伍军人，急缺专业安保人手的他爽快开出“一天一千美元”的行价聘请两人。"
+  },
+  "gentrifier": {
+    "word": "gentrifier",
+    "phonetic": "/ˈdʒentrɪfaɪər/",
+    "cn": "n. （带动社区高档化的）外来中产阶级迁入者",
+    "matches": [
+      "gentrifiers"
+    ],
+    "explanation": "源自 gentrification（城市绅士化/高档化），指搬入原本工薪或弱势群体聚居区、推高房价并改变社区文化的外来中产阶层。本集原句：“They see all these gentrifiers as a way of making more money.”",
+    "situation": "选美赛后，詹金斯市议员私下向维（V）解释，商会把冠军颁给叙利亚小女孩是为了迎合不断涌入南区的新中产和商业利益，而不是真心代表老南区。"
+  },
+  "sob story": {
+    "word": "sob story",
+    "phonetic": "/ˈsɑːb stɔːri/",
+    "cn": "n. 博人同情的悲惨故事，卖惨桥段",
+    "explanation": "带有明显调侃或讽刺意味的口语词，指刻意渲染凄惨身世以博取他人同情、好感或选票的故事。本集原句：“And that Syrian girl's sob story appeals to millennials and bleeding hearts.”",
+    "situation": "詹金斯市议员用冷酷的政治算计分析赛果，直言叙利亚小女孩的悲情身世正好戳中年轻千禧一代和同情心泛滥者的软肋，能帮商会赚足好感。"
+  },
+  "bleeding heart": {
+    "word": "bleeding heart",
+    "phonetic": "/ˌbliːdɪŋ ˈhɑːrt/",
+    "cn": "n./adj. 同情心过度泛滥的人，圣母（带贬义）",
+    "matches": [
+      "bleeding hearts"
+    ],
+    "explanation": "美式政治与社会评论中的常见俚语（常含贬义或自嘲），指对弱势群体或社会问题过度感伤、缺乏现实判断的理想主义同情者。本集原句：“...appeals to millennials and bleeding hearts.”",
+    "situation": "市议员在拉拢维（V）时毫不避讳地讽刺那些容易被悲情故事打动的自由派“圣母”，顺便把维塑造成真正接地气、能动员草根选民的本地人才。"
+  },
+  "bite the hand that feeds": {
+    "word": "bite the hand that feeds",
+    "phonetic": "/baɪt ðə hænd ðæt fiːdz/",
+    "cn": "idiom. 恩将仇报，砸自己金主的锅",
+    "matches": [
+      "bite the hand that feeds me"
+    ],
+    "explanation": "完整谚语为 bite the hand that feeds you，比喻忘恩负义地得罪或伤害给自己提供资金、支持或生计的人。本集原句：“Can't bite the hand that feeds me, but... I could use you.”",
+    "situation": "詹金斯市议员坦白商会是自己连任竞选的金主，所以嘴上不能得罪金主，但同时向维（V）抛出橄榄枝，想把她招募进芝加哥民主党团队。"
+  },
+  "pick your brain": {
+    "word": "pick your brain",
+    "phonetic": "/pɪk jʊr breɪn/",
+    "cn": "idiom. 向某人请教，讨教点子和看法",
+    "explanation": "非常地道且礼貌的美式职场与社交用语（pick someone's brain），意思是向内行或有洞察力的人询问意见、获取思路。本集原句：“I'd love to pick your brain sometime, get your opinion on local issues...”",
+    "situation": "看中维（V）在选美台上的激情演讲与感染力后，市议员礼貌地留下邀约，表示改天想找她聊聊本地议题并给她提供从政参与机会。"
+  },
+  "daddy issues": {
+    "word": "daddy issues",
+    "phonetic": "/ˈdædi ˌɪʃuːz/",
+    "cn": "n. 恋父情结，因父爱缺失导致的情感问题",
+    "explanation": "美式流行文化与日常吐槽高频词，指一个人在成长过程中因父亲缺位或缺乏关注，导致成年后在感情中极度渴求年长男性认可或陷入不健康关系。本集原句：“It's gotta be, what... daddy issues?”",
+    "situation": "看到马科斯的新未婚妻竟然是17岁高中生后，塔米先是矢口否认自己有恋父情结，随后在自述童年缺失后猛然惊醒，崩溃大喊自己当年确实缺爱才被恋童癖老师耍了。"
+  },
+  "thrown for a loop": {
+    "word": "thrown for a loop",
+    "phonetic": "/θroʊn fɔːr ə luːp/",
+    "cn": "idiom. 震惊不已，被打得措手不及，陷入混乱",
+    "explanation": "常用被动或连系动词搭配 throw someone for a loop，形容突如其来的打击或变故让人晕头转向、不知所措。本集原句：“...when my mom died, we all got thrown for a loop.”",
+    "situation": "塔米回顾家庭变故，承认母亲去世那年全家都深受打击、彻底乱了阵脚，也正是那段混乱时期让她倍感孤独，给了马科斯可乘之机。"
+  },
+  "take the reins": {
+    "word": "take the reins",
+    "phonetic": "/teɪk ðə reɪnz/",
+    "cn": "idiom. 掌舵，挑起大梁，接管控制权",
+    "matches": [
+      "took the reins"
+    ],
+    "explanation": "源自骑马握紧缰绳（reins），比喻在家庭、公司或局势中接过主导权并承担起责任。本集原句：“And Cami, she took the reins and she went from being my big sister to de facto mom...”",
+    "situation": "塔米向利普倾诉母亲过世后家里角色的变化：大姐卡米挑起家庭重担成了事实上的妈妈，父亲把全副心思扑在小妹科莉身上，而夹在中间的自己只能独自渴望关注。"
+  },
+  "want no smoke": {
+    "word": "want no smoke",
+    "phonetic": "/wɑːnt noʊ smoʊk/",
+    "cn": "phr. 不想惹麻烦，不想起冲突（非裔美语/街头俚语）",
+    "explanation": "smoke 在美式街头俚语中指“冲突、火拼、麻烦事”；I don't want no smoke 运用双重否定强调“我不想惹事，别找我麻烦”。本集原句：“I don't want no smoke. Po-po, go away.”",
+    "situation": "大结局前，卡尔穿着警服再次靠近街角，先前被莉希狠狠羞辱并脱衣逮捕过的琼小姐惊恐万分，赶紧摆手求绕过，表示自己绝对安分守己不想再起冲突。"
+  }
+}

@@ -1,0 +1,336 @@
+{
+  "dementia": {
+    "word": "dementia",
+    "phonetic": "/dɪˈmenʃə/",
+    "cn": "n. 痴呆症，失智症",
+    "explanation": "医学术语，指因脑部疾病或长期损伤导致的记忆力、思维和认知能力退化，常见搭配 senile dementia（老年痴呆）和本集核心词 alcoholic dementia（酒精性痴呆）。剧中医生解释病因时说 \"arrived at a diagnosis of alcoholic dementia.\"（得出的诊断结果是酒精性痴呆），修女院戏份中也提到 \"Sister Cecilia had dementia and a colorful vocabulary.\"（塞西莉亚修女得了痴呆，还爱满嘴脏话）。",
+    "situation": "本集贯穿全集的暗线与泪点。弗兰克一早起床在客厅茫然呼唤早已离开的菲奥娜，后来在利亚姆学校的改名演讲上突然忘词并当众脱衣，被卡尔紧急送往急诊室。医生随后告知加拉格子女，弗兰克几周前已被确诊酒精性痴呆，他的大脑正因几十年酗酒而逐步失灵。"
+  },
+  "poke around": {
+    "word": "poke around",
+    "phonetic": "/poʊk əˈraʊnd/",
+    "cn": "phr.v. 四处打探，暗中翻查",
+    "explanation": "口语高频动词短语，字面是“到处戳一戳”，引申为怀着好奇或调查目的在某处四处翻找、打探消息，常带有未获允许或暗中搜寻的意味。剧中利普拒绝把偷来的摩托零件放进米奇车库时说 \"Yeah, they might come pokin' around.\"（警察可能会来这一带打探）。",
+    "situation": "利普和布拉德刚洗劫了“生而自由”摩托店，米奇提议把赃物藏起来慢慢卖，利普冷静否决了使用自己家车库的想法，提醒米奇那里是警察最先怀疑的地方，随时可能上门查探。",
+    "matches": ["pokin' around"]
+  },
+  "break into": {
+    "word": "break into",
+    "phonetic": "/breɪk ˈɪntuː/",
+    "cn": "phr.v. 非法闯入，破门行窃",
+    "explanation": "指强行撬门、砸窗进入建筑物或汽车（多为盗窃或非法入侵），比单纯的 enter 带有明显的破坏与违法色彩；也可表示“突然开始（大笑、哭泣、奔跑）”，如 break into tears。剧中台词 \"Hey, did you hear Born Free got broken into last-- -\"（你听说“生而自由”昨晚被人闯空门了吗）用了被动语态。",
+    "situation": "早饭时塔米刚随口提起利普原来的车行“生而自由”昨晚遭了贼，利普便不再隐瞒，当场向她坦白这是自己和布拉德干的，瞬间引发塔米对入狱风险的激烈质问。",
+    "matches": ["broken into"]
+  },
+  "run out on": {
+    "word": "run out on",
+    "phonetic": "/rʌn aʊt ɑːn/",
+    "cn": "phr.v. 抛弃，撂挑子一走了之",
+    "explanation": "典型美式口语短语，指在别人最需要你或面对共同责任时突然不辞而别、弃之不顾，比 abandon 更口语、怨怼语气更强。剧中黛比质问桑迪 \"You ran out on people who needed you\"（你抛弃了那些需要你的人），桑迪随即反击 \"Monica ran out on you, and now the rest of them wanna run out on you too.\"（莫妮卡抛弃了你，现在其他家人也想抛弃你）。",
+    "situation": "黛比得知女友桑迪年少时生过一个儿子普林斯却把孩子和丈夫留在家里自己离开，情绪彻底爆发，指责桑迪逃避责任；桑迪则一针见血地反唇相讥，点破黛比只是害怕重演被生母莫妮卡和家人抛弃的旧痛。",
+    "matches": ["ran out on"]
+  },
+  "abandonment": {
+    "word": "abandonment",
+    "phonetic": "/əˈbændənmənt/",
+    "cn": "n. 抛弃，遗弃；放任",
+    "explanation": "由动词 abandon 派生而来，心理与情感语境中高频使用搭配 abandonment issues（被抛弃心理阴影/创伤），指因早年被亲人遗弃而在亲密关系中产生极度焦虑或控制欲。剧中桑迪对黛比说 \"You are piling all your abandonment issues on me.\"（你把你被抛弃的情结全发泄在我身上了）。",
+    "situation": "两人在家里爆发激烈争吵。桑迪不愿背锅，直接用这个心理学高频词回击黛比，指出黛比真正愤怒的根源是自己多年来被母亲抛弃、又担心家人散伙的不安全感。"
+  },
+  "interrogation": {
+    "word": "interrogation",
+    "phonetic": "/ɪnˌterəˈɡeɪʃn/",
+    "cn": "n. 审讯，盘问",
+    "explanation": "警匪剧与新闻报道核心词，指警方、军方等对嫌疑人进行严厉、正式且反复追问的审讯（比 questioning 语气更强、压迫感更重），常见搭配 hold up under interrogation（在审讯中扛住不招）、interrogation room（审讯室）。剧中伊恩安慰黛比 \"He can handle an interrogation.\"（他应付审问没问题的），后来利普又反问 \"Think he can hold up under an interrogation?\"（你觉得他能撑过警察的盘问吗）。",
+    "situation": "先是利普被警探带去问话，家人们聚在厨房讨论他能否过关，伊恩笑着宽慰说利普经验丰富不会露馅；后半段警方转而传唤布拉德，利普深知布拉德胆小脆弱，急忙赶到警局外打算先把他拦下来。"
+  },
+  "grease the wheels": {
+    "word": "grease the wheels",
+    "phonetic": "/ɡriːs ðə wiːlz/",
+    "cn": "idiom. 疏通关系，打点润滑使事情顺利",
+    "explanation": "生动的美式习语，字面是“给车轮上润滑油”，引申为通过人情、便利或贿赂来加快流程、摆平障碍，常见完整版为 grease the wheels of...。剧中卡尔回应塔米时说 \"When I get in, I'm gonna try to grease the wheels of justice.\"（等我进警局就试试疏通一下司法关系）。",
+    "situation": "塔米嫌卡尔既然当了警察就该用特权把利普保释出来，刚入警不久的卡尔一本正经地打趣道，等他回局里会去替哥们儿“润滑一下正义的齿轮”。"
+  },
+  "drama queen": {
+    "word": "drama queen",
+    "phonetic": "/ˈdrɑːmə kwiːn/",
+    "cn": "n. 戏精，爱小题大做的人",
+    "explanation": "美式日常口语极高频俚语，不分男女皆可使用，用来吐槽某人情绪反应过度、爱把小事闹得惊天动地。剧中米奇看着墙上的大窟窿对伊恩吐槽 \"Your brother's a fuckin' drama queen, man.\"（你哥简直就是个戏精）。",
+    "situation": "利普心烦意乱之下抄起大锤把房子内墙砸了个大洞。米奇早上过来后对着墙壁一脸无语，调侃利普想翻新房子直说就行，没必要搞得这么戏剧化。"
+  },
+  "cancel": {
+    "word": "cancel",
+    "phonetic": "/ˈkænsl/",
+    "cn": "v. 取消，作废；【俚】公开抵制、封杀",
+    "explanation": "本集标题核心词，兼具传统义与当代网络社会义：除了日常表示取消活动、预约（cancel a wedding/flight），在美式当代口语中还可指因某人有失德言行而对其进行舆论声讨与“社会性封杀”。剧中利亚姆解释学校改名原因时说 \"He's canceled.\"（他被抵制了），弗兰克反驳 \"Canceled? You can't cancel history.\"（封杀？历史是没法取消的）；后来凯文也提到 \"they cancelled everything 'cause of the shutdown?\"（因为停摆他们把所有登记全取消了）。",
+    "situation": "利亚姆的学校因前众议院议长丹尼斯·哈斯特涉性侵丑闻而决定撤掉以其命名的校名，餐桌上顿时掀起代际冲突；同一词也照应了凯文与维罗妮卡因市政厅停摆被迫取消婚礼登记的波折。",
+    "matches": ["canceled", "cancelled"]
+  },
+  "cancel culture": {
+    "word": "cancel culture",
+    "phonetic": "/ˈkænsl ˈkʌltʃər/",
+    "cn": "n. 取消文化，抵制文化",
+    "explanation": "当代美国社会政治讨论中最具争议的高频热词之一，指公众或社交媒体集体抵制、撤换被认为发表不当言论或有劣迹的名人、机构或作品的现象。剧中弗兰克质问校长 \"Doesn't cancel culture have a statute of limitations?\"（取消文化难道没有追诉时效吗？）。",
+    "situation": "弗兰克冲进学校办公室替几十年前犯事的前政客辩护，把学校撤掉哈斯特校名的决定上纲上线成“取消文化”的迫害，还荒诞地要求给舆论抵制加上“法律时效”。"
+  },
+  "political correctness": {
+    "word": "political correctness",
+    "phonetic": "/pəˈlɪtɪkl kəˈrektnəs/",
+    "cn": "n. 政治正确",
+    "explanation": "指在语言、政策和公共表达上刻意避免冒犯特定群体（如少数族裔、性别群体等），常缩写为 PC（如剧中同场出现的 PC police 政治正确警察，以及形容词形式 politically correct）。剧中弗兰克抱怨 \"Political correctness is gonna kill this country.\"（政治正确早晚会毁了这个国家）。",
+    "situation": "听到利亚姆学校要因为丑闻更换校名，向来反建制、爱抬杠的弗兰克立马抓住机会大放厥词，指责所谓的“政治正确”正在抹杀历史和传统。"
+  },
+  "stand by": {
+    "word": "stand by",
+    "phonetic": "/stænd baɪ/",
+    "cn": "phr.v. 袖手旁观；待命；支持",
+    "explanation": "多义高频短语：作“站在旁边什么都不做”时常与 can't/won't just 连用，表示“无法袖手旁观”；另有“随时待命（stand by for orders）”和“坚定支持某人（stand by someone）”之意。剧中弗兰克慷慨陈词 \"I don't think I can just stand by while the PC police erase his legacy.\"（我觉得我不能袖手旁观，任由政治正确警察抹掉他的遗产）。",
+    "situation": "饭桌上其余人根本懒得理会弗兰克的谬论，只有弗兰克自己越演越投入，摆出一副要为南区老牌政客挺身而出的卫道士架势。"
+  },
+  "die on this hill": {
+    "word": "die on this hill",
+    "phonetic": "/daɪ ɑːn ðɪs hɪl/",
+    "cn": "idiom. 死扛到底，为某事誓死捍卫",
+    "explanation": "极具画面感的美式习语（原型常作 a hill to die on），源自军事上死守高地阵地的典故，如今多用于辩论或固执己见时，吐槽或宣称某人非要为某件（往往不值得的）事死磕到底。剧中米奇质问 \"This is the hill you wanna die on, Frank?\"（你就非要为了这事死扛到底吗，弗兰克？），弗兰克回嘴 \"I'll die on this hill.\"（我愿意誓死捍卫它）。",
+    "situation": "弗兰克居然一本正经地替性侵儿童的前众议院议长狡辩，连向来混不吝的米奇都听不下去了，不可置信地反问他难道真打算为个恋童癖死磕到底，弗兰克却固执地接下话茬。"
+  },
+  "turn a blind eye": {
+    "word": "turn a blind eye",
+    "phonetic": "/tɜːrn ə blaɪnd aɪ/",
+    "cn": "idiom. 睁一只眼闭一只眼，假装没看见",
+    "explanation": "英语经典习语，指明知有问题或有不合规矩的事情发生却故意装作看不见、不予追究，常接介词 to（turn a blind eye to something）。剧中凯文对赖床的维罗妮卡说 \"I even turned a blind eye when you moved from the bed to the couch and slept some more.\"（连你从床上挪到沙发接着睡，我都装作没看见）。",
+    "situation": "维罗妮卡因母亲要搬去路易维尔而陷入消沉，早晨起不来床。凯文来客厅哄她去开酒吧，言语中既透着纵容体贴，又带着一点逗她开心的调侃。",
+    "matches": ["turned a blind eye"]
+  },
+  "crash": {
+    "word": "crash",
+    "phonetic": "/kræʃ/",
+    "cn": "v. 【口】借宿，临时凑合睡一晚；坠毁，崩溃",
+    "explanation": "除了常见的“撞车、电脑死机”，在美式日常口语中 crash 极常用来表示“在朋友家沙发或房间临时借宿一宿”（如 crash at your place / crash on the couch），语气非常随性，比 stay over 更口语。剧中黛比对新认识的女老板说 \"Thanks for letting me crash, by the way.\"（顺便谢谢你昨晚让我借宿）。",
+    "situation": "黛比跟桑迪闹翻后不愿回家，在酒吧女老板家客厅睡了一晚，第二天醒来边揉眼睛边向对方道谢，并不好意思自己占了人家的床。"
+  },
+  "vouch for": {
+    "word": "vouch for",
+    "phonetic": "/vaʊtʃ fɔːr/",
+    "cn": "phr.v. 为……作证，担保，保证",
+    "explanation": "高频实用动词短语，既可用于刑事案件中替人证明不在场或清白，也可用于职场、租房或推荐朋友时担保某人靠谱（I can vouch for him）。剧中利普对警探说 \"See, I was at home with my lady and my kid. All right? She'll vouch for me.\"（案发时我跟老婆孩子待在家里，她会替我作证的）。",
+    "situation": "警探把利普叫进警局问话，试图套出摩托车失窃案的线索。利普面不改色地编造自己整晚居家带娃的不在场证明，并拉上塔米给自己背书。"
+  },
+  "behind schedule": {
+    "word": "behind schedule",
+    "phonetic": "/bɪˈhaɪnd ˈskedʒuːl/",
+    "cn": "phr. 进度落后，晚点，比原计划慢",
+    "explanation": "职场与日常高频介词短语，反义词为 ahead of schedule（提前），刚好按计划则用 on schedule。剧中伊恩催促米奇时说 \"We're behind schedule, and we have to wrap up early for Liam's thing.\"（我们已经落后于时间表了，而且还得早点收工赶去利亚姆学校的活动）。",
+    "situation": "刚接回家的特里把排泄袋弄漏了，满屋狼藉。伊恩虽然心急如焚，但更清楚当天还有一堆送货单要跑，而且下午必须准时去利亚姆学校捧场。"
+  },
+  "wrap up": {
+    "word": "wrap up",
+    "phonetic": "/ræp ʌp/",
+    "cn": "phr.v. 收尾，结束（工作/会议/活动）",
+    "explanation": "原义是“把东西包起来”，在工作与生活中极常指“把某件事圆满收尾、赶快结束”，如 wrap up a meeting / wrap things up。剧中伊恩对米奇说 \"and we have to wrap up early for Liam's thing.\"（而且我们得早点收工去利亚姆那儿）。",
+    "situation": "伊恩和米奇既要照顾生活无法自理的父亲特里，又要跑大麻运输生意，还得兼顾弟弟利亚姆的学校改名竞赛，时间排得严丝合缝，伊恩只能不断催米奇抓紧干活。"
+  },
+  "perp": {
+    "word": "perp",
+    "phonetic": "/pɜːrp/",
+    "cn": "n. 【俚】犯罪嫌疑人，作案者",
+    "explanation": "perpetrator（作案人、行凶者）的缩略词，是美国警察和美剧刑侦台词里的绝对高频词（常见词组 perp walk 指嫌疑人被押解走过媒体镜头前）。剧中女警同事在电脑前问卡尔 \"Sure. What's the name of the perp?\"（当然，那个嫌疑犯叫什么名字？）。",
+    "situation": "卡尔偷偷回警局找熟识的女警查最近一桩案子的逮捕记录，女警二话不说打开内网系统配合他，直到听到嫌犯名字居然是“菲利普·加拉格”才笑着调侃起这个菜鸟同事。"
+  },
+  "rookie": {
+    "word": "rookie",
+    "phonetic": "/ˈrʊki/",
+    "cn": "n. 新人，菜鸟，新入职警察（或球员）",
+    "explanation": "最初源自美军和体育界（如 NBA Rookie of the Year 最佳新秀），现广泛用于职场和警界指刚入行、缺乏经验的新手，带有调侃或前辈对晚辈的称呼感。剧中女警调侃卡尔 \"Rookie, are you really asking me to break every protocol in the book\"（小菜鸟，你真要我打破警局所有规章吗），后来卡尔也疑惑 \"out of all the rookies in the city, why pick me?\"（全市那么多新警，为什么偏偏选中我？）。",
+    "situation": "刚穿上警服没多久的卡尔在本集先是被警局女前辈当成菜鸟逗弄，随后又被两位老油条风纪组警探挑中当“听话工具人”，还被对方夸作最容易哄骗的新人。",
+    "matches": ["rookies"]
+  },
+  "perk": {
+    "word": "perk",
+    "phonetic": "/pɜːrk/",
+    "cn": "n. 工作带来的额外福利、油水、便利",
+    "explanation": "perquisite 的缩写，通常用复数形式，指除了基本工资之外因职位或身份享有的各种额外好处，如免费咖啡、公车接送，或美剧里常见的微妙灰色便利（one of the perks of the job）。剧中女警笑称 \"One of the perks of the job.\"（也算这份工作的福利之一吧）。",
+    "situation": "女警先一本正经地吓唬卡尔说他这是诱导自己违纪干涉调查，见卡尔紧张起来才哈哈大笑，坦承自己平时也常拿警局系统查东查西，顺手帮他查到了搜查令消息。",
+    "matches": ["perks"]
+  },
+  "warrant": {
+    "word": "warrant",
+    "phonetic": "/ˈwɔːrənt/",
+    "cn": "n. 搜查令，逮捕令；v. 使有必要，值得",
+    "explanation": "美剧罪案线核心词汇，常见搭配 search warrant（搜查令）、arrest warrant（逮捕令）以及 seek/issue a warrant（申请/签发搜查令）。剧中女警告诉卡尔 \"but they are seeking a warrant for his house.\"（但他们在申请搜查他房子的令状了），随后警方持证上门宣告 \"Philip Gallagher, we have a warrant to search the premises.\"（我们有搜查令要搜查这处房屋）。",
+    "situation": "女警透露警方正在等法官签字搜查利普家，卡尔赶紧通风报信，这才让利普和塔米赶在警察真正持搜查令破门而入之前把所有摩托赃物箱子转移走。"
+  },
+  "vice": {
+    "word": "vice",
+    "phonetic": "/vaɪs/",
+    "cn": "n. 【警】风纪组（专管黄赌毒）；恶习，不道德行为",
+    "explanation": "原义指“恶习、堕落”（与 virtue 美德相对），在美国警局体系中专门指代打击卖淫、赌博、毒品等犯罪的“风纪科/风化组”（Vice Squad / Vice Unit）。剧中女警长对卡尔宣布 \"You're with Vice now.\"（你现在归风纪组管了），扣押场管理员也打招呼 \"If it isn't my favorite vice detectives.\"（这不是我最爱的风化组警探吗）。",
+    "situation": "因为“卡尔诅咒”（所有带过他的培训官都会莫名受伤），没人再敢接收卡尔，警长索性把他塞进风纪组；卡尔起初还兴奋地觉得风纪组酷毙了，结果很快发现新搭档竟是吃黑钱的老油条。"
+  },
+  "dumpster fire": {
+    "word": "dumpster fire",
+    "phonetic": "/ˈdʌmpstər ˈfaɪər/",
+    "cn": "n. 【俚】一团糟的局面，彻底的灾难",
+    "explanation": "当代美式口语超级高频俚语，字面是“着了火的大垃圾箱”（又臭又乱还失控），用来极其形象地形容某人的生活、项目或一场活动彻底失控、一塌糊涂。剧中黛比对着衣柜自嘲 \"My life might be a dumpster fire, but it doesn't mean I can't look good.\"（我的生活或许已经烂成一团糟了，但不代表我不能打扮得好看点）。",
+    "situation": "刚跟桑迪吵崩、心里憋着一肚子火的黛比准备跟酒吧女老板一起去上班，坚持要借对方前女友留下的漂亮衣服穿，借此给自己提气。"
+  },
+  "statute of limitations": {
+    "word": "statute of limitations",
+    "phonetic": "/ˈstætʃuːt əv ˌlɪmɪˈteɪʃnz/",
+    "cn": "n. 【法】诉讼时效，追诉期限",
+    "explanation": "法律高频术语，指犯罪发生或债权成立后法律规定可以提起诉讼或追究刑事责任的最长期限；日常口语中常被用来幽默地表示“这陈年旧账都过去这么久了，早该翻篇了”。剧中弗兰克质问 \"Doesn't cancel culture have a statute of limitations?\"（取消文化难道没有诉讼时效吗？）。",
+    "situation": "在利亚姆学校办公室里，弗兰克极力淡化前政客哈斯特几十年前犯下的性侵恶行，硬把法律上的追诉期概念套用到公共道德谴责上，引来校长一阵无奈。"
+  },
+  "alumnus": {
+    "word": "alumnus",
+    "phonetic": "/əˈlʌmnəs/",
+    "cn": "n. （男）校友，毕业生（复数 alumni）",
+    "explanation": "源自拉丁语，单复数与性别变化在英语中十分典型：单数阳性/泛指用 alumnus，复数群体用 alumni（/əˈlʌmnaɪ/，也常泛指全体校友），单数女性为 alumna；口语常简称为 alum。剧中校长说 \"so the contest has been limited to current students and alumni.\"（比赛仅限于在校学生和校友参加），弗兰克立刻接茬 \"I'm an alumnus!\"（我就是这儿毕业的校友！）。",
+    "situation": "弗兰克原本恼火学校把改名权交给“蠢小孩”，一听校友也能参赛，立刻骄傲地亮出自己1968届老校友身份，盘算着拿自己的姓氏“加拉格”去赢得改名权。"
+  },
+  "on the house": {
+    "word": "on the house",
+    "phonetic": "/ɑːn ðə haʊs/",
+    "cn": "idiom. 由店家请客，免费的",
+    "explanation": "酒吧、餐厅最常见地道习语，这里的 house 指“店方、老板”（如 house wine 店酒），drinks on the house 即“酒水算店里的，免费招待”。剧中黛比试探着提议 \"How 'bout some shots on the house?\"（不如免费请他们喝几杯？），女老板果断拒绝 \"On the house? No. I can do Happy Hour price in honor of the birthday boy.\"（免费？不行，看在寿星的份上我可以给他们打折）。",
+    "situation": "黛比帮刚认识的女老板在酒吧招呼客人，遇到两位借口过生日想蹭酒的男顾客，热情顺着对方的话想送免费酒，却被精明务实的女老板当场拦住。"
+  },
+  "on the clock": {
+    "word": "on the clock",
+    "phonetic": "/ɑːn ðə klɑːk/",
+    "cn": "idiom. 在上班，在当班期间",
+    "explanation": "源于工人上下班打卡计时（punch the clock），表示“正在工作时间内、拿钱干活的时候”；反义表达是 off the clock（下班后、非工作时间）。剧中两位男客人邀约一起喝一杯，酒吧女老板礼貌推辞 \"I'm on the clock.\"（我在上班呢）。",
+    "situation": "面对客人起哄喝酒，酒吧女老板维持职业分寸拒绝饮酒，而感情受挫正想买醉发泄的黛比则完全顾不上规矩，直接招呼酒保“满上”。"
+  },
+  "empty-handed": {
+    "word": "empty-handed",
+    "phonetic": "/ˌempti ˈhændɪd/",
+    "cn": "adj./adv. 空手而归的，一无所获的",
+    "explanation": "实用复合形容词/副词，最经典搭配就是 come up empty-handed（扑了个空、查无所获）或 leave empty-handed（空手离开）。剧中利普对赶回家查看情况的塔米演戏说 \"Checked the whole house. But came up empty-handed, 'cause... I didn't do it.\"（他们把整栋房子搜了一遍，但什么也没找到，因为……真不是我干的）。",
+    "situation": "警方持搜查令扑了个空后，利普特意当着在场人员的面摊手装无辜，顺便在塔米面前轻松过关——殊不知此时赃物正藏在塔米老爸的地下室里。"
+  },
+  "vibe": {
+    "word": "vibe",
+    "phonetic": "/vaɪb/",
+    "cn": "n. 氛围，气氛，感觉，情绪气场",
+    "explanation": "vibration 的缩写，现代美式口语出镜率极高，可指场所氛围（good vibes 好气氛）、人给你的直觉（get a weird vibe），常说 kill someone's vibe（扫某人的兴、破坏好心情）。剧中母亲对维罗妮卡说 \"Look, I'm excited about Louisville, and you killin' my vibe.\"（听着，我很期待去路易维尔，而你在扫我的兴）。",
+    "situation": "维罗妮卡嘴上说来帮母亲打包，实际上满腹怨气，舍不得母亲扔掉旧圣诞盘子、又抱怨母亲不愿谈心；母亲终于忍无可忍，直言自己对搬家新生活满怀期待，不愿被女儿的负面情绪拖累。"
+  },
+  "embezzle": {
+    "word": "embezzle",
+    "phonetic": "/ɪmˈbezl/",
+    "cn": "v. 挪用（公款），侵吞（托付的钱财）",
+    "explanation": "财经、新闻与法律高频动词，专指利用职务之便把经手管理的公款或公司资金占为己有，名词形式为 embezzlement（挪用公款罪）。剧中车辆扣押场管理员指着那辆道奇蝰蛇介绍 \"Belonged to a parks commissioner accused of embezzling city funds.\"（这辆车原属于一个被指控挪用市政府资金的公园管理局专员）。",
+    "situation": "风纪组老警察带卡尔去扣押车辆库挑好车当便衣座驾，卡尔一眼相中一辆拉风的道奇蝰蛇，结果得知前车主因贪污公款东窗事发、直接在前座吞枪自尽了，仪表盘上还留着痕迹。",
+    "matches": ["embezzling"]
+  },
+  "squirrel away": {
+    "word": "squirrel away",
+    "phonetic": "/ˈskwɜːrəl əˈweɪ/",
+    "cn": "phr.v. 悄悄藏起，偷偷攒下备用",
+    "explanation": "极其生动的美式动词短语，源自松鼠（squirrel）把坚果藏进树洞过冬的习性，指私下把钱、食物或好东西藏起来留作私用。剧中扣押场管理员讨好风纪组警察时说 \"I been able to squirrel away a few things for you gents.\"（我特地给二位爷偷偷藏了几件好东西）。",
+    "situation": "管理员趁查扣物品还没正式录入证物系统，私下替两名腐败的风纪组警探留着优质“战利品”，让卡尔见识到警局内部明目张胆的灰色利益链。"
+  },
+  "rub off on": {
+    "word": "rub off on",
+    "phonetic": "/rʌb ɔːf ɑːn/",
+    "cn": "phr.v. （习惯、性格等）潜移默化地影响、传染给某人",
+    "explanation": "地道高频口语短语，字面是“摩擦掉到某人身上”（像颜料蹭到别人身上一样），多用来形容某人的性格习惯、做事风格不知不觉影响了身边的人。剧中利普盯着塔米感叹 \"I guess this whole Gallagher thing is finally rubbin' off on ya.\"（看来加拉格家的行事作风终于传染给你了）。",
+    "situation": "平时总是循规蹈矩、为安全担忧的塔米，接到搜查令风声后竟果断把所有赃物转移到自己父亲家地下室，事后甚至觉得当罪犯很性感，让利普又惊又喜。",
+    "matches": ["rubbin' off on"]
+  },
+  "on autopilot": {
+    "word": "on autopilot",
+    "phonetic": "/ɑːn ˈɔːtoʊpaɪlət/",
+    "cn": "phr. 处于自动驾驶模式，全凭本能不假思索地行事",
+    "explanation": "源自飞机自动驾驶仪（autopilot），在日常英语中非常常用来形容人在极度熟练、疲惫或高度应激时，不用大脑细想就自动完成一连串动作（常见动词 go/run on autopilot）。剧中塔米描述自己转移赃物时的状态说 \"It was like something clicked in my brain, and I just went on autopilot.\"（就好像脑子里有个开关啪地打开了，我整个人直接开启自动驾驶模式）。",
+    "situation": "面对即将上门的警察，平时胆小怕事的塔米并没有慌乱犹豫，反而下意识动作麻利地搬空了所有赃物箱子，连她自己事后都有点不敢相信。"
+  },
+  "accessory after the fact": {
+    "word": "accessory after the fact",
+    "phonetic": "/əkˈsesəri ˈæftər ðə fækt/",
+    "cn": "n. 【法】事后从犯，事后包庇协助者",
+    "explanation": "英美刑法标准术语，指在他人实施犯罪行为之后，明知犯罪事实仍提供藏匿、转移赃物或销毁证据等协助的人；相对概念是 accessory before the fact（事前从犯）。剧中塔米问自己算不算同谋，利普准确科普道 \"Accessory after the fact.\"（事后从犯）。",
+    "situation": "刚刚帮利普成功躲过搜查的塔米兴奋又带点紧张地确认自己的法律地位，听到利普说出这个专业罪名后，竟觉得有种莫名的刺激感，两人随即在卧室燃起爱火。"
+  },
+  "out like a light": {
+    "word": "out like a light",
+    "phonetic": "/aʊt laɪk ə laɪt/",
+    "cn": "idiom. 睡得很死，瞬间陷入熟睡（或昏迷）",
+    "explanation": "极其地道的口语明喻，就像电灯开关“啪”地一按瞬间熄灭一样，形容人（尤指孩子或累极了的人）倒头就睡、睡得雷打不动。剧中塔米担心儿子，利普压低声音说 \"He's out like a light.\"（他睡得死沉死沉的）。",
+    "situation": "被涉案刺激撩拨得兴致大起的塔米顾忌小儿子弗莱德就在旁边，利普立刻打消她的顾虑，趁孩子熟睡拉着塔米亲热起来。"
+  },
+  "lowball": {
+    "word": "lowball",
+    "phonetic": "/ˈloʊbɔːl/",
+    "cn": "adj./v. 故意压得很低的（报价）；给……报极低价格",
+    "explanation": "商业谈判与日常砍价非常实用的美式口语词（源自棒球低球），指开出一个远低于市场合理水平的报价试探对方，常见搭配 lowball offer（压价报价）或动词 lowball someone。剧中常客妥协时说 \"I accept your lowball offer.\"（我接受你这个超低价条件）。",
+    "situation": "凯文想找酒吧常客帮忙把婚姻派对装饰挂满全场，只肯给两天免费啤酒；常客嫌活多想砍到一周免费啤酒，被凯文拿“科密特免费干”一威胁，只能吐槽着认栽。"
+  },
+  "crack": {
+    "word": "crack",
+    "phonetic": "/kræk/",
+    "cn": "v. （在审讯或压力下）心理防线崩溃，招供；裂开",
+    "explanation": "除了表示物理上的“裂开、敲碎”，在刑侦和心理博弈语境中是绝对核心动词，指嫌疑人在盘问、孤立或重压下撑不住而彻底交代（如 crack under pressure）。剧中利普接到电话后慌张地说 \"No, no, he's gonna crack.\"（不行，他一定会崩掉招供的）。",
+    "situation": "卡米哭着来电说警察传唤布拉德去问话，且布拉德出发前情绪已几近崩溃。利普深知布拉德绝对扛不住警方盘问，立刻叫上米奇开车冲去警局门口截人。"
+  },
+  "bottom line": {
+    "word": "bottom line",
+    "phonetic": "/ˈbɑːtəm laɪn/",
+    "cn": "n. 盈利底线，净收益；核心要点",
+    "explanation": "原指财务损益表最底下一行的“净利润”，在商业与日常英语中引申为两条核心用法：一是“最终收益/钱袋子”，二是“归根结底最关键的事（The bottom line is...）”。剧中黑警向卡尔解释为什么陷害合法大麻店：\"Because the legal weed is cutting into our bottom line.\"（因为合法大麻严重损害了我们的财路）。",
+    "situation": "卡尔亲眼看见两位风纪组老警探把街头掺了天使粉的大麻偷偷混进合法大麻药房的货里栽赃陷害，追问原因时，老警探毫不掩饰地算起了经济账。"
+  },
+  "kickback": {
+    "word": "kickback",
+    "phonetic": "/ˈkɪkbæk/",
+    "cn": "n. 回扣，私下分赃的贿赂款",
+    "explanation": "商业腐败与罪案报道核心词，指从不法交易或利益输送中私下“踢回来”给经办人的那部分贿金。剧中风纪组警探炫耀道 \"You know how much we make off of kickback in bribes from street dealers?\"（你知道我们从街头毒贩那儿收多少贿赂回扣吗？），接着摊牌问卡尔 \"You want some kickbacks?\"（你想不想拿回扣？）。",
+    "situation": "老警探直白告诉卡尔：合法店抢了街头毒贩生意，就等于断了警察收保护费和回扣的财路，那些黑钱可是给自己买了游艇，并直接逼问卡尔要不要同流合污。",
+    "matches": ["kickbacks"]
+  },
+  "frame": {
+    "word": "frame",
+    "phonetic": "/freɪm/",
+    "cn": "v. 栽赃陷害，诬陷；n. 框架",
+    "explanation": "刑侦剧必会动词，“给某人安上罪名框框”，即伪造证据陷害无辜者或合法机构（常见被动 be framed / get framed 被人做局陷害）。剧中黑警直言 \"We frame legal shops, we shut 'em down, we get more illegal weed back on the street.\"（我们陷害合法商店、让它们关门，就能让更多非法大麻重回街头）。",
+    "situation": "黑警把风纪组这一整套黑吃黑的运作机制赤裸裸地摊在卡尔面前，让原本以为自己进了酷炫大部门的卡尔彻底看清了现实。"
+  },
+  "come clean": {
+    "word": "come clean",
+    "phonetic": "/kʌm kliːn/",
+    "cn": "idiom. 坦白交代，自首，和盘托出",
+    "explanation": "高频地道习语，clean 在此表示“把心里藏着的脏事洗清”，即不再隐瞒、主动把真相或罪行交代出来（常接 about 或 with somebody）。剧中布拉德一边挣扎一边喊道 \"I wanna come clean, okay?\"（我想去坦白自首，好吗？）。",
+    "situation": "利普和米奇赶在布拉德踏进警局大门前把他强行塞进车里，结果恐惧感已经彻底吞噬了布拉德，他崩溃哭喊着只想把赃物还回去、换个坦白从宽。"
+  },
+  "busted": {
+    "word": "busted",
+    "phonetic": "/ˈbʌstɪd/",
+    "cn": "adj. 【俚】被逮捕的，被抓现行的；坏掉的",
+    "explanation": "极其常见的美式俚语，get busted 意为“东窗事发被警察抓获”，也可在日常语境中指孩子干坏事被抓包，或东西坏了（The TV is busted）。剧中塔米厉声说 \"No! No, because he is gonna get everyone busted.\"（不行！因为他会让所有人全被抓进去的）。",
+    "situation": "塔米此时已经被彻底拉下水，面对利普质疑她建议“解决布拉德”是不是太疯狂，塔米冷酷地提醒利普：一旦布拉德开口招供，不仅利普完蛋，连自己也会跟着入狱。"
+  },
+  "take a rain check": {
+    "word": "take a rain check",
+    "phonetic": "/teɪk ə ˈreɪn tʃek/",
+    "cn": "idiom. 改天吧，这次先欠着，下次再约",
+    "explanation": "源自美国早期棒球比赛因下雨取消时发给观众的“改期凭票（rain check）”，现为日常生活礼貌婉拒邀约并表示“以后一定补上”的第一高频习语，常接介词 on（take a rain check on...）。剧中维罗妮卡说 \"I need to take a rain check on family bar night.\"（今晚的合家欢酒吧夜我还是改天吧）。",
+    "situation": "维罗妮卡因为母亲对自己搬家一事表现冷漠而倍感伤心，只想回家蒙头大睡，于是推掉凯文精心安排的酒吧家庭夜——完全不知道凯文和母亲正躲在后台给她筹备网上婚礼惊喜。"
+  },
+  "throw a wrench in": {
+    "word": "throw a wrench in",
+    "phonetic": "/θroʊ ə rentʃ ɪn/",
+    "cn": "idiom. 搅局，打乱计划，使受阻",
+    "explanation": "经典美式习语（英国英语常说 throw a spanner in the works），原指把扳手扔进运转的机器里卡死齿轮，引申为突发状况把原本的日程或计划彻底打乱。剧中伊恩对利亚姆说 \"Terry's dying kinda threw a wrench in our schedule.\"（特里突然死了，有点打乱了我们的日程安排）。",
+    "situation": "伊恩没能赶上利亚姆学校的校名决赛活动，事后向弟弟赔不是——他嘴里云淡风轻地说“打乱日程”，实际上那位特里是被他和米奇雇来的前修女护工“顺手送走”的。",
+    "matches": ["threw a wrench in"]
+  },
+  "call it quits": {
+    "word": "call it quits",
+    "phonetic": "/kɔːl ɪt kwɪts/",
+    "cn": "idiom. 停止，罢工，收手，就此结束",
+    "explanation": "高频日常习语，可用于宣布分手、辞职、停工，或比喻身体器官、机器彻底罢工不干了。剧中医生向加拉格子女打比方解释病情：\"Basically, he pickled his brain with decades of drinking, and now his mind is calling it quits.\"（简单来说，几十年的酗酒把他的脑子泡坏了，现在他的心智要彻底罢工了）。",
+    "situation": "急诊室的评估结果最终揭晓，医生用这个通俗直白的短语告诉一家人：弗兰克反常脱衣、演讲失忆并不是一时糊涂，而是酒精性痴呆已导致大脑功能开始退场。",
+    "matches": ["calling it quits"]
+  }
+}

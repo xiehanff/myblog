@@ -1,0 +1,346 @@
+{
+  "stash": {
+    "word": "stash",
+    "phonetic": "/stæʃ/",
+    "cn": "v. 藏匿，私藏 n. 藏匿物",
+    "explanation": "美式口语高频词，指把东西（尤其是钱、违禁品或赃物）秘密藏在安全的地方。剧中台词：“We can stash the bikes in here till you find some buyers.”（在找到买家前我们可以把车藏在这）。常见搭配 stash away（悄悄存起/藏起）、secret stash（私房钱/私藏物）。",
+    "situation": "利普和布拉德刚偷了一批摩托车，急着找地方落脚，利普说服凯文借用 Kev-Fit 健身房暂时藏车，语气带着熟人之间半商量半求帮忙的随性。"
+  },
+  "take over": {
+    "word": "take over",
+    "phonetic": "/teɪk ˈoʊvər/",
+    "cn": "phr. v. 接手，接管，搬进去住",
+    "explanation": "意为“接替控制、接手（职位/空间/事务）”。剧中塔米说：“I told him about us maybe taking over my old bedroom.”（我跟他说了我们或许能搬去我以前的卧室住）。既可用于职场接手项目（take over the role），也可指日常接手房间、房屋或账单。",
+    "situation": "因租住的房子即将到期，塔米昨天去见父亲鲍勃后，试探性地向利普提议先回娘家借住过渡，语气谨慎试探，却立刻遭到利普一口回绝。",
+    "matches": ["taking over"]
+  },
+  "dementia": {
+    "word": "dementia",
+    "phonetic": "/dɪˈmenʃə/",
+    "cn": "n. 痴呆症，失智症",
+    "explanation": "医学及日常高频名词，指因大脑病变导致的记忆力与认知退化，如 Alzheimer's dementia（阿尔茨海默病性痴呆）。剧中两次出现：“Dementia?” 与 “I was just diagnosed with dementia.”（我刚被确诊为痴呆症）。注意重音在第二个音节。",
+    "situation": "弗兰克在垃圾桶后昏迷被送医后先是惊愕反问自己是否得了痴呆；随后在便利店拿糖纸充当20美元钞票被拆穿时，立刻戏精上身拿确诊当借口糊弄店员，语调虚弱却满是狡黠。"
+  },
+  "sleep on it": {
+    "word": "sleep on it",
+    "phonetic": "/sliːp ɑːn ɪt/",
+    "cn": "idiom. 考虑一晚，睡一觉再做决定",
+    "explanation": "地道美式习语，指遇到重要或有分歧的事情先不急着拍板，睡一觉冷静后再决定。剧中原句：“but now that we've all slept on it, I would like to reopen the discussion about fixing up the house to sell.”（不过现在大家都冷静思考一晚了，我想重新讨论修房卖掉的事）。",
+    "situation": "前一晚加拉格一家为卖房闹得不可开交，次日清晨利普特意准备早餐缓和气氛，试图用“大家都睡了一觉冷静了”的话术重开谈判，语气刻意显得理性克制。",
+    "matches": ["slept on it"]
+  },
+  "fix up": {
+    "word": "fix up",
+    "phonetic": "/fɪks ʌp/",
+    "cn": "phr. v. 修葺，翻新，安排",
+    "explanation": "在房产与日常语境中指“整修、翻新旧物或房子”。剧中原句：“about fixing up the house to sell.” 与 “it would be easier to fix up my old house if we were in it.”（住进去的话修葺老房子会更方便）。注意与 fix（修理坏掉的部件）区分，fix up 侧重整体翻新美化。",
+    "situation": "利普试图说服家人把加拉格老宅稍微翻新后高价卖出，随后又以此为由反驳塔米去她娘家借住的提议，语气里带着想掌控局面的急切。",
+    "matches": ["fixing up"]
+  },
+  "open floor plan": {
+    "word": "open floor plan",
+    "phonetic": "/ˈoʊpən flɔːr plæn/",
+    "cn": "n. phr. 开放式户型/布局",
+    "explanation": "北美房产与家装高频术语，指打通客厅、餐厅与厨房之间非承重墙的通透布局。剧中原句：“If we knocked out a couple walls, created a more open floor plan, we could add 30 grand to the sale price.”（要是拆掉几面墙弄成开放式布局，卖价能多出三万）。",
+    "situation": "利普用房产经纪的口吻向家人画大饼，结果遭黛比恶言回怼；本集结尾利普在投票占优后直接抡起大锤砸墙，边砸边喊“Creating an open floor plan”，既狂躁又黑色幽默。"
+  },
+  "grand": {
+    "word": "grand",
+    "phonetic": "/ɡrænd/",
+    "cn": "n. （非正式/美俚）一千美元 adj. 宏伟的",
+    "explanation": "美式口语中指代金钱“一千块”，单复数同形（不说 grands）。本集高频出现，如 “we each get 20 grand”（每人分两万）、“I can't do less than 12 grand”（低于一万二不卖）。和 buck（一美元）一样是地道美国口语货币俚语。",
+    "situation": "无论是在家里游说卡尔卖房分钱，还是在车行和买家拉锯印第安摩托的报价，利普和布拉德张口闭口都是多少 grand，凸显底层家庭对每一笔现金流的迫切算计。"
+  },
+  "townhouse": {
+    "word": "townhouse",
+    "phonetic": "/ˈtaʊnhaʊs/",
+    "cn": "n. 联排住宅，城市排屋",
+    "explanation": "北美常见住宅类型，指多户横向相连、通常有两到三层并共享侧墙的城市住宅，档次和整洁度普遍高于南区破旧独栋木屋。剧中原句：“Fucking Little Miss Middle Class wants her townhouse in Pilsen.”（该死的中产阶级小姐想要她在皮尔森区的联排房）。",
+    "situation": "黛比把卖房矛头直指塔米，讽刺她是想住进芝加哥逐渐中产化的 Pilsen 社区联排屋的“中产小姐”，言辞充满敌意与阶层讽刺。"
+  },
+  "big shot": {
+    "word": "big shot",
+    "phonetic": "/bɪɡ ʃɑːt/",
+    "cn": "n. phr. 大人物，了不起的家伙（常含讽刺）",
+    "explanation": "常用美式口语，指自以为很有权势、能做主的人，在伴侣或朋友拌嘴时多带调侃或反讽意味。剧中原句：“Okay, big shot. Why don't you tell Lip you don't wanna sell the house, then?”（行啊大人物，那你干嘛不直接告诉利普你不想卖房？）。",
+    "situation": "伊恩嘴硬宣称“I'm my own man”（我能自己做主），米奇立刻用“big shot”顺势将了他一军，逼他在利普面前硬气一回，语气毒舌又好笑。"
+  },
+  "bachelor pad": {
+    "word": "bachelor pad",
+    "phonetic": "/ˈbætʃələr pæd/",
+    "cn": "n. phr. 单身汉公寓（常指适合约会聚会的住处）",
+    "explanation": "地道美式俗语，bachelor 指未婚男子，pad 在俚语中指“住处、公寓”，合起来专指单身男性的独立自由小窝。剧中原句：“You could get a sick bachelor pad for that.”（用那笔钱你能租套超酷的单身公寓）。此处 sick 为美俚“超赞、牛逼”。",
+    "situation": "利普为了拉拢卡尔投赞成票，精准戳中年轻人渴望摆脱家人干扰的心思；卡尔随后在警车里原封不动拿这套话术跟搭档显摆，显得既天真又得意。"
+  },
+  "barge in": {
+    "word": "barge in",
+    "phonetic": "/bɑːrdʒ ɪn/",
+    "cn": "phr. v. 突然闯入，贸然打断",
+    "explanation": "形容不敲门、不打招呼就鲁莽冲进房间或打断谈话。剧中原句：“You'll be able to have sex without someone barging in and asking for deodorant.”（你能尽情做爱，不用担心谁突然推门进来借除臭剂）。常与 on 搭配：barge in on someone。",
+    "situation": "利普继续向卡尔描绘独居自由生活，用大家庭里毫无隐私的荒诞日常作对比，生动戳中加拉格家十口人挤在一栋破屋里的痛点。",
+    "matches": ["barging in"]
+  },
+  "call out": {
+    "word": "call out",
+    "phonetic": "/kɔːl aʊt/",
+    "cn": "phr. v. 公开指责，当面拆穿，点名批评",
+    "explanation": "美式口语高频短语，指毫不留情地指出某人的错误或虚伪，动宾可拆分（call sb. out for doing sth.）。剧中原句：“and we call her out for being the selfish brat that she is?”（然后当面指出她就是个自私的死小孩？）。",
+    "situation": "混乱的家庭会议上，利普刚劝大家冷静，塔米忍无可忍直接回呛，主张干脆别讲道理、直接撕破脸把黛比的自私抖搂出来，火药味十足。",
+    "matches": ["call her out"]
+  },
+  "chopper": {
+    "word": "chopper",
+    "phonetic": "/ˈtʃɑːpər/",
+    "cn": "n. 改装重型摩托车；（美俚）直升机",
+    "explanation": "北美机车文化核心词汇，源自把原厂摩托多余部件“砍掉（chop）”的定制风潮，特征是长前叉与高把手。剧中原句：“Did you see that chopper? I've always wanted a chopper like that.”（你看见那辆改装摩托了吗？我一直想要一辆）。",
+    "situation": "凯文一眼迷上藏在健身房里的 1948 年款平头引擎复古改装摩托，不顾小维警告偷偷骑出去兜风，结果偏偏被一个内行警察拦下问价。"
+  },
+  "tab": {
+    "word": "tab",
+    "phonetic": "/tæb/",
+    "cn": "n. （酒吧/餐厅的）账单，赊账账目",
+    "explanation": "在欧美酒吧非常实用，常把信用卡押在吧台先记账最后统一结，称为 open/start a tab；“记我账上”就说 put it on my tab。剧中原句：“Just put it on my tab.” / “You don't have a tab.”（记我账上吧。／你这儿根本没开账）。",
+    "situation": "患有失智症状的弗兰克糊里糊涂出现在陌生酒吧，面前摆着五杯没动过的啤酒，身无分文还习惯性想赊账，结果被酒保冷漠轰出门。"
+  },
+  "turn state's evidence": {
+    "word": "turn state's evidence",
+    "phonetic": "/tɜːrn steɪts ˈevɪdəns/",
+    "cn": "idiom. 转为污点证人，检举同伙以求从宽",
+    "explanation": "美国司法与犯罪剧常见习语，指涉案人员转而为检方（the State）作证指认共犯。剧中原句：“a friend is just someone else I gotta shoot before they turn state's evidence.”（在我看来，朋友不过是在他们出卖我之前我得先崩掉的人）。",
+    "situation": "伊恩说米奇需要交朋友，混迹黑帮家庭长大的米奇张嘴就是一套犯罪生存哲学，把“朋友”等同于潜在叛徒，反差感十足。"
+  },
+  "monogamy": {
+    "word": "monogamy",
+    "phonetic": "/məˈnɑːɡəmi/",
+    "cn": "n. 一夫一妻制，单一伴侣制",
+    "explanation": "社会学与亲密关系高频词，前缀 mono- 表“单一”，-gamy 表“婚姻/结合”，反义词为 polygamy。剧中原句：“Remember the whole monogamy conversation we had?”（还记得我们之前聊过关于专一伴侣的事吗？）。形容词为 monogamous。",
+    "situation": "伊恩担心独自交同志朋友会聊出火花、破坏两人关系的边界，提醒米奇此前定下的规矩：只能一起玩，不能背着彼此越界。"
+  },
+  "stranger danger": {
+    "word": "stranger danger",
+    "phonetic": "/ˈstreɪndʒər ˈdeɪndʒər/",
+    "cn": "n. phr. 陌生人危险意识（儿童安全教育用语）",
+    "explanation": "美国小学与家长教育中家喻户晓的押韵顺口溜，教导孩子警惕陌生人诱骗、不要搭陌生人的车。剧中原句：“Gonna go talk to the first graders about stranger danger.”（要去给一年级小学生讲防陌生人安全课）。",
+    "situation": "卡尔的警察搭档正赶往温弗瑞小学做安全宣讲，顺便给刚被蒂什“强行无套”而心神不宁的卡尔下逐客令，与后面卡尔穿松鼠服暴走的闹剧形成强烈反讽。"
+  },
+  "flip burgers": {
+    "word": "flip burgers",
+    "phonetic": "/flɪp ˈbɜːrɡərz/",
+    "cn": "v. phr. 煎汉堡；做低薪快餐零工",
+    "explanation": "美国极具画面感的日常习语，字面意思是翻煎汉堡肉饼，常泛指不挑体面与否的入门级低薪体力活。剧中原句：“until you get one of those, how about deliver packages or flip burgers?”（在找到机修工之前，先去送包裹或煎汉堡怎么样？）。",
+    "situation": "利普一边拒接亚马逊司机活、一心等体面的机修工作，一边又要卖祖屋，塔米忍无可忍建议他脚踏实地先找份快餐或快递工作糊口。"
+  },
+  "on the rocks": {
+    "word": "on the rocks",
+    "phonetic": "/ɑːn ðə rɑːks/",
+    "cn": "idiom. （烈酒）加冰块的；（关系等）触礁濒危",
+    "explanation": "酒吧点单必学表达：rocks 指大冰块，点威士忌时说“JB on the rocks”即“占边波旁加冰块”（不加冰则说 neat 或 straight up）。此外还可喻指婚姻或事业“触礁”。剧中原句：“JB on the rocks.”",
+    "situation": "Alibi 酒吧上午一开门，老酒客就点威士忌加冰和深水炸弹（Boilermaker），气得想喝咖啡的汤米吐槽他们是一群彻头彻尾的酒鬼。"
+  },
+  "beholden": {
+    "word": "beholden",
+    "phonetic": "/bɪˈhoʊldən/",
+    "cn": "adj. 欠……人情的，受制于……的",
+    "explanation": "偏书面但美剧口语中常用于强调义务与人情束缚，固定搭配 be beholden to someone（受制于/有义务回报某人）。剧中原句：“If you weren't beholden to your family, you'd have way more fun.”（要不是被家人拴住，你能活得开心得多）。",
+    "situation": "桑迪劝黛比干脆顺着利普卖掉房子、拿钱远走高飞，暗示黛比一直被加拉格家的责任感绑架，也悄悄埋下她自己抛夫弃子的价值观伏笔。"
+  },
+  "take for a spin": {
+    "word": "take for a spin",
+    "phonetic": "/teɪk fɔːr ə spɪn/",
+    "cn": "idiom. 开出去兜一圈，试驾/试用一下",
+    "explanation": "美式地道习语，spin 原指旋转，take sth. for a spin 常指开新车兜风试驾，也可引申为试用新软件或新装备。剧中原句：“I'm just taking it for a spin on the way to work.”（我只是上班路上骑着它兜兜风）。",
+    "situation": "凯文骑着赃车在路上被警察截停，为了撇清关系，谎称车是朋友的、自己只是顺路骑出来转一圈，表面客客气气，心里紧张得直冒汗。",
+    "matches": ["taking it for a spin"]
+  },
+  "rent control": {
+    "word": "rent control",
+    "phonetic": "/rent kənˈtroʊl/",
+    "cn": "n. phr. 租金管制（政府限制房租涨幅的政策）",
+    "explanation": "美国大城市住房政策与政治讨论高频词，指政府通过立法限定房东提租幅度以保护低收入租客。剧中原句：“Don't you dare vote against my rent control bill, white lady.” 与 “my rent control measure's probably gonna tank”。",
+    "situation": "小维作为选举日投票站工作人员，看着满屋子白人选民几乎没有黑人面孔，焦急又愤懑地担心自己力推的租金管制法案要泡汤。"
+  },
+  "tank": {
+    "word": "tank",
+    "phonetic": "/tæŋk/",
+    "cn": "v. 彻底失败，暴跌，黄掉 n. 坦克，水箱",
+    "explanation": "美式口语高频动词，指电影票房扑街、股价暴跌或计划/法案彻底失败（源自拳击手假装被击倒掉进“水箱”的俚语）。剧中原句：“Black people are not speaking up, so my rent control measure's probably gonna tank”（黑人不发声，我的租金管制议案多半要黄了）。",
+    "situation": "小维在投票站痛心疾首地教育利亚姆：少数族裔如果不去投票发声，保护南区居民的法案就会流产。"
+  },
+  "gentrifier": {
+    "word": "gentrifier",
+    "phonetic": "/ˈdʒentrɪfaɪər/",
+    "cn": "n. 社区绅士化推动者（搬入低收入区的高收入新居民）",
+    "explanation": "源自城市社会学核心词 gentrification（绅士化/中产阶级化），指高收入人群或开发商涌入老旧社区买房改造，推高租金从而挤走原住民。剧中原句：“white gentrifiers will take all the housing”（白人中产迁入者会把所有房子都买光）。",
+    "situation": "小维向利亚姆痛陈芝加哥南区的危机，担心一旦租金管制失败，原本的黑人社区很快会被资本和白人新贵吞并。",
+    "matches": ["gentrifiers"]
+  },
+  "on the market": {
+    "word": "on the market",
+    "phonetic": "/ɑːn ðə ˈmɑːrkɪt/",
+    "cn": "phr. 上市待售，公开出售中",
+    "explanation": "房产买卖高频短语，put a house on the market 指“把房子挂牌出售”，off the market 则指“已下架/已售出”（也常幽默指某人“名花有主、不再单身”）。剧中原句：“Yeah, I told you I was putting it on the market.”（我跟你说过我要挂牌卖房的）。",
+    "situation": "小维给妈妈卡罗打电话催她来投票，却意外得知妈妈早已把房子挂牌卖掉，正打包准备和男友搬去路易维尔，小维瞬间如遭晴天霹雳。"
+  },
+  "strike out": {
+    "word": "strike out",
+    "phonetic": "/straɪk aʊt/",
+    "cn": "phr. v. 独自闯荡，独立开启新生活；（棒球）三振出局",
+    "explanation": "搭配 on one's own 时，表示“离开熟悉环境独自打拼、自力更生”。剧中原句：“I wish I could've left this house, like, struck out on my own, and seen the world?”（“真希望我能离开这栋房子，独自去闯荡、看看世界？”）。注意与球场上的“三振出局/追求失败”区分。",
+    "situation": "桑迪得知黛比对自己15岁丢下儿子离开十分不屑，反问黛比难道从未渴望过不被孩子拴住、自己出去看世界，两人价值观激烈碰撞。",
+    "matches": ["struck out"]
+  },
+  "judgmental": {
+    "word": "judgmental",
+    "phonetic": "/dʒʌdʒˈmentl/",
+    "cn": "adj. 爱评头论足的，动辄批评指责的",
+    "explanation": "心理与人际沟通高频词，指习惯站在道德制高点对别人的选择横加评判。剧中原句：“Oh, fuck you, you judgmental ho.”（去你的，你个爱站在道德高地指手画脚的婊子）。名词 judgment（判断），don't be so judgmental 是常见劝告。",
+    "situation": "黛比一副“我绝不会像你那样抛弃孩子”的优越感彻底激怒了桑迪，桑迪当场爆粗反击并摔门去上班。"
+  },
+  "suit up": {
+    "word": "suit up",
+    "phonetic": "/suːt ʌp/",
+    "cn": "phr. v. 穿上制服/装备，整装待发",
+    "explanation": "美式口语常用短语，指换上西装、运动队服或工作戏服准备上场，也常带“打起精神干活”的调侃。剧中原句：“Suit up, motherfucker.”（把戏服穿上吧，倒霉蛋）。",
+    "situation": "去小学做安全宣讲前，卡尔的搭档把一套大松鼠人偶服甩给卡尔，让他套上道具服扮演“特殊受害者松鼠萨莉”。"
+  },
+  "man cave": {
+    "word": "man cave",
+    "phonetic": "/mæn keɪv/",
+    "cn": "n. phr. 男人窝（男性专属的地下室/房间）",
+    "explanation": "流行美式文化词，指家中（常见于地下室或车库）专门留给男性看球、打游戏、喝啤酒不受打扰的私人角落。剧中原句：“But I got low-level raped in my man cave in the basement”（但我在地下室自己的男人窝里被“轻微强奸”了）。",
+    "situation": "卡尔向搭档吐露心事，犹豫自己还要不要留恋那栋房子，因为他心爱的地下室“男人窝”刚留下被蒂什强行推倒的尴尬阴影。"
+  },
+  "alimony": {
+    "word": "alimony",
+    "phonetic": "/ˈælɪmoʊni/",
+    "cn": "n. （离婚后付给前配偶的）赡养费",
+    "explanation": "美国婚姻与家庭法核心词汇，专指离婚后支付给前夫或前妻的生活赡养费，常与 child support（子女抚养费）并列出现。剧中原句：“and now half my paycheck goes to alimony and child support”（现在我一半工资都拿去付赡养费和孩子抚养费了）。",
+    "situation": "卡尔的搭档惨痛自曝当年派对被骗上床、结婚两年就离婚的悲剧经历，这番话吓得卡尔立刻慌忙去买紧急避孕药，甚至在小学讲台上情绪失控崩溃。"
+  },
+  "lowball": {
+    "word": "lowball",
+    "phonetic": "/ˈloʊbɔːl/",
+    "cn": "v. 故意压低报价 n. 明显偏低的出价",
+    "explanation": "美国商业谈判、二手交易与职场谈薪极高频动词，指故意开出远低于市场价值的报价来杀价。剧中原句：“Yeah. It's the third guy that lowballed me today.”（是啊，这是今天第三个故意压我价的人了）。",
+    "situation": "利普急着脱手心爱的印第安摩托凑租房钱，买家看准他急用钱只肯出七千，气的利普直骂街并跟布拉德抱怨。",
+    "matches": ["lowballed"]
+  },
+  "clear": {
+    "word": "clear",
+    "phonetic": "/klɪr/",
+    "cn": "v. 净赚（扣除成本后的纯收益）",
+    "explanation": "除了“清楚、清理”外，在买卖和商业英语中表示“扣除本金与开销后净赚多少钱”。剧中原句：“Now I won't even clear a grand after everything I put into it.” 与 “we should clear at least 20 grand”（至少能净赚两万）。",
+    "situation": "利普抱怨七千块卖掉摩托连一千块都净赚不到，布拉德赶紧宽慰他说这批赃车在梅里尔维尔出手至少能净落两万，并仗义借给他五千。"
+  },
+  "cool down": {
+    "word": "cool down",
+    "phonetic": "/kuːl daʊn/",
+    "cn": "phr. v. 平息，风头过去，冷静下来",
+    "explanation": "既指气温或情绪降温，在危机处理或犯罪语境中常指“等风头过去、局势平息”。剧中原句：“We'll come back for them when things have cooled down.” 与 “just until things cool down for a little bit.”（等事情平息一阵子）。",
+    "situation": "凯文发现警察盯上了车，吓得赶紧拉着汤米把两辆赃车先藏到修车店避风头，打算等警察放松警惕后再取回。",
+    "matches": ["cooled down"]
+  },
+  "hipster": {
+    "word": "hipster",
+    "phonetic": "/ˈhɪpstər/",
+    "cn": "n. 嬉皮潮人，追逐小众时尚的文艺青年",
+    "explanation": "北美城市文化高频词，指热衷独立音乐、手冲咖啡、复古穿搭、反对主流消费文化但常推高社区物价的年轻潮人（多带轻度调侃）。剧中原句：“I'm trying to raise a Black son in the white hipster capital of the Midwest.”（我正努力在中西部白人潮人之都养大一个黑人儿子）。",
+    "situation": "小维指责母亲弃守芝加哥，搬去路易维尔留下自己一个人对抗不断白人化、潮人化的社区环境。"
+  },
+  "precedent": {
+    "word": "precedent",
+    "phonetic": "/ˈpresɪdənt/",
+    "cn": "n. 先例，前例",
+    "explanation": "法律、职场与日常高频名词，最常见搭配是 set a precedent（开先例）。剧中原句：“You can't start friendships off with sex. It sets a bad precedent.”（交朋友不能从打炮开始，那会开个坏头）。注意读作 /ˈpresɪdənt/，不要和 president 混淆。",
+    "situation": "米奇提议直接跟健身房桑拿室里那俩帅哥做朋友，伊恩一本正经地否决，结果立马被米奇拆台：他们俩自己的友情当初也是从睡一觉开始的。"
+  },
+  "check all the boxes": {
+    "word": "check all the boxes",
+    "phonetic": "/tʃek ɔːl ðə ˈbɑːksɪz/",
+    "cn": "idiom. 完全符合所有条件，样样达标",
+    "explanation": "现代美语高频习语，源自填写表格时把每一项框框都打勾，表示某人或某方案完全满足要求（也作 tick all the boxes）。剧中原句：“they're checking all the right boxes.”（他们完美符合我们要找朋友的所有条件）。",
+    "situation": "伊恩嫌弃新认识的这对中产同志情侣势利眼、想逃离晚宴，贪图免费意大利香肠和烤鸭的米奇却极力挽留，理由是“既不想睡他们、又管饱，条件全达标”。",
+    "matches": ["checking all the right boxes"]
+  },
+  "on the line": {
+    "word": "on the line",
+    "phonetic": "/ɑːn ðə laɪn/",
+    "cn": "idiom. 处于风险之中，岌岌可危，攸关",
+    "explanation": "常用习惯用语，指金钱、名誉或前途正押在赌桌上、面临损失风险，如 put one's job on the line（拿工作冒险）。剧中原句：“There's 20 grand on the line, Lip.”（利普，这可是两万块悬在半空啊）。",
+    "situation": "约好在印第安纳交货的日子，买家马上就要到了，摩托却不翼而飞，布拉德急得打电话催问利普，满脑子都是那两万块钱可能打水漂。"
+  },
+  "get off scot-free": {
+    "word": "get off scot-free",
+    "phonetic": "/ɡet ɔːf skɑːt friː/",
+    "cn": "idiom. 逍遥法外，未受任何惩罚地逃脱",
+    "explanation": "生动地道的英语习语，scot 原指中世纪的一种税费，scot-free 即“免交罚金、毫发无伤”。剧中原句：“Sandy can't just get off scot-free.”（桑迪不能就这么拍拍屁股一走了之、不受一点惩罚）。",
+    "situation": "桑迪把儿子普林斯扔下就走，小男孩自己也只愿跟爸爸生活，黛比却咽不下这口气，坚持不能让桑迪逃避为人母的责任。"
+  },
+  "joint custody": {
+    "word": "joint custody",
+    "phonetic": "/dʒɔɪnt ˈkʌstədi/",
+    "cn": "n. phr. 共同监护权",
+    "explanation": "欧美家庭法高频词，指父母双方共同享有对未成年子女的抚养与决策权（区别于 sole custody 单方监护权）。剧中两次提及：“about a joint custody situation” 与 “getting joint custody of Prince.”。",
+    "situation": "黛比一厢情愿想替桑迪和前夫罗亚尔敲定共同抚养儿子的方案，借此逼桑迪承担家庭责任，却成了压垮她和桑迪恋情的最后一根稻草。"
+  },
+  "take the rap": {
+    "word": "take the rap",
+    "phonetic": "/teɪk ðə ræp/",
+    "cn": "idiom. 顶罪，背黑锅，承担罪责",
+    "explanation": "美式犯罪与日常口语高频习语，rap 在俚语中指“指控、罪名”。剧中原句：“if anyone found that thing, I would be going to jail, and I'm not gonna take that rap.”（要是谁发现那辆车，坐牢的是我，我可不想替你们顶罪）。",
+    "situation": "面对暴跳如雷的利普和布拉德，凯文理直气壮地解释自己为什么直接把那辆价值不菲的改装摩托开进密歇根湖毁尸灭迹。",
+    "matches": ["take that rap"]
+  },
+  "down payment": {
+    "word": "down payment",
+    "phonetic": "/ˈdaʊn peɪmənt/",
+    "cn": "n. phr. 首付款，定金",
+    "explanation": "买房、买车或租房签大额合同时必用词汇，指分期或签约时先付的第一笔款项，搭配 put a down payment on...。剧中原句：“That was a down payment for an apartment and Brad's money for hospital bills!”（那是租公寓的首付，还有布拉德付医药费的钱！）。",
+    "situation": "利普听说凯文把车沉进湖里瞬间崩溃，绝望地吼出那笔钱原本是他摆脱住进塔米娘家困境的最后指望。"
+  },
+  "get ahold of": {
+    "word": "get ahold of",
+    "phonetic": "/ɡet əˈhoʊld ʌv/",
+    "cn": "phr. 联系上，找到；抓紧",
+    "explanation": "北美口语极高频表达，等同于 contact / reach someone（写作中也常拼作 get hold of）。剧中原句：“Uh, I haven't got ahold of them yet, but I'm, uh, you know-- I'm optimistic.”（我还没联系上他们，但我还挺乐观的）。",
+    "situation": "给利亚姆和卡尔连发好几条语音留言都石沉大海后，利普接起塔米查岗的电话，只能硬着头皮打马虎眼敷衍。",
+    "matches": ["got ahold of"]
+  },
+  "read the room": {
+    "word": "read the room",
+    "phonetic": "/riːd ðə ruːm/",
+    "cn": "idiom. 察言观色，看看场合气氛",
+    "explanation": "当代美语超高频习语，指体察当下环境里他人的情绪和空气气氛，别在不合时宜的时候说错话或做错事。剧中原句：“Read the room.”（看看现在是什么气氛好吗？）。",
+    "situation": "小维因黑人选民冷漠和母亲搬走而伤心落泪，躺在旁边的凯文居然起反应想求欢，小维气得直接丢出这句经典的“看看场合”。"
+  },
+  "rookie": {
+    "word": "rookie",
+    "phonetic": "/ˈrʊki/",
+    "cn": "n. 菜鸟，新手 adj. 新晋的，初出茅庐的",
+    "explanation": "原指体育联盟的新秀球员，在警匪片与职场中极常用来指“刚入行的新人”，如 rookie mistake（低级新手错误）。剧中原句：“I don't need some punk-ass rookie cop taking care of me.”（我不需要什么乳臭未干的菜鸟警察来养我）。",
+    "situation": "蒂什被卡尔质问是不是图他的警察福利才想怀孕，气急反击说自己很快就能当上牙科保健师，根本不稀罕他这个小菜鸟警察的微薄薪水。"
+  },
+  "cut and run": {
+    "word": "cut and run",
+    "phonetic": "/kʌt ənd rʌn/",
+    "cn": "idiom. 撒腿逃跑，临阵甩手一走了之",
+    "explanation": "源自航海术语“砍断锚索赶紧逃离”，在口语中指遇到棘手局面或责任时干脆断开关系、抽身逃跑。剧中原句：“That's cutting and running. People don't just cut and run, okay? There are reasons.”（你这就叫甩手走人，人不会无缘无故抽身逃跑的）。",
+    "situation": "黛比一得知桑迪曾离开过前夫和孩子，就立刻单方面宣布规则、闹得不欢而散，桑迪反过来指责真正一遇问题就斩断关系逃避的是黛比自己。",
+    "matches": ["cutting and running"]
+  },
+  "abandonment issues": {
+    "word": "abandonment issues",
+    "phonetic": "/əˈbændənmənt ˈɪʃuːz/",
+    "cn": "n. phr. 被遗弃情结，被抛弃造成的心理创伤",
+    "explanation": "现代心理与情感讨论高频词组，指因童年被父母或亲近之人抛弃而留下的恐惧与敏感，常表现为过度控制或害怕别人离开（常搭配 project/pile... onto someone）。剧中原句：“You are piling all your abandonment issues on me.”（你把你所有的被遗弃情结都算到我头上了）。",
+    "situation": "桑迪一针见血地戳破黛比的防线：黛比恨的不是桑迪，而是当年抛家弃子的亲妈莫妮卡，如今又因哥哥弟弟想卖房离开而恐慌失控。"
+  },
+  "meet halfway": {
+    "word": "meet halfway",
+    "phonetic": "/miːt ˈhæfweɪ/",
+    "cn": "idiom. 各退一步，折中妥协",
+    "explanation": "人际谈判与伴侣沟通高频习语，标准结构为 meet someone halfway（双方各自走一半、达成妥协）。剧中原句：“Can you meet me halfway?” 与 “I'm not gonna meet you halfway.”（我不会向你退半步的）。",
+    "situation": "走投无路的利普终于按塔米的要求向亚马逊投了简历，回家却发现塔米已经开始把东西搬去她爸家，便哀求她能否各自让一步，却遭强硬拒绝。",
+    "matches": ["meet me halfway", "meet you halfway"]
+  }
+}

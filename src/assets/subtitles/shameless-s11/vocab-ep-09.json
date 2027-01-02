@@ -1,0 +1,357 @@
+{
+  "move on": {
+    "word": "move on",
+    "phonetic": "/muːv ɑːn/",
+    "cn": "v.phr. 继续向前看；放下过去翻篇；开始新生活",
+    "matches": ["moving on"],
+    "explanation": "move on (with one's life) 是美式口语最高频的短语动词之一，既指经历变故或分手后“往前看、不再留恋”，也可指生活迈向下一阶段。本集开场前情回顾中黛比抱怨：“Everyone's moving on with their lives and I'm gonna end up homeless.”常见搭配还有 move on to sth（转向下一件事）。",
+    "situation": "开场闪回利普坚持卖房引发家庭分裂时，黛比崩溃地诉苦全家人都各奔前程，唯独自己即将流落街头，语气充满委屈与被抛弃感。"
+  },
+  "end up": {
+    "word": "end up",
+    "phonetic": "/end ʌp/",
+    "cn": "v.phr. 最终落得……下场；结果变成",
+    "matches": ["ended up"],
+    "explanation": "表示经过一系列波折后“最终处于某种境地或做出某种选择”，后面常接形容词、介词短语或动名词（end up doing）。本集高频出现：利亚姆担心卖房后“I'll end up homeless.”，蕾切尔讲述过往时说“So I ended up marrying Albert.”（所以我最后嫁给了艾伯特）。",
+    "situation": "利亚姆在儿童福利局担忧自己最终无家可归，以及蕾切尔向米奇、伊恩平静交代父亲遇害后自己的人生走向，体现该短语既能表达无奈结局也能陈述事实。"
+  },
+  "get over it": {
+    "word": "get over it",
+    "phonetic": "/ɡet ˈoʊvər ɪt/",
+    "cn": "phr. 别纠结了；想开点；翻篇吧",
+    "explanation": "get over sth 意为“从打击、失望或执念中走出来”。口语中直接说 Get over it! 常带点不耐烦或干脆利落的劝解，相当于“别再抓着不放了”。本集卡罗对维罗妮卡说：“We're just moving. So what? Get over it.”",
+    "situation": "前情回顾中，母亲卡罗兴冲冲准备搬去路易维尔，面对维罗妮卡的不舍显得毫不在意，用一句“Get over it”催女儿接受现实。"
+  },
+  "break in": {
+    "word": "break in",
+    "phonetic": "/breɪk ɪn/",
+    "cn": "v.phr. 破门而入；闯入（或打断插话）",
+    "matches": ["broke in"],
+    "explanation": "不及物动词短语，指非法强行进入建筑物盗窃或破坏；若带宾语需加 into（break into a shop）。本集前情回顾中黛比承认：“Brad and I broke in.”名词形式为 break-in（入室盗窃案）。",
+    "situation": "回顾“生而自由”摩托店失窃案时，黛比向质问的利普坦白是自己和布拉德合伙撬店偷走了零件，语气略带理亏又有些破罐破摔。"
+  },
+  "douchebag": {
+    "word": "douchebag",
+    "phonetic": "/ˈduːʃbæɡ/",
+    "cn": "n. 混球；讨厌鬼；蠢货（俚语，含粗俗贬义）",
+    "matches": ["douchebags"],
+    "explanation": "美国口语高频骂人俚语，常指自以为是、令人作呕的蠢货或混蛋（口语常简称为 douche）。本集黛比吐槽买下店面的人：“Brad sells BornFree to some douchebags who think a hog is just a large pig.”（连哈雷摩托行话 hog 都不知道的土老帽）。",
+    "situation": "黛比向利普辩解自己为何潜入摩托店搞破坏，字里行间充满对新买家既外行又嚣张的不屑。"
+  },
+  "dementia": {
+    "word": "dementia",
+    "phonetic": "/dɪˈmenʃə/",
+    "cn": "n. 痴呆症；失智症",
+    "explanation": "医学与新闻常见词，指因大脑病变导致的记忆力、思维和社交能力退化。本集医生向加拉格一家宣布弗兰克的诊断：“arrived at a diagnosis of alcoholic dementia.”（确诊为酒精性痴呆）。常见搭配 senile dementia（老年痴呆）。",
+    "situation": "前情回顾中医生严肃告知家人弗兰克的病情——本集随后便围绕他反复遗忘卖房决定、认不出老友已故等症状展开。"
+  },
+  "swoop in": {
+    "word": "swoop in",
+    "phonetic": "/swuːp ɪn/",
+    "cn": "v.phr. 趁虚而入；突然插手抢先一步",
+    "matches": ["swoops in"],
+    "explanation": "swoop 原指猛禽俯冲捕食，swoop in 形象地比喻某人突然出现、抢占先机或摘走别人觊觎已久的结果。本集米奇得知特里被修女杀害后愤愤不平：“I could've killed that fucker, like, a thousand times. This bitch just swoops in?”",
+    "situation": "特里死后，米奇嘴上骂父亲是人渣却忍不住落泪，抱怨自己无数次有机会干掉老爸却没动手，偏偏被半路杀出的修女抢了“人头”，情绪矛盾又荒诞。"
+  },
+  "pissed off": {
+    "word": "pissed off",
+    "phonetic": "/pɪst ɔːf/",
+    "cn": "adj. 气炸了的；非常恼火的（口语）",
+    "explanation": "美式口语中表达“很生气”最地道的说法之一，比 angry 更接地气、情绪更强，也常省略 off 直接说 pissed。本集伊恩试探哭泣的米奇：“Hey, are you crying 'cause you're pissed off or 'cause you're sad?”",
+    "situation": "看到向来强硬的米奇因为恶棍父亲之死掉眼泪，伊恩小心翼翼地追问他究竟是气哭了还是难过哭了，结果被恼羞成怒的米奇吼了回去。"
+  },
+  "drywall": {
+    "word": "drywall",
+    "phonetic": "/ˈdraɪwɔːl/",
+    "cn": "n. 石膏板；干墙（北美房屋常见内墙材料）",
+    "explanation": "北美家庭装修与日常生活中极高频的词汇，指用石膏板拼接的内墙（无需传统湿水泥抹灰，故称 dry wall）。本集黛比进厨房发现被砸坏的墙修好了，惊讶问道：“Who fixed the drywall?”",
+    "situation": "上一集利普为逼大家同意卖房抡大锤砸墙，这一集有人悄悄把石膏板补好，让黛比以为卖房计划取消了，立刻在厨房引发新一轮争吵。"
+  },
+  "for real": {
+    "word": "for real",
+    "phonetic": "/fər ˈriːəl/",
+    "cn": "phr. 说真的；认真的（吗）",
+    "explanation": "美式口语高频表达，既可放在句首强调“说真的/老实讲”，也可作疑问或感叹（For real? 真的假的？）。本集利亚姆打断哥哥姐姐的争吵：“For real. Are we selling the house or not?”",
+    "situation": "厨房里众人吵成一团，年纪最小却最操心的利亚姆认真发问，迫切想知道房子到底卖不卖，好决定自己接下来去哪找住处。"
+  },
+  "prep": {
+    "word": "PrEP",
+    "phonetic": "/prep/",
+    "cn": "n. 暴露前预防用药（艾滋病预防药物缩写）",
+    "explanation": "全称 Pre-Exposure Prophylaxis，指高风险人群每日服用或按需服用来预防感染 HIV 的药物，在欧美 LGBTQ+ 社群与公共卫生语境中极常见。本集伊恩安慰恐慌的黛比：“Still probably don't have AIDS. Everybody's on PrEP.”",
+    "situation": "黛比跟陌生同性恋男子无套发生关系后疑神疑鬼以为自己得了艾滋，身为男同的伊恩淡定科普如今圈内普遍都在做暴露前预防，叫她别自己吓自己。"
+  },
+  "go around": {
+    "word": "go around",
+    "phonetic": "/ɡoʊ əˈraʊnd/",
+    "cn": "v.phr. （疾病、谣言等）四处流传；流行开来",
+    "matches": ["going around"],
+    "explanation": "sth is going around 常用来指流感、传染病或小道消息在人群中传播开来。本集伊恩列举梅毒、淋病后补了一句：“Lots of that going around.”（最近那玩意儿传得挺凶的）。日常也可说 There's a cold going around.",
+    "situation": "伊恩虽然排除了艾滋病的可能，但顺口调侃其他性病现在正流行，反手又把本来刚松一口气的黛比吓得够呛。"
+  },
+  "step up": {
+    "word": "step up",
+    "phonetic": "/step ʌp/",
+    "cn": "v.phr. 站出来承担责任；挺身而出；加把劲",
+    "explanation": "原意是向前迈步，引申为在关键时刻主动担责或提升表现（如 step up one's game）。本集弗兰克大言不惭地说要买下房子养大家：“Time for me to step up and be a father.”",
+    "situation": "刚患上酒精性痴呆的弗兰克先是忘了家人要卖房，随后又突发奇想宣称自己“是时候尽父亲责任了”，被黛比一句话怼回现实：“你现在才想起来装好爸爸？”"
+  },
+  "dramatic": {
+    "word": "dramatic",
+    "phonetic": "/drəˈmætɪk/",
+    "cn": "adj. 戏多的；小题大做的；夸张的",
+    "explanation": "除了课本里的“戏剧性的”，美国日常口语中说某人 is being dramatic，专门吐槽对方“情绪太夸张、太爱上纲上线”。本集卡罗吐槽女儿维罗妮卡：“Girl, you are so dramatic.”",
+    "situation": "在路易维尔拆箱时，维罗妮卡把“需要住上几辈子、经过好几代人才能算家”讲得无比沉重，母亲卡罗直接笑着吐槽她戏太多。"
+  },
+  "dodge a bullet": {
+    "word": "dodge a bullet",
+    "phonetic": "/dɑːdʒ ə ˈbʊlɪt/",
+    "cn": "idiom. 逃过一劫；侥幸躲过一场大麻烦",
+    "matches": ["dodged a bullet"],
+    "explanation": "字面意思是“躲过一颗子弹”，口语中高频用来形容某人险些卷入糟糕的恋情、亏本买卖或无底洞坑里却侥幸避开。本集维罗妮卡听到孩子丢了宝可梦卡片时打趣：“Trust me, you dodged a bullet.”",
+    "situation": "家里小孩正焦急寻找丢失的独角虫（Weedle）卡片，维罗妮卡听说是宝可梦卡牌后调侃这玩意太烧钱，没找到反而算逃过一劫。"
+  },
+  "whim": {
+    "word": "whim",
+    "phonetic": "/wɪm/",
+    "cn": "n. 一时兴起；突发奇想；怪念头",
+    "explanation": "指毫无长期规划、纯属心血来潮的冲动决定，最经典搭配是 on a whim（一时冲动地）。本集维罗妮卡揭穿母亲：“Moving to Louisville was a whim and you know it.”",
+    "situation": "维罗妮卡细数母亲以前买意面机两周就挂到 eBay 卖掉的黑历史，一针见血地指出她搬来路易维尔不过是一时兴起。"
+  },
+  "bug": {
+    "word": "bug",
+    "phonetic": "/bʌɡ/",
+    "cn": "v. 装窃听器；监听（也可指“烦扰某人”）",
+    "matches": ["bugged"],
+    "explanation": "作名词指小虫子或隐蔽窃听器，作动词在警匪与生活语境中常指“秘密安装窃听装置”。本集弗兰克一觉醒来看到穿警服的卡尔，脱口而出：“You guys bugged the house, didn't you?”",
+    "situation": "痴呆发作的弗兰克一时没认出儿子卡尔就是面前站着的警察，本能地开启老江湖防备模式，怀疑警方监听了加拉格老宅。"
+  },
+  "search warrant": {
+    "word": "search warrant",
+    "phonetic": "/ˈsɜːrtʃ ˌwɔːrənt/",
+    "cn": "n. 搜查令",
+    "explanation": "美剧与美国法治新闻高频法律术语，指法官签发、授权警方搜查特定场所的书面许可；拘捕令则是 arrest warrant。本集弗兰克虚张声势：“you gotta have a search warrant to come in here.”",
+    "situation": "弗兰克把亲儿子当成上门抓人的真条子，立马搬出美国宪法第四修正案那套法律说辞来挡驾，场面既滑稽又符合他一贯的街头生存本能。"
+  },
+  "admissible": {
+    "word": "admissible",
+    "phonetic": "/ədˈmɪsəbəl/",
+    "cn": "adj. （证据在法庭上）可采信的；准予提出的",
+    "explanation": "法律英语核心词，尤指证据因取证程序合法而能在法庭上使用；反义词 inadmissible（不可采信）。本集弗兰克继续胡诌：“None of this is admissible in a court of law.”",
+    "situation": "弗兰克对着桌上的抢劫计划笔记本强装镇定，试图用“非法取证无效”吓唬面前的卡尔，直到卡尔自报家门才反应过来。"
+  },
+  "sucker": {
+    "word": "sucker",
+    "phonetic": "/ˈsʌkər/",
+    "cn": "n. 冤大头；傻瓜；极易上当的人（俚语）",
+    "matches": ["suckers"],
+    "explanation": "美式口语非常常见的俚语，讽刺轻信他人、老实吃亏的“大傻帽/大冤种”；另作“对某事毫无抵抗力的人”（a sucker for sth）。本集弗兰克得意洋洋地说：“Suckers put money in retirement plans.”",
+    "situation": "弗兰克向卡尔炫耀自己压根不攒退休金，嘲讽守规矩存养老金的普通人都是冤大头，而他自己准备靠抢劫芝加哥艺术博物馆“养老”。"
+  },
+  "heist": {
+    "word": "heist",
+    "phonetic": "/haɪst/",
+    "cn": "n. （有预谋的）重大抢劫；盗窃大案",
+    "explanation": "专门指针对银行、博物馆、运钞车等目标的精密策划盗窃或抢劫行动（也是影视类型片“劫盗片” heist movie 的专用词）。本集弗兰克反复念叨：“I planned the perfect heist.”“The ICOE heist is special.”",
+    "situation": "弗兰克翻出几十年前的“应急盗窃方案（ICOE）”，执意认为自己还能召集老伙计干最后一票惊天大案，凸显他逃避衰老与现实的执念。"
+  },
+  "wear a wire": {
+    "word": "wear a wire",
+    "phonetic": "/wer ə ˈwaɪər/",
+    "cn": "phr. 身上暗藏窃听器（充当线人）",
+    "explanation": "wire 在警匪行话里指隐藏在衣物下的微型麦克风/窃听装置。wear a wire 即帮警方或对手秘密录音取证。本集布拉德紧张怀疑道：“I bet they got these guys to wear a wire.”",
+    "situation": "巴乔的手下找上门要求利普签保险估值文件，心虚的布拉德草木皆兵，以为这是警方或黑帮设局钓鱼录音的陷阱。"
+  },
+  "freak out": {
+    "word": "freak out",
+    "phonetic": "/friːk aʊt/",
+    "cn": "v.phr. 吓坏；精神崩溃；让人发毛",
+    "matches": ["freaks me out"],
+    "explanation": "美式口语最高频短语之一，既可作不及物动词表示“抓狂、崩溃”，也可及物（freak sb out）表示“把某人吓得不轻/心里发毛”。本集凯文对独自坐在酒吧的科密特说：“It just freaks me out when you're here by yourself.”",
+    "situation": "酒吧老搭档汤米罕见地没来，只剩科密特一个人孤零零坐在吧台前，独自带娃本就手忙脚乱的凯文觉得气氛怪异得让人心里发毛。"
+  },
+  "discretion": {
+    "word": "discretion",
+    "phonetic": "/dɪˈskreʃən/",
+    "cn": "n. 谨慎；守口如瓶；自行裁量权",
+    "explanation": "指说话做事小心谨慎、注意保密，也常见于短语 at one's discretion（由某人自行决定）。本集弗兰克大嘴巴讲完计划后装模作样叮嘱：“Discretion is vital.”（小心保密至关重要）。",
+    "situation": "弗兰克刚在酒吧当众把自己的抢劫计划抖落得一干二净，临走前却郑重其事地要求凯文等人必须严格保密，极具喜剧反差。"
+  },
+  "haul ass": {
+    "word": "haul ass",
+    "phonetic": "/hɔːl æs/",
+    "cn": "v.phr. 火速溜走；拼命狂奔；赶紧撤（粗俗俚语）",
+    "matches": ["hauled ass"],
+    "explanation": "haul 本义为“用力拉拽”，haul ass 在美式街头俚语中表示以最快速度逃跑、撤离或赶路。本集米奇回到空荡荡的米尔科维奇老宅时说：“They hauled ass.”",
+    "situation": "特里一死，米尔科维奇家族的其他成员把枪支弹药和电视机洗劫一空后集体逃之夭夭，米奇随口描述他们跑得比谁都快。"
+  },
+  "overreact": {
+    "word": "overreact",
+    "phonetic": "/ˌoʊvərriˈækt/",
+    "cn": "v. 反应过度；大惊小怪",
+    "matches": ["overreacted"],
+    "explanation": "前缀 over-（过度）+ react（反应），对应名词为 overreaction。口语中常用于事后冷静下来自我调侃或安抚别人（Don't overreact）。本集黛比在诊所坦白：“I may have overreacted a little bit...”",
+    "situation": "黛比向诊所医护解释自己因为哥哥要卖房一气之下喝醉并和陌生人无套性交，说到这里自己也意识到当时反应确实有点过激。"
+  },
+  "evict": {
+    "word": "evict",
+    "phonetic": "/ɪˈvɪkt/",
+    "cn": "v. （依法）驱逐；把房客赶出房屋",
+    "matches": ["evicted"],
+    "explanation": "美国租房与法律新闻中极其常见的动词，尤指房东通过法院强制令赶走欠租房客，对应名词 eviction（驱逐令/驱逐行动）。本集卡尔被调去驱逐小队后问：“Just watching people get evicted?”",
+    "situation": "卡尔撞毁法拉利后被贬出风纪组，调去配合警长执行法院驱逐令，亲眼看着走投无路的租客被强行赶出家门，内心开始动摇。"
+  },
+  "white collar": {
+    "word": "white collar",
+    "phonetic": "/ˌwaɪt ˈkɑːlər/",
+    "cn": "adj./n. 白领的（尤指非暴力经济犯罪或轻刑监狱）",
+    "explanation": "相对于穿蓝领工作服的体力劳动者（blue collar），white collar 指办公室阶层；法律语境中的 white-collar crime / prison 特指诈骗、内幕交易等无暴力经济犯罪及关押此类罪犯的低戒备监狱。本集布拉德幻想：“White collar prison, grow organic vegetables...”",
+    "situation": "发现自己偷的是黑手党产业后，布拉德无比怀念普通的保险欺诈——在他看来，坐白领监狱还能种有机菜、学手艺，总比被黑帮剁碎强。"
+  },
+  "make a run for it": {
+    "word": "make a run for it",
+    "phonetic": "/meɪk ə ˈrʌn fɔːr ɪt/",
+    "cn": "idiom. 拔腿就跑；趁机逃跑；开溜",
+    "matches": ["making a run for it"],
+    "explanation": "非常地道的口语习语，指在被追捕或陷入险境时突然撒腿逃跑。本集布拉德看到黑帮的黑色 SUV 又跟在后面，直接跳车逃命：“Making a run for it.”",
+    "situation": "刚还在嘴硬说黑帮不在乎的布拉德，一发现跟踪车辆立刻弃车狂奔，留下车里的利普一脸无奈。"
+  },
+  "proactive": {
+    "word": "proactive",
+    "phonetic": "/ˌproʊˈæktɪv/",
+    "cn": "adj. 积极主动的；未雨绸缪的",
+    "explanation": "职场和日常英语的高频褒义词，指在问题真正爆发前就提前采取行动（与被动的 reactive 相对）。本集利亚姆向社工解释来意：“I'm trying to be proactive, you know?”",
+    "situation": "才十来岁的利亚姆怕家里卖房后流落街头，提前跑去儿童及家庭服务处给自己找下家，一本正经地套用成年人职场词汇，令人心酸又好笑。"
+  },
+  "let off": {
+    "word": "let off",
+    "phonetic": "/let ɔːf/",
+    "cn": "v.phr. 放……一马；从轻发落（免予处罚）",
+    "matches": ["let him off"],
+    "explanation": "let sb off (with a warning / lightly) 表示对犯错或违规的人网开一面、口头警告了事而不予重罚。本集卡尔恳求蒂平：“Let him off with a warning?”",
+    "situation": "看到被驱逐的男子刚有新生儿，于心不忍的卡尔想让搭档通融放人一马，却遭到大彻大悟后满嘴心灵鸡汤的蒂平拒绝。"
+  },
+  "weather the storm": {
+    "word": "weather the storm",
+    "phonetic": "/ˈweðər ðə stɔːrm/",
+    "cn": "idiom. 渡过难关；经受住风浪",
+    "matches": ["weathering the storm"],
+    "explanation": "weather 在此作动词，意为“经受住、扛过（恶劣天气或危机）”。weather the storm 是极常用的书面及口语习语，指熬过艰难时期。本集蒂平装模作样地说：“Weathering the storm is teaching him to dance in the rain.”",
+    "situation": "心脏病死里逃生后的蒂平警官彻底“顿悟”，站在旁观者角度大谈苦难能教会被驱逐的房客“在雨中起舞”，气得卡尔无言以对。"
+  },
+  "wheelman": {
+    "word": "wheelman",
+    "phonetic": "/ˈwiːlmæn/",
+    "cn": "n. （抢劫团伙的）接应车手；专职逃跑司机",
+    "explanation": "美国犯罪片与帮派黑话常用词，指作案时负责在门外把风开车接应、甩掉警车的老司机（也作 getaway driver）。本集弗兰克夸奖老伙计约翰尼：“you were always the best wheelman in the business.”",
+    "situation": "弗兰克拿着计划书找昔日搭档入伙，先是一通吹捧对方是业内顶尖车手，随后才尴尬发现约翰尼早已坐上轮椅、双目近盲。"
+  },
+  "sit out": {
+    "word": "sit out",
+    "phonetic": "/sɪt aʊt/",
+    "cn": "v.phr. 退出不参加；这次先算了；袖手旁观",
+    "matches": ["sit this one out", "sit everything out"],
+    "explanation": "sit sth out（常见 sit this one out）指因身体、时间或意愿原因“这一局/这一次不参与，在旁边看着”。本集弗兰克问：“Maybe you'll sit this one out, then?” 约翰尼苦笑回道：“I sit everything out.”",
+    "situation": "老友约翰尼坦言自己既开不了车也走不了路，面对弗兰克问“这次你先歇着？”，他自嘲如今任何事自己都只能永远缺席，气氛略显苍凉。"
+  },
+  "edible": {
+    "word": "edible",
+    "phonetic": "/ˈedəbəl/",
+    "cn": "n. 含大麻成分的食品（通常用复数 edibles）；adj. 可食用的",
+    "matches": ["edibles"],
+    "explanation": "原意是形容词“可食用的”，但在大麻合法化的美国各州，复数名词 edibles 特指掺有 THC（四氢大麻酚）的零食，如软糖（gummies）、布朗尼（brownies）等。本集凯文警告女儿：“Amy, Gemma, stay out of the edibles.”",
+    "situation": "凯文一边在酒吧工作一边照看双胞胎女儿，嘴上提醒她们别碰架子上的“大人糖果”，一转身却没盯住，导致两个小姑娘误食大麻零食。"
+  },
+  "hopping": {
+    "word": "hopping",
+    "phonetic": "/ˈhɑːpɪŋ/",
+    "cn": "adj. 热闹非凡的；生意火爆的；人声鼎沸的（口语）",
+    "explanation": "形容餐厅、酒吧或派对气氛极其热烈、忙得不可开交（hop 原指跳动，引申为全场热闹沸腾）。本集凯文急着挂维罗妮卡电话时找借口：“Okay, babe, I gotta go. The bar's hopping.”",
+    "situation": "电话那头维罗妮卡问家里状况，凯文为了掩饰自己带娃焦头烂额（艾米正往吧台里钻），匆忙谎称酒吧忙翻了来结束通话。"
+  },
+  "meet halfway": {
+    "word": "meet halfway",
+    "phonetic": "/miːt ˌhæfˈweɪ/",
+    "cn": "idiom. 各退一步；折中妥协",
+    "matches": ["meet me halfway"],
+    "explanation": "meet sb halfway 字面是“走到半路碰头”，实际指双方各自作出让步以达成一致，是谈判和日常沟通中的黄金习语。本集蕾切尔复述特里的话：“But I can't learn Hebrew. Can't you meet me halfway?”",
+    "situation": "蕾切尔回忆特里当年为了娶她甚至愿意改信犹太教，但实在学不会希伯来语，只好恳求她父亲各退一步，结果遭拒后竟然痛下杀手。"
+  },
+  "defund": {
+    "word": "defund",
+    "phonetic": "/ˌdiːˈfʌnd/",
+    "cn": "v. 削减……的拨款；停止提供经费",
+    "matches": ["defunded"],
+    "explanation": "由 de-（取消/剥夺）+ fund（资金）构成，2020 年起因美国“Defund the police（削减警局经费）”社会运动成为全美政论与媒体热词。本集单枪匹马赶来的特警自嘲：“Since they defunded the police, this is what SWAT looks like.”",
+    "situation": "持枪屋主引发对峙危机，卡尔原以为会来一整支特警队，结果只来了一名特警加屋顶狙击手，编剧借此辛辣讽刺削减警费后的窘境。"
+  },
+  "screw up": {
+    "word": "screw up",
+    "phonetic": "/skruː ʌp/",
+    "cn": "v.phr. 搞砸；弄乱；出故障",
+    "matches": ["screwed up"],
+    "explanation": "美式口语最高频的短语动词之一，指把事情办砸或机器零件失灵（形容词 screwed up 表示“乱套的、坏掉的”）。本集巴乔抱怨玩具车：“It won't run, the steering's screwed up...”",
+    "situation": "黑帮老大巴乔把利普和布拉德绑来，本以为要沉湖灭口，结果老大只是嫌手下不识字把孙子的生日礼物玩具车装坏了，叫他俩帮忙修好。"
+  },
+  "dust off": {
+    "word": "dust off",
+    "phonetic": "/dʌst ɔːf/",
+    "cn": "v.phr. 拂去灰尘；重拾（搁置已久的计划、技能等）",
+    "matches": ["dusted off"],
+    "explanation": "本义是擦掉物品表面的灰尘，常引申为把封存多年的旧方案、老手艺或旧衣服重新翻出来启用。本集弗兰克找老搭档杰利游说：“Dusted off the ICOE plan. Remember that?”",
+    "situation": "弗兰克把三十年前制定的“应急抢劫方案”重新拿出来，试图说服当年的电子专家杰利重出江湖。"
+  },
+  "for old time's sake": {
+    "word": "for old time's sake",
+    "phonetic": "/fər oʊld taɪmz seɪk/",
+    "cn": "idiom. 看在往日的情分上；念在旧情",
+    "explanation": "for ...'s sake 意为“为了……的缘故”，for old time's sake 是打感情牌时极为经典的习语，相当于“看在我们过去交情的份上”。本集弗兰克恳求：“Come on, Jelly, one more. For old time's sake.”",
+    "situation": "眼见杰利早就洗手不干且拒绝入伙，一无所有的弗兰克只好打起友情牌，请求老友念在昔日情分再陪自己干一票。"
+  },
+  "go soft": {
+    "word": "go soft",
+    "phonetic": "/ɡoʊ sɔːft/",
+    "cn": "idiom. 变软弱；失去锐气；变得养尊处优",
+    "matches": ["gone soft"],
+    "explanation": "口语中形容曾经强硬、胆大的人因为安逸生活或年龄增长而丧失血性与胆魄（注意与 go soft on sb“对某人手下留情”区分）。本集弗兰克讽刺杰利：“You're not the guy for the job. You've gone soft.”",
+    "situation": "被拒绝后弗兰克瞬间翻脸，嘲笑住在高档社区、摆弄矮牵牛花还给小狗穿衣服的杰利已经彻底失去了当年大盗的狠劲。"
+  },
+  "cancel": {
+    "word": "cancel",
+    "phonetic": "/ˈkænsəl/",
+    "cn": "v. 抵制；封杀（“取消文化”中的社会性封杀）",
+    "matches": ["cancelled"],
+    "explanation": "除“取消预订”外，在当代美国网络与流行文化（Cancel Culture）中，get someone cancelled 指因言行争议遭到舆论集体抵制和封杀。本集凯文在免提电话里作证：“No. His wife got him cancelled.”",
+    "situation": "维罗妮卡和母亲争论她为什么突然讨厌歌手约翰·传奇，凯文一语道破（暗指现实中其妻子克莉丝·泰根的网络霸凌丑闻连累了他）。"
+  },
+  "munchies": {
+    "word": "munchies",
+    "phonetic": "/ˈmʌntʃiz/",
+    "cn": "n. （嗑大麻或饮酒后）嘴馋想狂吃零食的食欲（俚语，常用复数）",
+    "explanation": "源自拟声词 munch（大口咀嚼），have the munchies 是北美大麻文化中最知名的俚语，特指吸食大麻后产生的强烈饥饿感。本集科密特看着狂吃零食的双胞胎说：“I think they have the munchies.”",
+    "situation": "艾米和杰玛误食大麻软糖和布朗尼后，不仅把酒吧里的啤酒坚果和薯片吃光，还要继续点炸薯条，老酒客科密特一眼看出是嗑嗨后犯了食瘾。"
+  },
+  "handful": {
+    "word": "handful",
+    "phonetic": "/ˈhændfʊl/",
+    "cn": "n. 难管教的人；让人操心费神的事（或“一把之量”）",
+    "explanation": "口语说某人（尤其是孩子或宠物）is a handful，意思是“特别皮、很难带、让人招架不住”。本集凯文在电话里对维罗妮卡说：“Yeah, well, they were a handful this morning...”",
+    "situation": "凯文向远在路易维尔的维罗妮卡报平安，抱怨两个女儿早上闹腾得要命，浑然不知自己此刻的“省心”其实是孩子嗑大麻后的呆滞状态。"
+  },
+  "mellow out": {
+    "word": "mellow out",
+    "phonetic": "/ˈmeloʊ aʊt/",
+    "cn": "v.phr. 情绪缓和下来；放松冷静；消停下来",
+    "matches": ["mellowed out"],
+    "explanation": "mellow 原指水果熟透或酒醇厚柔和，mellow out 在美式口语中指人不再焦躁激动、慢慢平静放松下来。本集凯文接着说：“but, uh, they kind of mellowed out as the day went on.”",
+    "situation": "误以为女儿们终于听话消停了的凯文正得意地汇报带娃成果，殊不知她们只是大麻药效上头，下一秒他就发现两个孩子跑丢了。"
+  },
+  "sabotage": {
+    "word": "sabotage",
+    "phonetic": "/ˈsæbətɑːʒ/",
+    "cn": "v. 蓄意破坏；拆台；暗中阻挠（也可作名词）",
+    "matches": ["sabotaging"],
+    "explanation": "既指物理破坏设备，也常指人际或工作中的“故意拆台、从中作梗”。本集利普一边把被黛比摘下的“待售”牌子挂回去一边说：“do you think you could please stop sabotaging everything?”",
+    "situation": "利普承诺每周在自己家办正式家庭聚餐维系亲情，终于让倔强的黛比有所松动，于是趁机请求妹妹别再暗中破坏卖房流程。"
+  }
+}

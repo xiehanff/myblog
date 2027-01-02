@@ -1,0 +1,345 @@
+{
+  "sick of": {
+    "word": "sick of",
+    "phonetic": "/ˈsɪk əv/",
+    "cn": "phr. 对……厌烦透顶；受够了",
+    "explanation": "高频口语短语，表示对某人或某事极度厌倦、忍无可忍，常接名词、代词或动名词（be sick of doing sth.）。开篇打破第四面墙吐槽前情提要时出现“We're sick of it.”，后文安东抱怨路由器故障反复发生时也连呼“I'm sick of it.”。",
+    "situation": "本集一开场，角色们就对着镜头集体“罢工”，抱怨每周都要给观众复盘《无耻之徒》上集剧情“We're sick of it”（烦死了），口吻俏皮又带着全剧大结局特有的自嘲感；中段交易员安东因系统第十次卡死对着电话那头怒吼“I'm sick of it.”，情绪则完全是焦躁崩溃。"
+  },
+  "od": {
+    "word": "od",
+    "phonetic": "/ˌoʊ ˈdiː/",
+    "cn": "v./n. （吸毒或服药）过量；吸毒过量",
+    "explanation": "overdose 的首字母缩写，在美式口语与美剧中高频用作动词或名词，表示药物或毒品摄入过量。本集台词“Frank OD'd again.”中直接用作过去式（OD'd），意为“弗兰克又吸毒过量了”。注意：两个字母分开按字母读作 /ˌoʊ ˈdiː/。",
+    "situation": "一大早家人在客厅发现弗兰克昏迷在沙发上、还有微弱脉搏且尿了裤子，互相询问怎么回事时，家人用极其习以为常的冷漠语气说出“Frank OD'd again.”，一上来就点出加拉格一家对弗兰克屡次吸毒过量早已麻木。",
+    "matches": ["OD'd"]
+  },
+  "double-wide": {
+    "word": "double-wide",
+    "phonetic": "/ˈdʌbl waɪd/",
+    "cn": "n. 双宽活动板房（由两节预制拖车拼合的住宅）",
+    "explanation": "美国社会文化特色词，指将两截预制活动房（mobile home / trailer）在现场拼接而成的较宽大户型，常见于美国中低收入群体居住的拖车公园（trailer park）。台词中出现“so we could sell his double-wide.”。",
+    "situation": "黛比新结识的危险朋友海蒂在客厅旁观濒死的弗兰克时，淡定地提议可以用枕头闷死他，并顺口提起“我爸当年就是这么解决我爷爷的，好把他的双单元板房卖掉”，黑色幽默中透出美国底层人物的冷酷与荒诞。"
+  },
+  "fall through": {
+    "word": "fall through",
+    "phonetic": "/ˌfɔːl ˈθruː/",
+    "cn": "phr. （计划、交易、协议等）落空，泡汤",
+    "explanation": "极其实用的动词短语，主语通常是 plan、deal、arrangement 等，表示原本谈好或筹划的事情最终没能成行。本集过去式形式出现在“So your big plans of sellin' the house fell through, huh?”（所以你卖房子的大计划落空了？）。",
+    "situation": "清晨吃早餐时，一直坚决反对卖掉祖宅的黛比故意幸灾乐祸地嘲讽利普，看着哥哥原本盘算好的一家人分钱搬家计划彻底泡汤，语气得意又带刺。",
+    "matches": ["fell through"]
+  },
+  "fresh start": {
+    "word": "fresh start",
+    "phonetic": "/ˌfreʃ ˈstɑːrt/",
+    "cn": "n. 全新的开始；重新来过",
+    "explanation": "高频日常搭配，常与 make / get / give sb. a fresh start 连用，指摆脱过去包袱、开启新生活。本集台词先后出现“he was trying to give us all a fresh start.”和“I don't want a fresh start.”。",
+    "situation": "黛比指责利普差点把她和弗兰妮赶到大街上，家人替利普辩解说他是想给全家一个“全新的开始”，但恋家又执拗的黛比当场顶回去“我才不想要什么全新的开始”，直白体现两人在家族房产去留上的根本分歧。"
+  },
+  "security deposit": {
+    "word": "security deposit",
+    "phonetic": "/səˈkjʊrəti dɪˈpɑːzɪt/",
+    "cn": "n. （租房或租赁物品的）保证金，押金",
+    "explanation": "美国租房必备生活词汇，指租客入住前交给房东、用于抵扣潜在房屋损坏或欠租的押金，通常与 first and last month's rent（首月和末月房租）一起缴纳。本集台词提到“Spent it all on first, last, / and that bullshit security deposit.”。",
+    "situation": "米奇和伊恩打算从家里拿些锅碗瓢盆去新公寓用，面对伊恩的阻拦，米奇大吐苦水，说两人手头的钱全砸在西区公寓的首尾月房租和那个“狗屁保证金”上了，生动还原美国租房前期高昂的资金压力。"
+  },
+  "get a load of": {
+    "word": "get a load of",
+    "phonetic": "/ˌɡet ə ˈloʊd əv/",
+    "cn": "phr. 听听看；瞧瞧（常含惊讶、吐槽或炫耀意味）",
+    "explanation": "地道美式口语高频表达，相当于 listen to 或 look at，用来引出令人吃惊、荒唐或好笑的事，后面常接 this / that / him。本集原句即是“Get a load of this.”（听好了 / 瞧这破事）。",
+    "situation": "米奇和伊恩一边收拾东西，米奇一边愤愤不平地吐槽西区房东的歧视性收费政策，用一句“Get a load of this.”开启抱怨：就因为他们来自芝加哥南区，房东竟然要他们多交预付款。"
+  },
+  "up front": {
+    "word": "up front",
+    "phonetic": "/ˌʌp ˈfrʌnt/",
+    "cn": "adv./adj. 预先（付款）；提前；坦率地",
+    "explanation": "高频商业与生活短语，指在服务开始或交易完成前先付钱（pay up front），也可表示“直言不讳、坦白地”（be up front with sb.）。本集台词为“They're makin' us pay more up front”（他们要我们多付预付款）。",
+    "situation": "米奇接着刚才的吐槽抱怨道，西区那帮人就因为他们俩是从芝加哥南区搬过去的，硬是逼着他们多交一笔预付款，字里行间充满南区底层青年的不服与憋屈。"
+  },
+  "no shit": {
+    "word": "no shit",
+    "phonetic": "/ˌnoʊ ˈʃɪt/",
+    "cn": "phr. （俚语）真的假的？/ 废话，可不是嘛",
+    "explanation": "美式口语极高频粗俗感叹词，具体含义完全取决于语气：升调或惊讶语气表示“不会吧？真的吗？”（相当于 No kidding?）；平调或嘲讽语气则是“废话，这还用你说”。本集两处出现“No shit.”。",
+    "situation": "海蒂见到利亚姆时以为黛比是他妈妈，得知黛比只是姐姐后脱口而出“No shit.”（我去/真的假的），表示意外；后文利普告诉伊恩自己找到了谢尔比这个潜在买家时，伊恩也用“No shit?”追问“真的吗”，语气是惊喜与难以置信。"
+  },
+  "damn straight": {
+    "word": "damn straight",
+    "phonetic": "/ˌdæm ˈstreɪt/",
+    "cn": "phr. （美式口语）太对了；可不是嘛；毫无疑问",
+    "explanation": "地道的加强语气肯定回答，比单纯的 yes 或 you bet 更有力、更带底气，常用来接在对方确认性质的问句后面。本集台词为“Damn straight, we are.”（我们就是这么顽强/可不是嘛）。",
+    "situation": "塔米怀疑自己又怀了二胎，在新冠疫情叠加经济拮据的这一年感到焦虑不堪，利普安慰她说一家人还好好活着、挺过来了，随后用“Damn straight, we are.”坚定表态，给伴侣吃下定心丸。"
+  },
+  "run an errand": {
+    "word": "run an errand",
+    "phonetic": "/ˌrʌn ən ˈerənd/",
+    "cn": "phr. 跑腿；出去办点杂事",
+    "explanation": "生活超高频固定搭配，errand 指短途出门去办的采购、寄信、取物等小差事，复数可用 run errands。本集原句出现“Help me run an errand later?”（等下和我一起去办个事吧？）。",
+    "situation": "在家里收拾搬家和安排当日琐事时，说话人顺口约同伴“晚点帮我跑一趟腿办个事”，自然地道地引出接下来外出的安排，是美剧日常对话最标准的邀约帮手说法。"
+  },
+  "muscle car": {
+    "word": "muscle car",
+    "phonetic": "/ˈmʌsl kɑːr/",
+    "cn": "n. 美式肌肉车（大排量高性能双门跑车）",
+    "explanation": "美国汽车文化标志性词汇，特指 20 世纪六七十年代美国车厂生产的大排量 V8 引擎、后轮驱动的高性能双门轿车，比如后文紧接着提到的 1970 款普利茅斯梭子鱼（'70 Barracuda 440）。本集台词为“Franny, you like muscle cars?”。",
+    "situation": "海蒂逗小弗兰妮聊天，问她喜不喜欢肌肉车，小姑娘喊出“USA!”，海蒂随即自豪地吹嘘自己曾经拥有过一辆 1970 年款 Barracuda 440——结果只开了俩小时就在偷车后甩警察的过程中报废了。",
+    "matches": ["muscle cars"]
+  },
+  "dishonorable discharge": {
+    "word": "dishonorable discharge",
+    "phonetic": "/dɪsˈɑːnərəbl ˈdɪstʃɑːrdʒ/",
+    "cn": "n. 不光彩退伍；开除军籍",
+    "explanation": "美国军事与法律文化词，是美军退伍等级中最严重的一种惩罚性除名（通常因严重犯罪或军事法庭判决），与 honorable discharge（光荣退伍）相对。本集台词为“and dishonorable discharge from the navy”。",
+    "situation": "凯文向房产经纪人如数家珍地介绍艾莱柏酒吧的传奇历史，说酒吧创始人在二战后开的店，墙上至今同时裱挂着他的“紫心勋章”和“海军开除军籍证明”，一正一反极具《无耻之徒》式的荒诞喜剧反差。"
+  },
+  "unload": {
+    "word": "unload",
+    "phonetic": "/ˌʌnˈloʊd/",
+    "cn": "v. 脱手，甩卖；卸货；倾诉",
+    "explanation": "本义是“卸下货物”，在房产、二手交易和商业口语中常引申为“把棘手或不需要的资产卖掉、脱手”。本集原句出现“I doubt I'll have any trouble unloading this place for you.”。",
+    "situation": "房产经纪人实地看完艾莱柏酒吧和楼上公寓后信心满满，认为这地方很适合改造成咖啡店、有机超市或密室逃生，于是跟凯文和维罗妮卡打包票，说帮他们把这处物业“脱手”毫不费力。",
+    "matches": ["unloading"]
+  },
+  "handicap placard": {
+    "word": "handicap placard",
+    "phonetic": "/ˈhændikæp ˈplækɑːrd/",
+    "cn": "n. 残障人士专用停车证（挂在车内后视镜上的标牌）",
+    "explanation": "美国日常交通实用词，placard 指张贴或悬挂的标牌、告示，在北美停入无障碍蓝色车位必须悬挂由交管部门签发的 handicap placard 或拥有专用车牌。本集台词为“Do you have your handicap placard?”。",
+    "situation": "身穿警服的卡尔抓到一名健全女子违章占用残障人士车位，对方百般求饶说自己只是进去一秒钟，卡尔却一丝不苟地追问“你有残障停车证吗？”，并义正词严地给她上了一课。"
+  },
+  "hipster": {
+    "word": "hipster",
+    "phonetic": "/ˈhɪpstər/",
+    "cn": "n. （常带调侃）潮人，文艺青年，赶时髦的人",
+    "explanation": "美国当代社会文化词，多指热衷小众审美、有机食品、复古穿搭或科技潮牌的城市年轻群体，在蓝领或市井语境中往往带点“装腔作势、脱离现实”的调侃味。本集出现复数形式“Tesla hipsters”。",
+    "situation": "卡尔教训违占残障车位的女士时，列举真正需要这些车位的人，其中就包括“被那些只顾着刷 TikTok、过斑马线都不看路的开特斯拉潮人撞瘫的老太太”，辛辣讽刺高收入科技潮人的冷漠与鲁莽。",
+    "matches": ["hipsters"]
+  },
+  "bender": {
+    "word": "bender",
+    "phonetic": "/ˈbendər/",
+    "cn": "n. （俚语）连续多日的狂饮或吸毒狂欢",
+    "explanation": "美式口语与俚语高频词，常与 go on a bender（开始一连几天猛喝/嗑药）或 come off a bender（刚从连续酗酒/嗑药中缓过来）搭配。本集台词为“Yeah, he's comin' off a smack bender.”（smack 俚语指海洛因）。",
+    "situation": "利普送外卖间隙遇到布拉德，顺口说自己正去找失踪的弗兰克，并解释弗兰克刚刚经历了一轮海洛因狂嗑、正处于药劲退去的迷糊状态，所以才没法让人放心。"
+  },
+  "put food on the table": {
+    "word": "put food on the table",
+    "phonetic": "/pʊt ˈfuːd ɑːn ðə ˈteɪbl/",
+    "cn": "phr. 挣钱养家；维持基本生计",
+    "explanation": "非常地道且有画面感的习语，字面意思是“把食物端上餐桌”，实际指努力工作赚钱以养活家人。本集台词出现在“to put food on the table, you know?”。",
+    "situation": "高智商的利普靠送外卖维生，跟老伙计布拉德聊天时流露出几分失落与无奈，坦言“从没想过自己会干这种活来养家糊口”，精准刻画了成年后为家庭低头的现实压力。"
+  },
+  "landslide": {
+    "word": "landslide",
+    "phonetic": "/ˈlændslaɪd/",
+    "cn": "n. （选举的）压倒性胜利；山体滑坡",
+    "explanation": "本义为“山体滑坡、塌方”，在政治新闻与日常讨论中是“大选压倒性胜出”的标准用词，常说 win in a landslide 或 a landslide victory。本集先后出现“The president won in a landslide.”和“Biden won in a landslide.”。",
+    "situation": "在家具租赁店里，一名信奉阴谋论的女顾客坚称特朗普以压倒性优势赢得了大选，结果遭到反呛“同意，拜登确实赢了个压倒性胜利”，双方当场在店里围绕 2020 年美国大选吵了起来。"
+  },
+  "comb-over": {
+    "word": "comb-over",
+    "phonetic": "/ˈkoʊm oʊvər/",
+    "cn": "n. 把一侧头发梳过去遮盖秃顶的发型（亦作调侃指代）",
+    "explanation": "美国流行文化里非常形象的词汇，comb 是“梳”，over 是“盖过去”，合起来专指男性把脑侧较长的头发横向梳过头顶来掩饰秃头。本集台词为“and Sleepy Joe kicked your guys' comb-over ass.”。",
+    "situation": "面对大肆宣扬假新闻的女顾客，米奇火力全开回怼，不仅帮拜登反击了“瞌睡老乔”的绰号，还用“comb-over”辛辣嘲讽对方阵营领袖的标志性遮秃发型，火药味十足。"
+  },
+  "second amendment": {
+    "word": "second amendment",
+    "phonetic": "/ˈsekənd əˈmendmənt/",
+    "cn": "n. （美国宪法）第二修正案（公民持枪权条款）",
+    "explanation": "美国社会政治核心文化词，全称 Second Amendment to the United States Constitution，保障美国公民持有和携带武器的权利，是美国枪支辩论与保守派话语中的高频核心词。本集台词为“defend my Second Amendment rights!”。",
+    "situation": "米奇讽刺那名女顾客是不是 1 月 6 日拿着曲棍球棒冲进国会山的人，女顾客义正词严地宣称自己那天在家里看“勇敢的爱国者们捍卫我的第二修正案权利”，完美还原美国社会极化撕裂的荒诞一幕。"
+  },
+  "ditch": {
+    "word": "ditch",
+    "phonetic": "/dɪtʃ/",
+    "cn": "v. （俚语）甩掉，抛弃；逃课，开溜 n. 沟渠",
+    "explanation": "名词指“水沟”，在美式口语中作动词极其常见，意思是“甩掉（追踪者或某人）、扔掉、放鸽子、翘课（ditch class）”。本集台词出现“I'll meet you back at your place and ditch, okay?”。",
+    "situation": "海蒂开着刚偷来的宝马车带小弗兰妮兜风，老练地提前跟黛比交代应急预案：要是半路被警察盯上，自己会先甩掉警察再回黛比家碰头，展现出惯犯式的熟门熟路。"
+  },
+  "knock down": {
+    "word": "knock down",
+    "phonetic": "/ˌnɑːk ˈdaʊn/",
+    "cn": "phr. 拆除（建筑）；击倒；砍价",
+    "explanation": "高频动词短语，用于建筑或房屋语境时意为“拆毁、推倒”（相当于 demolish / tear down），代词作宾语时需放在中间，即 knock it down。本集台词出现“but you're free to knock it down.”及“They're gonna knock it down.”。",
+    "situation": "房产经纪人随口告诉凯文，虽然酒吧处于房屋维护发展区，但“随时可以把它拆掉”，这句话瞬间让对艾莱柏充满感情的凯文慌了神，急忙找维罗妮卡商量不能让买家拆掉老店。",
+    "matches": ["knock it down"]
+  },
+  "keep the lights on": {
+    "word": "keep the lights on",
+    "phonetic": "/ˌkiːp ðə ˈlaɪts ɑːn/",
+    "cn": "phr. 勉强维持生计；保持企业或店铺勉强运转",
+    "explanation": "非常贴近生活与商业现实的习语，字面是“让灯一直亮着（付得起电费）”，引申为“收支勉强打平、撑着不倒闭”。本集台词为“We barely made enough to keep the lights on this year”。",
+    "situation": "凯文不忍心卖掉充满南区回忆的艾莱柏酒吧，维罗妮卡只好冷静地戳破现实：这一年市政府反复下令关门又开门，他们赚的钱“勉强够维持酒吧不倒”，再不卖根本撑不下去。"
+  },
+  "soak the rich": {
+    "word": "soak the rich",
+    "phonetic": "/ˌsoʊk ðə ˈrɪtʃ/",
+    "cn": "phr. 向富人征收重税；劫富（常带政治或调侃意味）",
+    "explanation": "源于美国经济与政治话语的习语，soak 在口语中有“狠狠榨取钱财、重重征税”之意，soak the rich 即通过税收或罚款手段从富人身上刮油水。本集出现动名词形式“How's it going soaking the rich?”。",
+    "situation": "同僚亚瑟·蒂平来找正在街头疯狂贴违停罚单的卡尔，打趣地问他“劫富劫得怎么样了”，把专盯特斯拉等豪车违占残障车位开罚单的卡尔戏称为拿着罚单本的现代罗宾汉。",
+    "matches": ["soaking the rich"]
+  },
+  "grand": {
+    "word": "grand",
+    "phonetic": "/ɡrænd/",
+    "cn": "n. （美式口语）一千美元（单复数同形）",
+    "explanation": "美式口语极高频金钱表达，相当于 one thousand dollars，注意无论前面数字是几，grand 后面都不加 s（如 six grand 即 6,000 美元）。本集多处出现：“six grand”、“four fucking grand”、“75 grand”。",
+    "situation": "本集到处都在算钱：卡尔得意地汇报自己下午两点前就开出了“六千美元”的罚单；外卖员顺手帮量化交易员改好汇率代码后，对方狂喜大喊自己瞬间挣了“四千块”；利普则失望地发现买家谢尔比手里只有“七万五”。"
+  },
+  "meritocracy": {
+    "word": "meritocracy",
+    "phonetic": "/ˌmerɪˈtɑːkrəsi/",
+    "cn": "n. 精英体制；任人唯贤（或唯才绩论）的社会制度",
+    "explanation": "社会学与美国公共讨论核心词，由 merit（才干、功绩）+ -cracy（统治体制）构成，指按个人能力与努力而非出身分配地位与回报的制度，常被用来讨论社会流动性是否公平。本集台词为“Yeah, American meritocracy's bullshit.”。",
+    "situation": "卡尔一边给违停车主开罚单，一边突然掉起书袋，大骂“美国的精英主义全是狗屎，世界平均分配天资却不平均分配机会”，结果被亚瑟问出这句话是从公交站捡到的奥巴马书里看来的，幽默感拉满。"
+  },
+  "cautionary tale": {
+    "word": "cautionary tale",
+    "phonetic": "/ˈkɔːʃəneri teɪl/",
+    "cn": "n. 警示故事；反面教材；前车之鉴",
+    "explanation": "高频实用表达，cautionary 意为“警告的、引以为戒的”，a cautionary tale 原指旨在给人教训的寓言故事，口语中常直接用来形容某个走偏了路、值得旁人吸取教训的人或事。本集原句为“Carl is a cautionary tale.”。",
+    "situation": "看到卡尔满腔热血地想靠开罚单平衡贫富差距，老练务实的搭档亚瑟直接把卡尔当成“反面教材”，提醒说“永远别让追求正义挡了你拿薪水的路”，点出基层警员的现实生存法则。"
+  },
+  "steer clear of": {
+    "word": "steer clear of",
+    "phonetic": "/ˌstɪr ˈklɪr əv/",
+    "cn": "phr. 避开，绕开，远离（某人、麻烦或坏习惯）",
+    "explanation": "非常地道的习语，源自航海时“掌舵避开暗礁”，日常广泛用于“远离麻烦、戒掉烟酒、躲着某人走”。本集台词出现“I been steering clear of the cocktails with the old ticker”（ticker 口语指心脏）。",
+    "situation": "卡尔约亚瑟下班去朋友的酒吧喝一杯，亚瑟婉拒说因为自己心脏不大好了，最近一直在“远离酒精鸡尾酒”，随后卡尔便顺势建议他去点无酒精饮料。",
+    "matches": ["steering clear of"]
+  },
+  "virgin": {
+    "word": "virgin",
+    "phonetic": "/ˈvɜːrdʒɪn/",
+    "cn": "adj. （饮品）不含酒精的，无醇的",
+    "explanation": "美国酒吧与餐厅点单超级实用词！在酒水语境下，virgin 指“不加烈酒调制的安全版本”，比如 virgin Mojito / virgin Mary（无酒精血腥玛丽），或者笼统点单说 something virgin。本集台词为“Order something virgin.”。",
+    "situation": "亚瑟担心心脏吃不消不想喝酒，卡尔便劝他点无酒精饮品；后来两人真的到了艾莱柏酒吧，卡尔向凯文点单时也帮亚瑟要“不含酒精的饮料”，凯文顺口调侃后两人还是改点了一杯可乐。"
+  },
+  "escrow": {
+    "word": "escrow",
+    "phonetic": "/ˈeskroʊ/",
+    "cn": "n. 第三方托管（资金或契约）；托管账户",
+    "explanation": "美国买房、卖店及大额商业交易必懂核心词，指买卖双方在交易完全交割前，由中立第三方（escrow company / agent）代为保管定金与购房款，确保钱房两清。本集原句出现“Sixty-day escrow.”和“What the hell is escrow?”。",
+    "situation": "维罗妮卡兴奋地向凯文念出买家的报价条款，里面提到“60 天第三方托管期”，不熟悉商业术语的凯文一头雾水，听完解释后立刻表示“托管什么鬼，我最喜欢自己管钱了”，把市井小老板的憨直演活了。"
+  },
+  "rack one's brain": {
+    "word": "rack one's brain",
+    "phonetic": "/ˌræk wʌnz ˈbreɪn/",
+    "cn": "phr. 绞尽脑汁，苦思冥想",
+    "explanation": "高频形象习语，rack 原指中世纪拉扯犯人身体的刑具，rack your brain(s) 即“把脑子拉扯到极限”，形容拼命思考却怎么也想不出答案。本集原句出现进行时“I been racking my brain”。",
+    "situation": "小利亚姆来酒吧打听弗兰克的下落，酒吧老主顾听说弗兰克失踪了不仅不担心，反而打趣说自己正“绞尽脑汁想在他的守灵仪式上找句好话夸他”，结果最后想出来的竟是“他总能在你走神时喝光你的啤酒”。",
+    "matches": ["racking my brain"]
+  },
+  "up for grabs": {
+    "word": "up for grabs",
+    "phonetic": "/ˌʌp fər ˈɡræbz/",
+    "cn": "phr. 任人拿取；人人都有机会争夺的；待定的",
+    "explanation": "极其地道的美式口语习语，指某样东西或机会“没有固定归属，谁想要/谁先抢到就归谁”。本集台词为“and on the dining room table's up for grabs.”。",
+    "situation": "凯文和维罗妮卡准备搬去肯塔基前清理家当，伊恩带着米奇进门“扫货”，告诉米奇维罗妮卡说了“客厅和餐厅桌上的东西都可以随便拿”，米奇瞬间喜笑颜开盘算着白嫖厨具。"
+  },
+  "all set": {
+    "word": "all set",
+    "phonetic": "/ˌɔːl ˈset/",
+    "cn": "phr. 准备就绪；搞定了；足够了（不再需要）",
+    "explanation": "北美日常对话覆盖率极高的万能短语：服务员问还要不要点别的时回 I'm all set（我够了/不用了）；出发前表示“都准备好了”也用 all set。本集台词出现“I'm all set.”。",
+    "situation": "伊恩拿了搅拌碗和锅碗瓢盆，提醒总得有个人学着做饭免得外卖太贵，一旁的米奇却对厨艺毫无兴趣，摆摆手说“拉面加水放微波炉叮一分钟，我就搞定了（足够了）”，活脱脱一个糙汉做派。"
+  },
+  "ex-con": {
+    "word": "ex-con",
+    "phonetic": "/ˌeks ˈkɑːn/",
+    "cn": "n. 前科犯；刑满释放人员",
+    "explanation": "美国社会与法律语境常用词，ex- 表示“前任的、曾经的”，con 是 convict（罪犯）的缩写，合起来指坐过牢、有犯罪前科的人，口语和新闻中都很常见。本集出现复数“No one's gonna let two ex-cons adopt a kid.”。",
+    "situation": "伊恩看到凯文和维罗妮卡留下的婴儿床后流露出想当爸爸的念头，向来嘴硬心软且极度自卑的米奇立刻泼冷水，直言“没人会让两个前科犯去领养孩子的”，甚至担心自己会像恶父一样打孩子，直到伊恩抱住他安慰。",
+    "matches": ["ex-cons"]
+  },
+  "settlement": {
+    "word": "settlement",
+    "phonetic": "/ˈsetlmənt/",
+    "cn": "n. （法律）和解协议，赔偿金；解决；定居点",
+    "explanation": "在民事诉讼与保险理赔中，settlement money / reach a settlement 指“不经最终庭审宣判、双方达成和解的赔偿金”。本集出现“to put my settlement money.”和“You got a settlement?”。",
+    "situation": "利普在街头偶遇正打量空地的熟人谢尔比，谢尔比说打算把官司拿到的赔偿金投在这里买地；利普一问才知，那是十年前让他母亲丧命的煤气泄漏案终于拖到今天赔下来的钱，感慨法律程序慢得要命。"
+  },
+  "get screwed": {
+    "word": "get screwed",
+    "phonetic": "/ˌɡet ˈskruːd/",
+    "cn": "phr. （美式口语）被坑了，被耍了，吃大亏",
+    "explanation": "美式口语极为常用的粗俗表达，意思是“遭到不公平对待、被骗或陷入倒霉境地”（也可作 get screwed over）。本集出现省略主语的口语回应“Yeah, me too. Got screwed.”。",
+    "situation": "谢尔比听说加拉格家的房子原本也在隔壁豪华公寓收购计划里，惊讶他们怎么没卖掉，利普苦笑着回一句“我也很意外，被坑了”，言语间满是对错失高价卖房机会、如今只能低价找接盘侠的懊恼。",
+    "matches": ["Got screwed"]
+  },
+  "gentrifier": {
+    "word": "gentrifier",
+    "phonetic": "/ˈdʒentrɪfaɪər/",
+    "cn": "n. 中产阶级化推动者（迁入老旧社区并推高物价房租的新居民或开发商）",
+    "explanation": "由 gentrify（使高档化/中产阶级化）衍生而来的社会学热词（对应名词 gentrification 是美国大城市核心社会议题），在老街区原住民口中通常带有强烈反感，指把贫民区改造成高消费区、把穷人挤走的人。本集出现复数“gentrifiers”。",
+    "situation": "卡尔带着警察搭档亚瑟来到艾莱柏酒吧参加凯文办的告别优惠活动，调侃地介绍说亚瑟正帮自己一起“把那些中产阶级新贵和黑心开发商赶出我们心爱的南区”，正好呼应整季南区面临拆迁改造的主线。",
+    "matches": ["gentrifiers"]
+  },
+  "dive bar": {
+    "word": "dive bar",
+    "phonetic": "/ˈdaɪv bɑːr/",
+    "cn": "n. 简陋但充满人情味的平价小酒吧，社区老破小酒馆",
+    "explanation": "美国酒吧文化地道词汇，dive 原指“地下室或破旧去处”，dive bar 并非贬义的“黑店”，而是指装修陈旧、灯光昏暗、酒价便宜、只服务老街坊的接地气小酒馆。本集台词为“Great dive bars where your shoes stick to the floor”。",
+    "situation": "得知艾莱柏酒吧两周后就要被改造成美黑沙龙，亚瑟惋惜地感慨现在像这样“鞋底都会粘在地板上、也不会在吧台被梳丸子头的时髦男用手肘挤开”的硬核平价老酒吧已经不多了，完美概括了艾莱柏的灵魂。",
+    "matches": ["dive bars"]
+  },
+  "frequent-flier": {
+    "word": "frequent-flier",
+    "phonetic": "/ˌfriːkwənt ˈflaɪər/",
+    "cn": "n./adj. （原指航空）常旅客；（医护俚语）急诊室常客",
+    "explanation": "本义是航空公司的“常旅客”（frequent-flier miles 即常旅客里程），在美国医院急诊室和警局行话里，常被幽默借指“反复来报到、混到全院都认识的老熟人”。本集台词出现“He's a frequent-flier legend.”。",
+    "situation": "昏迷的弗兰克没有身份证件，只说出自己叫弗兰西斯，急诊室的一名医护认出他就是弗兰克·加拉格后立刻笑称他是医院的“常旅客传奇”，而且依然稳居“骗止痛药禁飞名单”榜首。"
+  },
+  "ring a bell": {
+    "word": "ring a bell",
+    "phonetic": "/ˌrɪŋ ə ˈbel/",
+    "cn": "phr. 听起来耳熟；让人想起来点什么",
+    "explanation": "超级高频的日常口语习语，多用于疑问句或否定句（Does that ring a bell? / It doesn't ring a bell.），表示某件事、某个名字或日期有没有勾起对方的记忆。本集否定疑问句为“Doesn't ring any bells with you?”。",
+    "situation": "去酒吧前，伊恩试探着问米奇知不知道今天是几号、是 21 号，米奇一脸茫然只当是普通星期四；伊恩忍不住追问“这日子在你脑子里一点动静都没有吗？”，随即揭晓今天正是两人的结婚一周年纪念日。",
+    "matches": ["ring any bells"]
+  },
+  "call it a draw": {
+    "word": "call it a draw",
+    "phonetic": "/ˌkɔːl ɪt ə ˈdrɔː/",
+    "cn": "phr. 算作平局；两清了，互不相欠",
+    "explanation": "实用口语习语，draw 在体育比赛里指“平局”，call it a draw 除了表示比赛打平，在人际争执或恩怨中也常用来表示“别再计较谁欠谁了，就当扯平吧”。本集原句为“So let's just call it a draw.”。",
+    "situation": "弗兰克临终留下的遗书以旁白形式响起，这位老混蛋到死都嘴硬，说“我不会请求你们原谅，因为你们这帮人也没为我做过什么，所以就当咱们扯平了吧”，非常符合他一贯无耻又坦率的性格。"
+  },
+  "truth be told": {
+    "word": "truth be told",
+    "phonetic": "/ˌtruːθ bi ˈtoʊld/",
+    "cn": "phr. 说实在的；老实讲；坦白说",
+    "explanation": "高频地道口语插入语，等于 to tell the truth / honestly speaking，常用来引出一句略显扎心或不客气的实话。本集原句出现“and truth be told,”。",
+    "situation": "遗书里弗兰克先点破“我知道你们当中有些人恨我恨得牙痒痒”，紧接着用一句“truth be told”话锋一转，毫不留情地补上一刀：“说句老实话，我也从来没多喜欢过你们几个”，黑色幽默味道十足。"
+  },
+  "smart as a whip": {
+    "word": "smart as a whip",
+    "phonetic": "/ˈsmɑːrt æz ə ˈwɪp/",
+    "cn": "phr. 聪明绝顶；极其机灵反应快",
+    "explanation": "非常地道的美国本土明喻习语（完整形式常为 as smart as a whip），用鞭子抽响时的利落清脆来比喻人脑瓜极灵、反应神速。本集台词为“Lip, you're smart as a whip.”。",
+    "situation": "弗兰克在遗书里逐一点评几个孩子，轮到大儿子利普时，先由衷夸赞他“聪明绝顶”，紧接着又一针见血地指出他最大的问题是“总爱自己绊住自己（get outta your own way）”，堪称全剧对利普最精准的盖棺定论。"
+  },
+  "on the take": {
+    "word": "on the take",
+    "phonetic": "/ˌɑːn ðə ˈteɪk/",
+    "cn": "phr. （美式俚语，指官员或警察）受贿，拿黑钱",
+    "explanation": "美剧警匪与犯罪题材高频俚语，take 此处指“非法收受的钱财或回扣”，be on the take 即“暗中收受贿赂、腐败捞油水”。本集台词为“I'm hoping you're already on the take.”。",
+    "situation": "点评到当了警察的卡尔时，一辈子跟警察作对的弗兰克在遗书里吐槽“真不敢相信你背叛家门去当了条子”，随后又用加拉格家特有的三观补上一句“但愿你现在已经开始受贿捞钱了”，让人哭笑不得。"
+  },
+  "good riddance": {
+    "word": "good riddance",
+    "phonetic": "/ˌɡʊd ˈrɪdns/",
+    "cn": "phr. 终于摆脱了；走得好（含解脱或厌恶的感叹）",
+    "explanation": "非常实用的口语感叹语（常可说 Good riddance! 或 Good riddance to bad rubbish!），riddance 意为“摆脱、清除”，用来表示对讨厌的人或麻烦事终于离开感到痛快。本集台词为“You're moving. I say good riddance.”。",
+    "situation": "弗兰克在遗书里连邻居死党都不放过，吐槽凯文和维罗妮卡“作为朋友被高估了，老是管我们家的闲事”，听说两人要搬家去肯塔基，干脆利落地送上一句“走得好，总算眼不见心不烦了”。"
+  },
+  "knock back": {
+    "word": "knock back",
+    "phonetic": "/ˌnɑːk ˈbæk/",
+    "cn": "phr. （口语）痛饮，大口喝下（酒）；使大吃一惊",
+    "explanation": "英美酒吧与日常口语高频动词短语，knock back a beer / a couple 指仰头干杯、痛快地喝上几杯，也可表示“花费（某人一大笔钱）”。本集台词为“This guy definitely liked to knock back a couple.”。",
+    "situation": "全集最后（火化炉旁），工作人员看着弗兰克惊人的高酒精含量忍不住惊叹他酒精度少说也有 80 proof，另一人接茬调侃“这家伙生前绝对特别爱痛饮几杯”，用一记荒诞笑料为“无耻之徒”弗兰克的一生正式落幕。"
+  }
+}
